@@ -100,7 +100,7 @@ new='''    interface StageListener { void onStage(String message); }
 
     Models.Lineup load(StageListener stage) throws Exception {
         stage.onStage("Step 1/3: Checking your account…");
-        String auth=get(endpoint(""),"Login API");'''
+        String auth=get(endpoint(""));'''
 if t.count(old)!=1: raise RuntimeError("Unexpected XtreamClient source")
 t=t.replace(old,new)
 old='''        JSONArray categories=getArray("get_live_categories");'''
