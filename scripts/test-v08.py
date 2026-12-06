@@ -52,7 +52,6 @@ edit('''    private Set<String> favourites() {''',
         }
         new android.app.AlertDialog.Builder(this)
             .setTitle("Manage categories")
-            .setMessage("Starred categories appear first. Changes are saved on this TV.")
             .setItems(options,(dialog,which)->manageCategory(all.get(which)))
             .setNegativeButton("Close",null).show();
     }
