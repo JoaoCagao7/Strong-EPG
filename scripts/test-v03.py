@@ -93,7 +93,7 @@ main.write_text(s)
 api=base/"app/src/main/java/net/streamnova/tv/XtreamClient.java"
 t=api.read_text()
 old='''    Models.Lineup load() throws Exception {
-        String auth=get(endpoint(""),"Login API");'''
+        String auth=get(endpoint(""));'''
 new='''    interface StageListener { void onStage(String message); }
 
     Models.Lineup load() throws Exception { return load(message -> {}); }
