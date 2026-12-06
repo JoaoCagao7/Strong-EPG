@@ -78,6 +78,17 @@ edit('''        for(Models.Channel ch:selected) addChannel(ch,favourites.contain
             Models.Channel ch=selected.get(i);
             addChannel(ch,favourites.contains(ch.id));
         }''')
+edit('    private void showLogin(String error) {',
+'''    private void showLogin(String error) {
+        showLogin(error,preferences.getString("server",BuildConfig.DEFAULT_SERVER),"","");
+    }
+    private void showLogin(String error,String server,String oldUser,String oldPassword) {''')
+edit('serverEntry.setText(preferences.getString("server",BuildConfig.DEFAULT_SERVER));',
+     'serverEntry.setText(server);')
+edit('EditText username=edit("Username",false);form.addView(username',
+     'EditText username=edit("Username",false);username.setText(oldUser);form.addView(username')
+edit('EditText password=edit("Password",true);form.addView(password',
+     'EditText password=edit("Password",true);password.setText(oldPassword);form.addView(password')
 main.write_text(s)
 api=base/"app/src/main/java/net/streamnova/tv/XtreamClient.java"
 t=api.read_text()
