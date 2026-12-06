@@ -66,6 +66,9 @@ jobs:
       - name: Validate debug APK compiles
         working-directory: StreamNovaTV
         run: gradle --no-daemon :app:assembleDebug
+      - name: Validate unsigned release APK compiles
+        working-directory: StreamNovaTV
+        run: gradle --no-daemon :app:assembleRelease
       - name: Upload internal debug build
         uses: actions/upload-artifact@v4
         with:
@@ -89,10 +92,6 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/streamnova-release.p12"
           chmod 600 "$RUNNER_TEMP/streamnova-release.p12"
           keytool -list -keystore "$RUNNER_TEMP/streamnova-release.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias streamnova >/dev/null
-      - name: Build unsigned release APK
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_signed
-        working-directory: StreamNovaTV
-        run: gradle --no-daemon :app:assembleRelease
       - name: Zipalign, sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.publish_signed
         env:
