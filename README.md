@@ -68,6 +68,14 @@ Remote focus uses a crimson fill and white outline on StreamNova controls. Movie
 
 Settings → Manage categories opens a full-screen list. Choose Select multiple and press OK to mark categories. Press Right or use Actions above the list to move, hide or restore the selection. Choose Move together, then select the category to place the group above, or choose Move to end. The group retains its displayed order, including when its members are favourite categories. Placing it saves a custom order. Back from the destination picker keeps the selection, and leaving with pending changes offers a discard choice.
 
+#### 1.2.2 customer update
+
+In Movies and Series, press Left or Right to browse categories, OK to select, Up to return to the section tab and Down to enter the posters. Browse all still opens the searchable category list.
+
+Settings → Manage categories lists the visible categories for each library. Open **Hidden categories** to find previously hidden entries and restore one or several. The number beside the shortcut is specific to Live TV, Movies or Series.
+
+Sports → Soccer → **Liga Portugal** groups Portuguese league fixtures by airtime. The Portuguese channels row includes available Benfica TV, RTP 1 and 2, Portuguese DAZN and Sport TV feeds even when the guide has no match listed. Hiding a source category also hides its channels here.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
