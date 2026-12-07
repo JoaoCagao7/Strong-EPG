@@ -107,7 +107,7 @@ jobs:
         if: env.VERIFY_PUBLISHED == 'true'
         run: |
           test "$(git log -1 --format=%s)" = "release-qa $STREAMNOVA_VERSION"
-          git fetch --no-tags origin "refs/tags/streamnova-tv-v$STREAMNOVA_VERSION"
+          git fetch --depth=1 --no-tags origin "refs/tags/streamnova-tv-v$STREAMNOVA_VERSION"
           git diff --exit-code FETCH_HEAD HEAD -- StreamNovaTV-source.tar.xz 'app-v*/' 'scripts/test-v[0-9][0-9].py'
           if git cat-file -e FETCH_HEAD:updates/stable.json 2>/dev/null; then
             git show FETCH_HEAD:updates/stable.json > "$RUNNER_TEMP/previous-feed.json"

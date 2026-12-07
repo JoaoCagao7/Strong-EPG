@@ -7,8 +7,11 @@ image='system-images;android-36;android-tv;x86_64'
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
+export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n streamnova-upgrade -k "$image" --force
 emulator="$ANDROID_HOME/emulator/emulator"
+"$emulator" -list-avds | grep -Fx streamnova-upgrade
 export ANDROID_SERIAL=emulator-5554
 adb start-server
 "$emulator" -accel-check

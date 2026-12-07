@@ -21,7 +21,7 @@ if [[ "$actual" == "" ]]; then cmp "$signed" "$RUNNER_TEMP/downloaded.apk"; fi
 python3 scripts/publish_update_feed.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION" "$tag" "$RUNNER_TEMP/downloaded.apk"
 # A job can fail after publishing the manifest (for example in the emulator).
 # On retry, an identical public manifest is already a completed publication.
-git fetch --no-tags origin refs/heads/streamnova-tv-app
+git fetch --depth=1 --no-tags origin refs/heads/streamnova-tv-app
 if git show FETCH_HEAD:updates/stable.json > "$RUNNER_TEMP/remote-feed.json" 2>/dev/null && cmp -s updates/stable.json "$RUNNER_TEMP/remote-feed.json"; then
   echo "The verified release is already in the public feed."
   exit 0
