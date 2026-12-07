@@ -45,8 +45,18 @@ final class MultiView extends TvDesign {
             view.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);view.setPlayer(player);frame.addView(view,-1,-1);
             title=label(channel.name,14,WHITE,true);title.setBackgroundColor(0xbf101017);
             frame.addView(title,new FrameLayout.LayoutParams(-1,dp(27),Gravity.BOTTOM));
-            frame.setFocusable(true);frame.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            frame.setFocusableInTouchMode(true);frame.setFocusable(true);frame.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             frame.setOnFocusChangeListener((v,on)->{if(on)select(this);});
+            frame.setOnKeyListener((v,key,event)->{
+                if(expanded||event.getAction()!=KeyEvent.ACTION_DOWN)return false;
+                int i=tiles.indexOf(this),n=tiles.size(),target=-1;
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT&&i%2==1)target=i-1;
+                if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&i%2==0&&i+1<n)target=i+1;
+                if(key==KeyEvent.KEYCODE_DPAD_UP&&i>=2)target=i-2;
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN&&i+2<n)target=i+2;
+                if(target<0)return false;
+                tiles.get(target).frame.requestFocus();return true;
+            });
             frame.setOnClickListener(v->{select(this);expanded=!expanded;layout();});
             player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280,720).build());
             player.addListener(new Player.Listener(){
@@ -83,7 +93,7 @@ final class MultiView extends TvDesign {
             row.addView(t.frame,new LinearLayout.LayoutParams(0,-1,1));
         }
         if(!expanded&&tiles.size()==3)row.addView(new View(owner),new LinearLayout.LayoutParams(0,-1,1));
-        select(target);target.frame.requestFocus();
+        select(target);target.frame.requestFocus();target.frame.post(()->{if(selected==target&&dialog.isShowing())target.frame.requestFocus();});
     }
     private void add(Models.Channel ch){Tile t=new Tile(ch);tiles.add(t);selected=t;layout();}
     private void remove(){

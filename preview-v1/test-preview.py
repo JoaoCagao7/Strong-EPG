@@ -209,7 +209,7 @@ visible("Series",click=True);visible("2 titles  •  Page 1 of 1")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 1  (hidden)",click=True)
 visible("Show category",click=True);visible("Close",click=True);visible("Movies",click=True);visible("2 titles  •  Page 1 of 1")
 # Selections survive changing the query and remain scoped to the relevant catalogue.
-visible("Settings",click=True);visible("Movie categories",click=True);visible("Hide multiple",click=True)
+visible("Settings",click=True);visible("Movie categories",click=True);focused("Hide multiple");key("DPAD_CENTER")
 type_in("Find a category","Collection");visible("Collection 1",click=True)
 type_in("Collection","TOP",replace=True);visible("4K-TOP",click=True);visible("Hide (2)",click=True)
 visible("Collection 1  (hidden)");visible("Restore multiple",click=True)

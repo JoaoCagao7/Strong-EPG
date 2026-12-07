@@ -299,7 +299,7 @@ public final class PlayerActivity extends Activity {
         banner=new android.app.Dialog(this);banner.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box=ui.column();box.setPadding(ui.dp(32),ui.dp(12),ui.dp(32),ui.dp(14));box.setBackgroundColor(0xef131317);
         android.widget.TextClock clock=new android.widget.TextClock(this);
-        clock.setFormat12Hour("'LIVE   •   'h:mm a");clock.setFormat24Hour("'LIVE   •   'HH:mm");
+        clock.setFormat12Hour("'Now   •   'h:mm a");clock.setFormat24Hour("'Now   •   'HH:mm");
         clock.setTextColor(TvDesign.WHITE);box.addView(clock);
         box.addView(ui.label(channelName,22,TvDesign.WHITE,true));
         box.addView(ui.label(host.schedule(id),16,TvDesign.MIST,false));

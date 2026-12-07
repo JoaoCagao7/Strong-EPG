@@ -829,7 +829,7 @@ public final class MainActivity extends Activity {
     }
 
     private int updateGeneration;
-    private boolean offered;
+    private int offeredVersion;
     @Override protected void onStart(){
         super.onStart();
         if(!getPackageName().equals("net.streamnova.tv"))return;
@@ -839,8 +839,8 @@ public final class MainActivity extends Activity {
             try{
                 org.json.JSONObject feed=UpdateManager.fetchFeed();
                 if(feed.getInt("versionCode")>BuildConfig.VERSION_CODE)runOnUiThread(()->{
-                    if(!isDestroyed()&&!isFinishing()&&generation==updateGeneration&&!offered){
-                        offered=UpdateManager.offer(this,feed);
+                    if(!isDestroyed()&&!isFinishing()&&generation==updateGeneration&&feed.optInt("versionCode")!=offeredVersion){
+                        if(UpdateManager.offer(this,feed))offeredVersion=feed.optInt("versionCode");
                     }
                 });
             }catch(Exception ignored){}finally{check.shutdown();}
