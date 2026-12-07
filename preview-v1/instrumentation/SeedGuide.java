@@ -42,7 +42,9 @@ public final class SeedGuide extends Instrumentation {
         try{
             checkProgrammeTimeline();
             getTargetContext().getSharedPreferences("tv_settings",0).edit().putString("server","http://127.0.0.1:18889").commit();
-            long now=System.currentTimeMillis()/1800000L*1800000L;
+            // The fixture must stay in its first programme for the whole navigation test,
+            // including a run started just before a half-hour boundary.
+            long now=System.currentTimeMillis();
             JSONObject shows=new JSONObject();
             String[][] rows={{"one","Hockey Central"},{"two","Sports Desk"},{"three","Toronto vs Boston"},{"four","Toronto vs Boston"}};
             File file=new File(getTargetContext().getFilesDir(),"streamnova-guide-parsed-v2.json.gz");
