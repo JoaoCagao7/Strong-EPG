@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 18,
-  "version": "1.1.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.1.0/StreamNovaTV-v1.1.0.apk",
-  "sha256": "94dd0b38459f0ee48f8fdb95baa8af4e3a95e43cf9379f8f9dbeabfa652d9e7f",
-  "notes": "Live pause and rewind, four-channel Multiview, Sports, favourites and automatic update checks."
+  "versionCode": 19,
+  "version": "1.1.1",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.1.1/StreamNovaTV-v1.1.1.apk",
+  "sha256": "0a0476c734f7c6fec6b7ca17874f4587dafc1ff2d57764933e55f3f80ea0c9cd",
+  "notes": "Programme-time rewind, your Live TV categories in Multiview, adjustable remote rewind steps and a Help section in Settings."
 }
