@@ -62,6 +62,12 @@ Universal search keeps the query when switching between All, Live TV, Series and
 
 In Settings → Manage categories, choose a library and its sort order. Custom keeps the saved ordering within favourite and regular categories. Alphabetical uses the displayed names and Playlist order follows the provider. Choose Move to position to place a category directly. Hide multiple and Restore multiple retain selections across searches. Press Right from the list to reach the action buttons. Back offers to keep or discard pending selections.
 
+#### 1.2.1 customer update
+
+Remote focus uses a crimson fill and white outline on StreamNova controls. Movies and Series use a continuous five-column poster grid that recycles offscreen cards. Back from a title returns to the same poster. Search uses the same grid.
+
+Settings → Manage categories opens a full-screen list. Choose Select multiple and press OK to mark categories. Press Right or use Actions above the list to move, hide or restore the selection. Choose Move together, then select the category to place the group above, or choose Move to end. The group retains its displayed order, including when its members are favourite categories. Placing it saves a custom order. Back from the destination picker keeps the selection, and leaving with pending changes offers a discard choice.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
