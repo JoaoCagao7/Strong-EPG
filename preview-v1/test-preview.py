@@ -193,7 +193,7 @@ def focused(label):
         tree=adb("exec-out","uiautomator","dump","/dev/tty")
         if "<hierarchy" in tree and "</hierarchy>" in tree:
             root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
-            actual=next((n.get("text") for n in root.iter("node") if n.get("focused")=="true"),"")
+            actual=next((n.get("text") or n.get("content-desc","") for n in root.iter("node") if n.get("focused")=="true"),"")
             if actual==label:return
         time.sleep(.25)
     raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
@@ -202,6 +202,7 @@ def traverse_categories(section):
     # Drive the real Android input path through recycled/offscreen chips, including fast repeats.
     for _ in range(5):adb("shell","input","keyevent",*(["22"]*30))
     focused("4K-TOP")
+    assert 'text="4K-TOP"' in adb("exec-out","uiautomator","dump","/dev/tty"),"Final chip is offscreen"
     adb("shell","input","keyevent","--longpress","22");focused("4K-TOP")
     key("DPAD_CENTER");visible("1 title");focused("4K-TOP")
     key("DPAD_LEFT");focused("Collection 149")

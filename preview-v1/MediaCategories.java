@@ -1,6 +1,5 @@
 package net.streamnova.tv;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.*;
 import android.view.*;
@@ -22,6 +21,7 @@ final class MediaCategories extends TvDesign {
     private final List<Models.Category> categories=new ArrayList<>();
     private final Chips chips=new Chips();
     private String selected="";
+    private int cursor;
     MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters){
         super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
@@ -37,40 +37,39 @@ final class MediaCategories extends TvDesign {
         strip=new RecyclerView(activity);
         strip.setLayoutManager(new LinearLayoutManager(activity,LinearLayoutManager.HORIZONTAL,false));
         strip.setAdapter(chips);strip.setItemAnimator(null);
+        // TV focus belongs to the permanent row. Individual chip views may be recycled
+        // while the remote is held, so their attachment must never own the cursor.
+        strip.setFocusableInTouchMode(true);strip.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        strip.setContentDescription(name(categories.get(0)));
+        strip.setOnFocusChangeListener((v,has)->redraw(cursor));
+        strip.setOnClickListener(v->choose(categories.get(cursor)));
         root.addView(strip,new LinearLayout.LayoutParams(0,-1,1));
     }
-    // RecyclerView's geometric focus search can escape into the global TV navigation
-    // when the adjacent chip has not been laid out. Choose its adapter position first.
     private boolean handleRemote(KeyEvent e){
         int key=e.getKeyCode();
+        boolean onStrip=strip.hasFocus();
+        if(onStrip&&(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_NUMPAD_ENTER)){
+            if(e.getAction()==KeyEvent.ACTION_UP&&!e.isCanceled())strip.performClick();
+            return true;
+        }
         if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT
                 &&key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return true;
         if(key==KeyEvent.KEYCODE_DPAD_UP){activity.focusActiveTab();return true;}
         if(key==KeyEvent.KEYCODE_DPAD_DOWN){enterPosters.run();return true;}
-        View focused=root.findFocus();
-        RecyclerView.ViewHolder current=focused==browseButton||focused==null?null:strip.findContainingViewHolder(focused);
-        int pos=current==null?-1:current.getBindingAdapterPosition();
-        int dest=Math.min(categories.size()-1,pos+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1));
-        if(dest<0){browseButton.requestFocus();return true;}
-        focusChip(dest,pos);
+        int dest=(onStrip?cursor:-1)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
+        if(dest<0)browseButton.requestFocus();
+        else focusChip(Math.min(dest,categories.size()-1));
         return true;
     }
-    private void focusChip(int dest,int from){
-        RecyclerView.ViewHolder target=strip.findViewHolderForAdapterPosition(dest);
-        if(target==null){
-            // Sync scroll lays out/recycles the next screenful before this key returns.
-            strip.scrollBy((dest>=from?1:-1)*Math.max(1,strip.getWidth()/2),0);
-            target=strip.findViewHolderForAdapterPosition(dest);
-        }
-        if(target!=null)target.itemView.requestFocus();
-        else{
-            strip.scrollToPosition(dest);
-            strip.postOnAnimation(()->{
-                RecyclerView.ViewHolder laidOut=strip.findViewHolderForAdapterPosition(dest);
-                if(laidOut!=null&&root.hasFocus())laidOut.itemView.requestFocus();
-            });
-        }
+    private void focusChip(int index){
+        int previous=cursor;cursor=index;
+        strip.setContentDescription(name(categories.get(cursor)));
+        strip.requestFocus();redraw(previous);redraw(cursor);strip.scrollToPosition(cursor);
+    }
+    private void redraw(int index){
+        RecyclerView.ViewHolder holder=strip.findViewHolderForAdapterPosition(index);
+        if(holder instanceof Chip)style(((Chip)holder).text,index);
     }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
@@ -79,18 +78,18 @@ final class MediaCategories extends TvDesign {
     }
     private String name(Models.Category cat){return (prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
     private void choose(Models.Category cat){
-        String previous=selected;selected=cat.id;
-        for(int i=0;i<categories.size();i++){
-            String id=categories.get(i).id;
-            if(id.equals(previous)||id.equals(selected)){
-                RecyclerView.ViewHolder holder=strip.findViewHolderForAdapterPosition(i);
-                if(holder instanceof Chip)style(((Chip)holder).text,id);
-            }
+        selected=cat.id;
+        for(int i=0;i<strip.getChildCount();i++){
+            View child=strip.getChildAt(i);int position=strip.getChildAdapterPosition(child);
+            if(position!=RecyclerView.NO_POSITION)style((TextView)child,position);
         }
         selection.choose(selected);
     }
-    private void style(TextView text,String id){
-        text.setSelected(selected.equals(id));focus(text,selected.equals(id)?0xff862435:TILE);
+    private void style(TextView text,int index){
+        boolean highlighted=strip.hasFocus()&&cursor==index;
+        boolean active=selected.equals(categories.get(index).id);
+        text.setSelected(active);
+        text.setBackground(shape(highlighted?FOCUS:active?0xff862435:TILE,highlighted?WHITE:0x33777777));
     }
     private final class Chip extends RecyclerView.ViewHolder{
         final TextView text;
@@ -99,15 +98,15 @@ final class MediaCategories extends TvDesign {
     private final class Chips extends RecyclerView.Adapter<Chip>{
         public int getItemCount(){return categories.size();}
         public Chip onCreateViewHolder(ViewGroup parent,int type){
-            TextView text=label("",15,WHITE,true);text.setFocusableInTouchMode(true);text.setSingleLine();text.setGravity(Gravity.CENTER);
+            TextView text=label("",15,WHITE,true);text.setFocusable(false);text.setSingleLine();text.setGravity(Gravity.CENTER);
             text.setPadding(dp(14),0,dp(14),0);text.setMaxWidth(dp(230));
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-2,-1);lp.leftMargin=dp(5);text.setLayoutParams(lp);
             return new Chip(text);
         }
         public void onBindViewHolder(Chip h,int position){
             Models.Category cat=categories.get(position);h.text.setText(name(cat));
-            style(h.text,cat.id);
-            h.text.setOnClickListener(v->{h.text.requestFocus();choose(cat);});
+            style(h.text,position);
+            h.text.setOnClickListener(v->{int index=h.getBindingAdapterPosition();if(index!=RecyclerView.NO_POSITION){focusChip(index);choose(categories.get(index));}});
         }
     }
     private void browse(){
@@ -127,8 +126,7 @@ final class MediaCategories extends TvDesign {
         list.setAdapter(adapter);
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Browse all categories").setView(panel).setNegativeButton("Close",null).create();
         list.setOnItemClickListener((parent,view,pos,id)->{
-            Models.Category found=filtered.get(pos);dialog.dismiss();choose(found);int dest=categories.indexOf(found);strip.scrollToPosition(dest);
-            strip.post(()->focusChip(dest,dest));
+            Models.Category found=filtered.get(pos);dialog.dismiss();focusChip(categories.indexOf(found));choose(found);
         });
         filter.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int n,int after){}
