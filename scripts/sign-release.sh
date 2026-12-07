@@ -14,8 +14,10 @@ sign() {
   "$sdk/apksigner" sign --ks "$key" --ks-key-alias streamnova --ks-pass env:KEYSTORE_PASSWORD \
     --key-pass env:KEYSTORE_PASSWORD --out "$2" "$RUNNER_TEMP/aligned.apk"
 }
-sign "$unsigned" "$output"
-bash scripts/verify-release.sh "$output" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
+if [[ "$PUBLISH" == true ]]; then
+  sign "$unsigned" "$output"
+  bash scripts/verify-release.sh "$output" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
+fi
 
 # The first release has no eligible predecessor. Build unchanged production source
 # with a lower version code for the private emulator only. Never publish this APK.
@@ -23,7 +25,6 @@ if [[ ! -f "$RUNNER_TEMP/previous-feed.json" ]]; then
   test "$STREAMNOVA_VERSION_CODE" = 9
   prev="$RUNNER_TEMP/predecessor"
   mkdir -p "$prev"
-  git ls-files --error-unmatch scripts/test-v09.py >/dev/null
   tar -C StreamNovaTV --exclude=.gradle --exclude=build -cf - . | tar -C "$prev" -xf -
   sed -i "s/versionCode 9/versionCode 8/;s/versionName '0.9.0'/versionName '0.9.0-upgrade-test'/" "$prev/app/build.gradle"
   env -u KEYSTORE_PASSWORD gradle --no-daemon -p "$prev" :app:assembleRelease

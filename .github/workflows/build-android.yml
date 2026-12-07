@@ -24,6 +24,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/streamnova-tv-app'
     env:
+      VERIFY_PUBLISHED: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release-qa ') }}
       PUBLISH: >-
         ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_signed) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish StreamNova TV v')) }}
     runs-on: ubuntu-latest
@@ -102,8 +103,22 @@ jobs:
             jq -e --argjson next "$STREAMNOVA_VERSION_CODE" '.versionCode < $next' updates/stable.json
             cp updates/stable.json "$RUNNER_TEMP/previous-feed.json"
           fi
-      - name: Sign and validate official APK
-        if: env.PUBLISH == 'true'
+      - name: Load immutable release for an independent QA retry
+        if: env.VERIFY_PUBLISHED == 'true'
+        run: |
+          test "$(git log -1 --format=%s)" = "release-qa $STREAMNOVA_VERSION"
+          git fetch --no-tags origin "refs/tags/streamnova-tv-v$STREAMNOVA_VERSION"
+          git diff --exit-code FETCH_HEAD HEAD -- StreamNovaTV-source.tar.xz 'app-v*/' 'scripts/test-v[0-9][0-9].py'
+          if git cat-file -e FETCH_HEAD:updates/stable.json 2>/dev/null; then
+            git show FETCH_HEAD:updates/stable.json > "$RUNNER_TEMP/previous-feed.json"
+          fi
+          jq -e --argjson code "$STREAMNOVA_VERSION_CODE" '.versionCode == $code' updates/stable.json
+          url=$(jq -r .apkUrl updates/stable.json)
+          curl -fsSL --retry 4 --proto '=https' --proto-redir '=https' "$url" -o "$RUNNER_TEMP/downloaded.apk"
+          echo "$(jq -r .sha256 updates/stable.json)  $RUNNER_TEMP/downloaded.apk" | sha256sum -c -
+          bash scripts/verify-release.sh "$RUNNER_TEMP/downloaded.apk" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
+      - name: Prepare signed APKs for release validation
+        if: env.PUBLISH == 'true' || (env.VERIFY_PUBLISHED == 'true' && env.STREAMNOVA_VERSION_CODE == '9')
         env:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
@@ -114,6 +129,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-release.sh
       - name: Exercise the in-app update and data retention on Android TV
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
         timeout-minutes: 22
         run: bash scripts/test-signed-upgrade.sh

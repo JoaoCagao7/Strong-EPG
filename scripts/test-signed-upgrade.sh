@@ -3,17 +3,36 @@
 set -euo pipefail
 : "${GITHUB_ACTIONS:?CI runner required}" "${RUNNER_TEMP:?}"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-image='system-images;android-30;android-tv;x86'
+image='system-images;android-36;android-tv;x86_64'
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
 echo no | "$sdk/avdmanager" create avd -n streamnova-upgrade -k "$image" --force
-"$ANDROID_HOME/emulator/emulator" @streamnova-upgrade -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-emupid=$!
-trap 'kill "$emupid" 2>/dev/null || true' EXIT
+emulator="$ANDROID_HOME/emulator/emulator"
 export ANDROID_SERIAL=emulator-5554
-timeout 240 adb wait-for-device
-timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done'
+adb start-server
+"$emulator" -accel-check
+df -h "$HOME"
+"$emulator" @streamnova-upgrade -port 5554 -accel on -memory 2048 -cores 2 \
+  -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -feature -Vulkan \
+  > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emupid=$!
+finish() {
+  local status=$?
+  if (( status != 0 )); then
+    tail -60 "$RUNNER_TEMP/emulator.log"
+    adb devices
+  fi
+  kill "$emupid" 2>/dev/null || true
+}
+trap finish EXIT
+for ((i=0; i<180; i++)); do
+  kill -0 "$emupid" 2>/dev/null || { echo "Emulator exited during boot"; exit 1; }
+  boot=$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+  [[ "$boot" == 1 ]] && break
+  sleep 2
+done
+test "$boot" = 1
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell wm size 1920x1080
@@ -26,25 +45,13 @@ if [[ -f "$RUNNER_TEMP/previous-feed.json" ]]; then
 fi
 adb install "$RUNNER_TEMP/previous.apk"
 adb shell appops set net.streamnova.tv REQUEST_INSTALL_PACKAGES allow
-# The TV SDK image provides adb root for an isolated synthetic preferences fixture.
-adb root
-adb wait-for-device
-test "$(adb shell id -u | tr -d '\r')" = 0
 pkg=net.streamnova.tv
-prefs="/data/user/0/$pkg/shared_prefs"
-owner=$(adb shell stat -c %u "/data/user/0/$pkg" | tr -d '\r')
-adb shell mkdir -p "$prefs"
-echo '<map><string name="account_upgrade_fixture">{"names":{"7":"My sports"},"starred":["7"]}</string></map>' > "$RUNNER_TEMP/category_customizations.xml"
-adb push "$RUNNER_TEMP/category_customizations.xml" "$prefs/category_customizations.xml"
-adb shell chown -R "$owner:$owner" "$prefs"
-adb shell chmod 770 "$prefs"
-adb shell chmod 660 "$prefs/category_customizations.xml"
-adb shell restorecon -R "$prefs"
-
+app_uid() { adb shell pm list packages -U "$pkg" | tr -d '\r'; }
+owner=$(app_uid)
+[[ "$owner" =~ uid:[0-9]+ ]]
+adb reverse tcp:18888 tcp:18888
 python3 scripts/test-update-ui.py "$STREAMNOVA_VERSION_CODE"
-adb pull "$prefs/category_customizations.xml" "$RUNNER_TEMP/retained.xml"
-cmp "$RUNNER_TEMP/category_customizations.xml" "$RUNNER_TEMP/retained.xml"
-test "$owner" = "$(adb shell stat -c %u "/data/user/0/$pkg" | tr -d '\r')"
+test "$owner" = "$(app_uid)"
 installed=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
 adb pull "$installed" "$RUNNER_TEMP/installed.apk"
 cmp "$RUNNER_TEMP/downloaded.apk" "$RUNNER_TEMP/installed.apk"

@@ -16,4 +16,4 @@ Use the release asset's direct HTTPS download URL in Downloader. The official ap
 
 ## Recovery
 
-Rerun a failed job at its original commit. A previously uploaded release for that source revision is verified and reused. Keep all published APKs and tags immutable. If a published version needs a fix, publish the correction under a higher version code and the same key. For a failed emulator test, inspect the failing screen or assertion before customer rollout.
+A commit with subject `release-qa <VERSION_NAME>` on the app branch retests the immutable download without publishing. CI checks that the Android sources still match the release tag. It uses a loopback IPTV fixture to save a favourite and verifies the cached login and favourite after the in-app update. Rerun a failed job at its original commit. A previously uploaded release for that source revision is verified and reused. Keep all published APKs and tags immutable. If a published version needs a fix, publish the correction under a higher version code and the same key. For a failed emulator test, inspect the failing screen or assertion before customer rollout.

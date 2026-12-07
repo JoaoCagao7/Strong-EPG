@@ -19,6 +19,13 @@ curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
 bash scripts/verify-release.sh "$RUNNER_TEMP/downloaded.apk" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
 if [[ "$actual" == "" ]]; then cmp "$signed" "$RUNNER_TEMP/downloaded.apk"; fi
 python3 scripts/publish_update_feed.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION" "$tag" "$RUNNER_TEMP/downloaded.apk"
+# A job can fail after publishing the manifest (for example in the emulator).
+# On retry, an identical public manifest is already a completed publication.
+git fetch --no-tags origin refs/heads/streamnova-tv-app
+if git show FETCH_HEAD:updates/stable.json > "$RUNNER_TEMP/remote-feed.json" 2>/dev/null && cmp -s updates/stable.json "$RUNNER_TEMP/remote-feed.json"; then
+  echo "The verified release is already in the public feed."
+  exit 0
+fi
 git config user.name "streamnova-release-bot"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add updates/stable.json
