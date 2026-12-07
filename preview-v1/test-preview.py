@@ -228,7 +228,7 @@ visible("Collection 1",click=True);visible("Hide category",click=True);visible("
 key("BACK");visible("Movies",click=True);visible("41 titles")
 visible("Series",click=True);visible("42 titles")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 1  (hidden)",click=True)
-visible("Show category",click=True);key("BACK");visible("Movies",click=True);visible("42 titles")
+visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");visible("Movies",click=True);visible("42 titles")
 # Selections survive changing the query and remain scoped to the relevant catalogue.
 visible("Settings",click=True);visible("Movie categories",click=True);focused("Select multiple");key("DPAD_CENTER")
 type_in("Find a category","Collection");visible("Collection 1",click=True)
@@ -254,13 +254,13 @@ for label in ["Move together","Hide selected","Cancel","Actions (2)"]:
         rgb=subprocess.check_output(["ffmpeg","-loglevel","error","-i",str(Path(os.environ["RUNNER_TEMP"])/"tv-category-actions.png"),
             "-vf",f"crop=2:2:{x1+12}:{(y1+y2)//2},scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
         assert rgb[0]>110 and rgb[0]>2*max(rgb[1:]),list(rgb)
-visible("Move together",click=True);visible("Collection 1",click=True)
+visible("Move together",click=True);visible("Move to end");visible("Collection 1",click=True);visible("Select multiple")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
 key("BACK")
 # A hidden source must disappear even after a warm return or process restart.
 visible("Live TV categories",click=True);visible("Select multiple",click=True)
-visible("QA Sports",click=True);visible("Actions (1)",click=True);visible("Hide selected",click=True);key("BACK")
+visible("QA Sports",click=True);visible("Actions (1)",click=True);visible("Hide selected",click=True);visible("Select multiple");visible("QA Sports  (hidden)");key("BACK")
 visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
 visible("Soccer",click=True);visible("Premier League",click=True);visible("United vs Arsenal")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
@@ -270,7 +270,7 @@ visible("Settings",click=True);visible("Movie categories",click=True);visible("C
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
 key("BACK");visible("Live TV categories",click=True);visible("Select multiple",click=True)
-visible("QA Sports  (hidden)",click=True);visible("Actions (1)",click=True);visible("Restore selected",click=True);key("BACK")
+visible("QA Sports  (hidden)",click=True);visible("Actions (1)",click=True);visible("Restore selected",click=True);visible("Select multiple");visible("QA Sports");key("BACK")
 visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
 visible("Movies",click=True)
 TV.real_uhd=True
@@ -293,7 +293,7 @@ visible("Filter: Series",click=True);visible("No matches")
 visible("Settings",click=True);visible("Live TV categories",click=True)
 visible("Sort",click=True);visible("Playlist order",click=True);visible("Select multiple",click=True)
 visible("Regional",click=True);visible("Actions (1)");key("BACK");visible("Keep selecting",click=True)
-visible("Actions (1)");key("BACK");visible("Discard",click=True);key("BACK")
+visible("Actions (1)");key("BACK");visible("Discard",click=True);visible("Select multiple");key("BACK")
 visible("Live TV",click=True);visible("QA Channel")
 # Open channel actions, then scroll beyond the old 35-row boundary.
 import re
