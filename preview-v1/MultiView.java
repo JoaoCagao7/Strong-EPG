@@ -18,7 +18,7 @@ final class MultiView extends TvDesign {
     private boolean expanded;
     MultiView(Activity owner,MainActivity host,Models.Channel first,Runnable closed){
         super(owner);this.owner=owner;this.host=host;
-        dialog=new Dialog(owner,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
         LinearLayout page=column();page.setBackgroundColor(INK);
         canvas=column();page.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
         toolbar=new LinearLayout(owner);toolbar.setGravity(Gravity.CENTER);page.addView(toolbar,-1,dp(48));

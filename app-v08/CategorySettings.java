@@ -23,6 +23,7 @@ final class CategorySettings {
     private final List<String> order=new ArrayList<>();
 
     private int sortMode;
+    private boolean explicitOrder;
     int sortMode(){return sortMode;}
     void sortMode(int next){sortMode=next;save();}
 
@@ -32,6 +33,7 @@ final class CategorySettings {
         key="account_"+accountKey;
         try {
             JSONObject json=new JSONObject(store.getString(key,"{}"));
+            explicitOrder=json.optBoolean("explicitOrder",false);
             sortMode=json.optInt("sortMode",0);
             JSONObject renames=json.optJSONObject("names");
             if(renames!=null){
@@ -64,6 +66,7 @@ final class CategorySettings {
             json.put("names",new JSONObject(names));
             json.put("hidden",new JSONArray(new ArrayList<>(hidden)));
             json.put("starred",new JSONArray(new ArrayList<>(starred)));
+            json.put("explicitOrder",explicitOrder);
             json.put("sortMode",sortMode);
             json.put("order",new JSONArray(order));
             store.edit().putString(key,json.toString()).apply();
@@ -105,7 +108,7 @@ final class CategorySettings {
         if(sortMode==2)return result;
         if(sortMode==1){Collections.sort(result,(a,b)->name(a).compareToIgnoreCase(name(b)));return result;}
         Collections.sort(result,(a,b)->{
-            if(starred(a.id)!=starred(b.id))return starred(a.id)?-1:1;
+            if(!explicitOrder&&starred(a.id)!=starred(b.id))return starred(a.id)?-1:1;
             return Integer.compare(positions.get(a.id),positions.get(b.id));
         });
         return result;
@@ -114,9 +117,19 @@ final class CategorySettings {
     List<Models.Category> customSection(String id,List<Models.Category> available){
         int previous=sortMode;sortMode=0;
         List<Models.Category> result=ordered(available,true);sortMode=previous;
-        for(int i=result.size()-1;i>=0;i--)if(starred(result.get(i).id)!=starred(id))result.remove(i);
+        for(int i=result.size()-1;i>=0;i--)if(!explicitOrder&&starred(result.get(i).id)!=starred(id))result.remove(i);
         return result;
     }
+    void moveTogether(Set<String> selected,String before,List<Models.Category> available){
+        List<String> moved=new ArrayList<>(),remaining=new ArrayList<>();
+        for(Models.Category category:ordered(available,true))
+            (selected.contains(category.id)?moved:remaining).add(category.id);
+        int index=before==null?remaining.size():remaining.indexOf(before);
+        if(moved.isEmpty()||index<0)return;
+        remaining.addAll(index,moved);order.clear();order.addAll(remaining);
+        sortMode=0;explicitOrder=true;save();
+    }
+
     void place(String id,String target,List<Models.Category> available){
         sortMode=0;List<Models.Category> list=ordered(available,true);
         int from=-1,to=-1;
@@ -137,7 +150,7 @@ final class CategorySettings {
         if(current<0)return false;
         int target=current+direction;
         if(target<0||target>=ordered.size()||
-            starred(ordered.get(target).id)!=starred(id))return false;
+            !explicitOrder&&starred(ordered.get(target).id)!=starred(id))return false;
         Collections.swap(ordered,current,target);
         order.clear();
         for(Models.Category c:ordered)order.add(c.id);

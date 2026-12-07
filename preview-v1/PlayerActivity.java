@@ -318,7 +318,7 @@ public final class PlayerActivity extends Activity {
         setResult(RESULT_OK,new android.content.Intent().putExtra("tune",ch.id));finish();
     }
     private void guide(MainActivity host){
-        android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        android.app.Dialog dialog=new android.app.Dialog(this,R.style.StreamNovaFullscreen);
         PreviewGuide grid=host.makeGrid(this,getIntent().getStringExtra("channel_id"),ch->{dialog.dismiss();tune(ch);},dialog::dismiss);
         dialog.setContentView(grid.root);dialog.show();
     }

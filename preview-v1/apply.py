@@ -20,6 +20,10 @@ def change(path, old, new):
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
              "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
+values=app/"src/main/res/values"
+values.mkdir(exist_ok=True)
+shutil.copy(overlay/"theme.xml",values/"streamnova_theme.xml")
+change(app/"src/main/AndroidManifest.xml","@android:style/Theme.Material.NoActionBar","@style/StreamNovaTheme")
 resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
@@ -35,8 +39,8 @@ change(src/"CategorySettings.java","    void setHidden(String id", """    void s
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 20")
-change(gradle,"versionName '0.9.0'","versionName '1.2.0'" if production else "versionName '1.2.0-preview.1'")
+change(gradle,"versionCode 9","versionCode 21")
+change(gradle,"versionName '0.9.0'","versionName '1.2.1'" if production else "versionName '1.2.1-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

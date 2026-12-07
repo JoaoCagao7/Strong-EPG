@@ -29,6 +29,11 @@ class TV(Fixture):
             "get_series":[{"series_id":41,"name":"4K-NF - Harbour Street","category_id":"150"},{"series_id":43,"name":"HD - Harbour Street","category_id":"1"}],
             "get_series_info":{"episodes":{"1":[{"id":("44" if "series_id=43" in self.path else "42"),"episode_num":1,"title":"The Return","container_extension":"mp4"}]}}
         }
+        if action in ("get_vod_streams","get_series"):
+            movie=action=="get_vod_streams"
+            for i in range(40):
+                replies[action].append({("stream_id" if movie else "series_id"):201+i,
+                    "name":("Grid Movie " if movie else "Grid Series ")+str(i),"category_id":"2","container_extension":"mp4"})
         base="http://127.0.0.1:18889/art/"
         for channel,epg in zip(replies["get_live_streams"],["one","two","three","four"]):
             channel["epg_channel_id"]=epg
@@ -190,10 +195,10 @@ def focused(label):
         time.sleep(.25)
     raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
 focused("Browse all");key("DPAD_RIGHT");focused("All movies");key("DPAD_RIGHT");focused("Collection 1")
-key("DPAD_CENTER");visible("1 title  •  Page 1 of 1");focused("Collection 1")
+key("DPAD_CENTER");visible("1 title");focused("Collection 1")
 key("DPAD_LEFT");focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
 type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
-visible("1 title  •  Page 1 of 1");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
+visible("1 title");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "31.mp4" in TV.vod
@@ -220,29 +225,36 @@ visible("Search",click=True);type_in("Search channels, programmes, movies and se
 visible("Home",click=True);visible("Recently watched")
 visible("Settings",click=True);visible("Movie categories",click=True)
 visible("Collection 1",click=True);visible("Hide category",click=True);visible("Collection 1  (hidden)")
-visible("Close",click=True);visible("Movies",click=True);visible("1 title  •  Page 1 of 1")
-visible("Series",click=True);visible("2 titles  •  Page 1 of 1")
+key("BACK");visible("Movies",click=True);visible("41 titles")
+visible("Series",click=True);visible("42 titles")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 1  (hidden)",click=True)
-visible("Show category",click=True);visible("Close",click=True);visible("Movies",click=True);visible("2 titles  •  Page 1 of 1")
+visible("Show category",click=True);key("BACK");visible("Movies",click=True);visible("42 titles")
 # Selections survive changing the query and remain scoped to the relevant catalogue.
-visible("Settings",click=True);visible("Movie categories",click=True);focused("Hide multiple");key("DPAD_CENTER")
+visible("Settings",click=True);visible("Movie categories",click=True);focused("Select multiple");key("DPAD_CENTER")
 type_in("Find a category","Collection");visible("Collection 1",click=True)
-type_in("Collection","TOP",replace=True);visible("4K-TOP",click=True);visible("Hide (2)",click=True)
-visible("Collection 1  (hidden)");visible("Restore multiple",click=True)
-visible("Collection 1",click=True);visible("4K-TOP",click=True);visible("Restore (2)",click=True)
+type_in("Collection","TOP",replace=True);visible("4K-TOP",click=True);visible("Actions (2)",click=True);visible("Hide selected",click=True)
+visible("Collection 1  (hidden)");visible("Select multiple",click=True)
+visible("Collection 1  (hidden)",click=True);type_in("Find a category","TOP");visible("4K-TOP  (hidden)",click=True);visible("Actions (2)",click=True);visible("Restore selected",click=True)
 visible("Collection 1",click=True);visible("Rename category",click=True)
 type_in("Collection 1","Weekend",replace=True);visible("Save",click=True)
-visible("Weekend",click=True);visible("Restore original name",click=True);visible("Collection 1");visible("Close",click=True)
+visible("Weekend",click=True);visible("Restore original name",click=True);visible("Collection 1");key("BACK")
+# Move two movie categories ahead of another category and inspect the saved order.
+visible("Movie categories",click=True);visible("Select multiple",click=True)
+visible("Collection 2",click=True);visible("Collection 3",click=True)
+visible("Actions (2)",click=True);visible("Move together",click=True);visible("Collection 1",click=True)
+tree=adb("exec-out","uiautomator","dump","/dev/tty")
+assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
+key("BACK")
 # A hidden source must disappear even after a warm return or process restart.
-visible("Live TV categories",click=True);visible("Hide multiple",click=True)
-visible("QA Sports",click=True);visible("Hide (1)",click=True);visible("Close",click=True)
+visible("Live TV categories",click=True);visible("Select multiple",click=True)
+visible("QA Sports",click=True);visible("Actions (1)",click=True);visible("Hide selected",click=True);key("BACK")
 visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
 visible("Soccer",click=True);visible("Premier League",click=True);visible("United vs Arsenal")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
-visible("Settings",click=True);visible("Live TV categories",click=True);visible("Restore multiple",click=True)
-visible("QA Sports",click=True);visible("Restore (1)",click=True);visible("Close",click=True)
+visible("Settings",click=True);visible("Live TV categories",click=True);visible("Select multiple",click=True)
+visible("QA Sports  (hidden)",click=True);visible("Actions (1)",click=True);visible("Restore selected",click=True);key("BACK")
 visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
 visible("Movies",click=True)
 TV.real_uhd=True
@@ -263,9 +275,9 @@ visible("Filter: Live TV",click=True);visible("No matches")
 visible("Filter: Movies",click=True);visible("Alpine Journey")
 visible("Filter: Series",click=True);visible("No matches")
 visible("Settings",click=True);visible("Live TV categories",click=True)
-visible("Sort categories",click=True);visible("Playlist order",click=True);visible("Hide multiple",click=True)
-visible("Regional",click=True);visible("Hide (1)");key("BACK");visible("Keep selecting",click=True)
-visible("Hide (1)");key("BACK");visible("Discard",click=True);visible("Close",click=True)
+visible("Sort",click=True);visible("Playlist order",click=True);visible("Select multiple",click=True)
+visible("Regional",click=True);visible("Actions (1)");key("BACK");visible("Keep selecting",click=True)
+visible("Actions (1)");key("BACK");visible("Discard",click=True);key("BACK")
 visible("Live TV",click=True);visible("QA Channel")
 # Open channel actions, then scroll beyond the old 35-row boundary.
 import re
@@ -286,6 +298,20 @@ for _ in range(44):
     key("DPAD_DOWN");time.sleep(.10)
 dump=adb("exec-out","uiautomator","dump","/dev/tty")
 assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Remote stopped at the old channel boundary"
+for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
+    visible(section,click=True);visible("Browse all",click=True);visible("Collection 2",click=True)
+    visible("40 titles");visible(prefix+"2");hold(prefix+"2");visible("Open");key("BACK")
+    for step in range(4):
+        key("DPAD_DOWN");time.sleep(.2)
+    def poster_focus():
+        xml=adb("exec-out","uiautomator","dump","/dev/tty")
+        nodes=ET.fromstring(xml[xml.index("<hierarchy"):xml.index("</hierarchy>")+len("</hierarchy>")])
+        return next((n.get("content-desc","") for n in nodes.iter("node") if n.get("focused")=="true"),"")
+    current=poster_focus()
+    assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
+    key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
+    assert poster_focus()==current,"Back lost the focused poster"
+print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
 assert "open memory ms=" in logs and "StreamNovaSports: restore ms=" in logs,logs

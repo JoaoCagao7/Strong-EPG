@@ -1,95 +1,146 @@
 package net.streamnova.tv;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.WindowManager;
+import android.app.*;
+import android.graphics.Color;
+import android.text.*;
+import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-final class BulkCategories {
-    static void show(Activity owner, CategorySettings prefs, List<Models.Category> groups,
-                     boolean restore, Runnable saved, Runnable back){
-        TvDesign ui=new TvDesign(owner);
-        LinearLayout body=ui.column();
-        body.setPadding(ui.dp(18),0,ui.dp(18),0);
-        EditText query=new EditText(owner);
-        query.setSingleLine(true);
-        query.setHint("Find a category");
-        body.addView(query);
-        ListView list=new ListView(owner);
-        body.addView(list,-1,ui.dp(Math.min(220,owner.getResources().getConfiguration().screenHeightDp/3)));
-        Set<String> checked=new HashSet<>();
-        List<Models.Category> eligible=new ArrayList<>(),shown=new ArrayList<>();
-        for(Models.Category group:prefs.ordered(groups,true))
-            if(prefs.hidden(group.id)==restore)eligible.add(group);
-        shown.addAll(eligible);
-        BaseAdapter adapter=new BaseAdapter(){
-            public int getCount(){return shown.size();}
-            public Models.Category getItem(int pos){return shown.get(pos);}
-            public long getItemId(int pos){return pos;}
-            public View getView(int pos,View recycled,ViewGroup parent){
-                CheckedTextView row=recycled==null?(CheckedTextView)owner.getLayoutInflater()
-                        .inflate(android.R.layout.simple_list_item_multiple_choice,parent,false):(CheckedTextView)recycled;
-                Models.Category category=getItem(pos);
-                row.setText(prefs.name(category));row.setChecked(checked.contains(category.id));
-                return row;
-            }
-        };
-        list.setAdapter(adapter);
-        String verb=restore?"Restore":"Hide";
-        LinearLayout actions=new LinearLayout(owner);
-        Button apply=new Button(owner);apply.setText(verb);apply.setEnabled(false);
-        Button backButton=new Button(owner);backButton.setText("Back");
-        actions.addView(apply);actions.addView(backButton);body.addView(actions,0);
-        AlertDialog dialog=new AlertDialog.Builder(owner).setTitle(verb+" categories").setView(body).create();
-        dialog.setCanceledOnTouchOutside(false);
-        Runnable leave=()->{dialog.dismiss();back.run();};
-        Runnable cancel=()->{
-            if(checked.isEmpty()){leave.run();return;}
-            new AlertDialog.Builder(owner).setTitle("Discard selected categories?")
-                .setMessage(checked.size()+" selected").setNegativeButton("Keep selecting",null)
-                .setPositiveButton("Discard",(d,w)->leave.run()).show();
-        };
-        backButton.setOnClickListener(v->cancel.run());
-        apply.setOnClickListener(v->{prefs.setHidden(checked,!restore);dialog.dismiss();saved.run();});
-        dialog.setOnKeyListener((d,key,event)->{
-            if(key!=android.view.KeyEvent.KEYCODE_BACK)return false;
-            if(event.getAction()==android.view.KeyEvent.ACTION_UP)cancel.run();return true;
-        });
+final class BulkCategories extends TvDesign {
+    interface Open {void category(Models.Category category);}
+    private enum Mode {BROWSE,SELECT,PLACE}
+    private final Activity owner;
+    private final CategorySettings prefs;
+    private final List<Models.Category> groups,shown=new ArrayList<>();
+    private final Set<String> selected=new HashSet<>();
+    private final Open open;
+    private final Runnable saved;
+    private final Dialog dialog;
+    private Mode mode=Mode.BROWSE;
+    private LinearLayout header,panel;
+    private TextView primary;
+    private EditText query;
+    private ListView list;
+    private final Rows rows=new Rows();
+    private int previousRow;
+    private String selectionQuery="";
+
+    BulkCategories(Activity owner,CategorySettings prefs,List<Models.Category> groups,Open open,Runnable saved){
+        super(owner);this.owner=owner;this.prefs=prefs;this.groups=prefs.ordered(groups,true);this.open=open;this.saved=saved;
+        dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
+    }
+    void show(){
+        LinearLayout body=column();body.setBackgroundColor(INK);body.setPadding(dp(32),dp(16),dp(32),dp(12));
+        body.addView(wordmark(18));body.addView(label("Manage categories",28,WHITE,true));
+        header=new LinearLayout(context);body.addView(header,-1,dp(44));
+        LinearLayout area=new LinearLayout(context);body.addView(area,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout left=column();area.addView(left,new LinearLayout.LayoutParams(0,-1,3));
+        query=new EditText(context);query.setTextSize(16);query.setSingleLine();query.setHint("Find a category");left.addView(query,-1,dp(42));
+        list=new ListView(context);list.setDividerHeight(dp(3));list.setCacheColorHint(Color.TRANSPARENT);
+        list.setSelector(shape(0x99ad0d35,WHITE));list.setDrawSelectorOnTop(false);
+        left.addView(list,new LinearLayout.LayoutParams(-1,0,1));list.setAdapter(rows);
+        panel=column();panel.setPadding(dp(16),dp(8),0,0);panel.setVisibility(View.GONE);
+        area.addView(panel,new LinearLayout.LayoutParams(0,-1,2));
+        list.setOnItemClickListener((p,v,i,id)->choose(shown.get(i)));
         list.setOnKeyListener((v,key,event)->{
-            if(key==android.view.KeyEvent.KEYCODE_DPAD_DOWN&&list.getSelectedItemPosition()==shown.size()-1)return true;
-            if(key==android.view.KeyEvent.KEYCODE_DPAD_RIGHT){
-                if(event.getAction()==android.view.KeyEvent.ACTION_DOWN)(checked.isEmpty()?backButton:apply).requestFocus();
-                return true;
+            if(mode==Mode.SELECT&&key==KeyEvent.KEYCODE_DPAD_RIGHT&&!selected.isEmpty()){
+                if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)actions();return true;
             }
-            return false;
-        });
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        dialog.show();
-        TextView empty=ui.label(restore?"No hidden categories":"No categories to hide",16,TvDesign.MIST,false);
-        body.addView(empty);list.setEmptyView(empty);
-        list.setOnItemClickListener((parent,row,pos,id)->{
-            String key=shown.get(pos).id;
-            if(!checked.remove(key))checked.add(key);
-            ((CheckedTextView)row).setChecked(checked.contains(key));
-            apply.setText(verb+" ("+checked.size()+")");apply.setEnabled(!checked.isEmpty());
+            return key==KeyEvent.KEYCODE_DPAD_DOWN&&list.getSelectedItemPosition()==shown.size()-1;
         });
         query.addTextChangedListener(new TextWatcher(){
-            public void beforeTextChanged(CharSequence t,int start,int count,int after){}
-            public void afterTextChanged(Editable t){}
-            public void onTextChanged(CharSequence t,int start,int before,int count){
-                String needle=t.toString().toLowerCase(Locale.ROOT).trim();
-                shown.clear();
-                for(Models.Category group:eligible)
-                    if((prefs.name(group)+" "+group.name).toLowerCase(Locale.ROOT).contains(needle))shown.add(group);
-                empty.setText(needle.isEmpty()?(restore?"No hidden categories":"No categories to hide"):"No matching categories");
-                adapter.notifyDataSetChanged();
-            }
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void afterTextChanged(Editable s){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){filter();}
         });
-        if(!shown.isEmpty())list.requestFocus();
+        dialog.setContentView(body);dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key!=KeyEvent.KEYCODE_BACK)return false;
+            if(event.getAction()==KeyEvent.ACTION_UP)back();return true;
+        });
+        dialog.show();bar();filter();primary.setFocusableInTouchMode(true);primary.requestFocus();
+    }
+    private void bar(){
+        header.removeAllViews();
+        if(mode==Mode.PLACE){
+            header.addView(label("Move above a category",18,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
+            primary=action("Move to end",()->place(null));
+        }else if(mode==Mode.SELECT){
+            primary=action("Actions ("+selected.size()+")",this::actions);primary.setEnabled(!selected.isEmpty());
+        }else primary=action("Select multiple",()->{
+            mode=Mode.SELECT;bar();rows.notifyDataSetChanged();list.requestFocus();list.setSelection(0);
+        });
+        item(header,primary,150,40);
+        if(mode==Mode.BROWSE)item(header,action("Sort",()->{
+            new AlertDialog.Builder(owner).setTitle("Category order")
+                .setSingleChoiceItems(new String[]{"Custom","Alphabetical","Playlist order"},prefs.sortMode(),(d,i)->{
+                    d.dismiss();prefs.sortMode(i);finish();
+                }).setNegativeButton("Back",null).show();
+        }),85,40);
+    }
+    private void filter(){
+        String term=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+        shown.clear();
+        for(Models.Category c:groups){
+            if(mode==Mode.PLACE&&selected.contains(c.id))continue;
+            if((prefs.name(c)+" "+c.name).toLowerCase(Locale.ROOT).contains(term))shown.add(c);
+        }
+        rows.notifyDataSetChanged();
+    }
+    private final class Rows extends BaseAdapter{
+        public int getCount(){return shown.size();}
+        public Models.Category getItem(int i){return shown.get(i);}
+        public long getItemId(int i){return i;}
+        public View getView(int i,View recycled,ViewGroup parent){
+            TextView row=recycled==null?label("",18,WHITE,true):(TextView)recycled;
+            Models.Category c=getItem(i);String name=(prefs.starred(c.id)?"★ ":"")+prefs.name(c)+(prefs.hidden(c.id)?"  (hidden)":"");
+            row.setSingleLine();row.setPadding(dp(14),0,dp(8),0);row.setHeight(dp(44));
+            row.setText((mode==Mode.SELECT?(selected.contains(c.id)?"☑   ":"☐   "):"")+name);
+            row.setContentDescription(name);
+            row.setBackgroundColor(mode==Mode.SELECT&&selected.contains(c.id)?0x663c0014:Color.TRANSPARENT);
+            return row;
+        }
+    }
+    private void choose(Models.Category c){
+        if(mode==Mode.PLACE){place(c.id);return;}
+        if(mode==Mode.BROWSE){dialog.dismiss();open.category(c);return;}
+        if(!selected.remove(c.id))selected.add(c.id);
+        panel.setVisibility(View.GONE);rows.notifyDataSetChanged();
+        primary.setText("Actions ("+selected.size()+")");primary.setEnabled(!selected.isEmpty());
+    }
+    private void option(String text,Runnable run){panel.addView(action(text,run),-1,dp(44));}
+    private void actions(){
+        if(selected.isEmpty())return;
+        previousRow=Math.max(0,list.getSelectedItemPosition());selectionQuery=query.getText().toString();
+        panel.removeAllViews();panel.setVisibility(View.VISIBLE);
+        panel.addView(label(selected.size()+" selected",19,WHITE,true));
+        option("Move together",()->{
+            if(prefs.sortMode()==0){destinations();return;}
+            new AlertDialog.Builder(owner).setTitle("Switch to custom order?")
+                .setMessage("The new order will be saved when you place the selected categories.")
+                .setPositiveButton("Continue",(d,w)->destinations()).setNegativeButton("Cancel",null).show();
+        });
+        boolean hidden=false,visible=false;
+        for(String id:selected){if(prefs.hidden(id))hidden=true;else visible=true;}
+        if(visible)option("Hide selected",()->{prefs.setHidden(selected,true);finish();});
+        if(hidden)option("Restore selected",()->{prefs.setHidden(selected,false);finish();});
+        option("Cancel",this::closePanel);panel.getChildAt(1).setFocusableInTouchMode(true);panel.getChildAt(1).requestFocus();
+    }
+    private void closePanel(){panel.setVisibility(View.GONE);list.requestFocus();list.setSelection(previousRow);}
+    private void destinations(){
+        mode=Mode.PLACE;panel.setVisibility(View.GONE);query.setText("");bar();filter();
+        if(shown.isEmpty())primary.requestFocus();else{list.requestFocus();list.setSelection(0);}
+    }
+    private void place(String before){prefs.moveTogether(selected,before,groups);finish();}
+    private void finish(){dialog.dismiss();saved.run();}
+    private void back(){
+        if(panel.getVisibility()==View.VISIBLE){closePanel();return;}
+        if(mode==Mode.PLACE){mode=Mode.SELECT;query.setText(selectionQuery);bar();filter();closePanel();return;}
+        if(mode==Mode.BROWSE){dialog.dismiss();return;}
+        Runnable leave=()->{mode=Mode.BROWSE;selected.clear();query.setText("");bar();filter();primary.requestFocus();};
+        if(selected.isEmpty()){leave.run();return;}
+        new AlertDialog.Builder(owner).setTitle("Discard selected categories?")
+            .setNegativeButton("Keep selecting",null).setPositiveButton("Discard",(d,w)->leave.run()).show();
     }
 }

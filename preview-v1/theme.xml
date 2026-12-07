@@ -1,0 +1,16 @@
+<resources>
+    <style name="StreamNovaTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#E63755</item>
+        <item name="android:colorControlActivated">#E63755</item>
+        <item name="android:colorControlHighlight">#B09D1033</item>
+        <item name="android:alertDialogTheme">@style/StreamNovaAlert</item>
+    </style>
+    <style name="StreamNovaFullscreen" parent="StreamNovaTheme">
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <style name="StreamNovaAlert" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FF647D</item>
+        <item name="android:colorControlActivated">#E63755</item>
+        <item name="android:colorControlHighlight">#B09D1033</item>
+    </style>
+</resources>

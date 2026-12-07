@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Scroll continuously through live channels, hold OK for favourites and options, filter search by type, and resume movies and episodes. Choose a category sort order in Settings."
+    "notes":"Red remote focus, continuous poster browsing in Movies and Series, and a redesigned category manager. Select multiple categories to move, hide or restore them together."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

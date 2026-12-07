@@ -11,7 +11,7 @@ final class DetailSheet extends TvDesign {
     private final Dialog dialog;
     private final LinearLayout copy,actions;
     DetailSheet(Activity owner,String section,String title,String description,String image,int fallback){
-        super(owner);dialog=new Dialog(owner,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        super(owner);dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
         LinearLayout body=new LinearLayout(owner);body.setBackgroundColor(INK);
         if(fallback!=0||image!=null&&!image.isEmpty()){
             ImageView art=new ImageView(owner);art.setScaleType(fallback!=0?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);

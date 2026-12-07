@@ -6,11 +6,12 @@ import android.graphics.Typeface;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
+import androidx.recyclerview.widget.*;
 import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Movie, series and cross-library search share a paged, remote-friendly result browser. */
+/** Movie, series and cross-library search share a recycled, remote-friendly result browser. */
 final class LibraryPage extends TvDesign {
     private final MainActivity owner;
     private final XtreamClient api;
@@ -26,13 +27,14 @@ final class LibraryPage extends TvDesign {
     private MediaCategories rail;
     private boolean categoriesLoaded;
     private String selectedGroup="";
-    private ScrollView scroll;
+    private RecyclerView grid;
+    private final Posters posters=new Posters();
     private FrameLayout featured;
     private volatile int generation;
-    private int page;
+
     private volatile boolean closed;
     private String query="",section="";
-    private LinearLayout root,results;
+    private LinearLayout root;
     private TextView status;
     private List<Entry> matches=Collections.emptyList();
     private final List<Models.Channel> channels;
@@ -65,7 +67,7 @@ final class LibraryPage extends TvDesign {
     }
     void close(){closed=true;generation++;worker.shutdownNow();}
     View open(String mode){
-        section=mode;query="";page=0;
+        section=mode;query="";
         root=column();root.setBackgroundColor(INK);root.setPadding(dp(22),dp(8),dp(22),0);
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
@@ -74,7 +76,7 @@ final class LibraryPage extends TvDesign {
             root.addView(input,-1,dp(48));
             LinearLayout tabs=new LinearLayout(context);root.addView(tabs);
             for(String choice:new String[]{"All","Live TV","Series","Movies"}){
-                TextView chip=action(choice,()->{filter=choice;page=0;styleFilters();search();});
+                TextView chip=action(choice,()->{filter=choice;styleFilters();search();});
                 chip.setContentDescription("Filter: "+choice);filters.add(chip);item(tabs,chip,95,35);
             }
             styleFilters();
@@ -83,7 +85,7 @@ final class LibraryPage extends TvDesign {
             featured=new FrameLayout(context);
             root.addView(featured,-1,dp(Math.min(154,context.getResources().getConfiguration().screenHeightDp/3)));
             boolean movies=mode.equals("Movies");
-            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;page=0;search();});
+            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;search();});
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
@@ -96,13 +98,19 @@ final class LibraryPage extends TvDesign {
                     .setPositiveButton("Done",null).setNeutralButton("Clear",(d,w)->input.setText("")).show();
             });summary.addView(find,dp(112),-1);
         }
-        scroll=new ScrollView(context);results=column();scroll.addView(results);root.addView(scroll);
+        grid=new RecyclerView(context);
+        GridLayoutManager layout=new GridLayoutManager(context,5);
+        layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
+            public int getSpanSize(int position){return position==0?5:1;}
+        });
+        grid.setLayoutManager(layout);grid.setItemAnimator(null);grid.setAdapter(posters);
+        root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         android.os.Handler delay=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable update=()->{if(!closed)search();};
         input.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){
-                query=s.toString().trim().toLowerCase(Locale.ROOT);generation++;page=0;delay.removeCallbacks(update);delay.postDelayed(update,300);
+                query=s.toString().trim().toLowerCase(Locale.ROOT);generation++;delay.removeCallbacks(update);delay.postDelayed(update,300);
             }
             public void afterTextChanged(Editable e){}
         });
@@ -134,7 +142,7 @@ final class LibraryPage extends TvDesign {
     }
     private void search(){
         final int task=++generation;final String term=query,group=selectedGroup,scope=filter;
-        if(section.equals("Search")&&term.isEmpty()){results.removeAllViews();status.setText("Enter a title, team or channel");return;}
+        if(section.equals("Search")&&term.isEmpty()){matches=Collections.emptyList();posters.notifyDataSetChanged();status.setText("Enter a title, team or channel");return;}
         status.setText("Loading…");
         worker.execute(()->{
             if(task!=generation||closed)return;
@@ -175,15 +183,15 @@ final class LibraryPage extends TvDesign {
                     List<Models.Category> available=groups.get(section.equals("Movies")?"Movie":"Series");
                     if(available!=null){rail.load(available);categoriesLoaded=true;}
                 }
-                matches=found;page=0;render();scroll.scrollTo(0,0);if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
+                matches=found;render();grid.scrollToPosition(0);if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
             }});
         });
     }
     private void render(){
-        results.removeAllViews();int count=matches.size();
-        status.setText(count==0?"No matches":count+(count==1?" title":" titles")+"  •  Page "+(page+1)+" of "+((count+11)/12));
-        if(featured!=null){featured.removeAllViews();featured.setVisibility(page==0&&count>0?View.VISIBLE:View.GONE);}
-        if(featured!=null&&page==0&&count>0){
+        posters.notifyDataSetChanged();int count=matches.size();
+        status.setText(count==0?"No matches":count+(count==1?" title":" titles"));
+        if(featured!=null){featured.removeAllViews();featured.setVisibility(count>0?View.VISIBLE:View.GONE);}
+        if(featured!=null&&count>0){
             Entry feature=matches.get(0);FrameLayout hero=new FrameLayout(context);hero.setBackgroundColor(0xff291b23);
             ImageView poster=new ImageView(context);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
             FrameLayout.LayoutParams imageParams=new FrameLayout.LayoutParams(-1,-1,Gravity.END);
@@ -197,7 +205,10 @@ final class LibraryPage extends TvDesign {
             TextView details=action(section.equals("Series")?"Choose season":"Movie details",()->select(feature));
             attachMenu(details,feature,false);copy.addView(details,dp(150),dp(38));featured.addView(hero,-1,-1);
         }
-        if(featured!=null&&page==0&&selectedGroup.isEmpty()&&query.isEmpty()){
+    }
+    private void bindShelves(LinearLayout results){
+        results.removeAllViews();
+        if(featured!=null&&selectedGroup.isEmpty()&&query.isEmpty()){
             List<Entry> fav=new ArrayList<>(),recent=new ArrayList<>();
             String type=section.equals("Movies")?"Movie":"Series";
             Map<String,Entry> indexed=byId.get(type);
@@ -210,40 +221,46 @@ final class LibraryPage extends TvDesign {
             }
             Collections.sort(fav,(a,b)->a.name.compareToIgnoreCase(b.name));
             Collections.sort(recent,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
-            shelf("Favourites",fav,false);shelf("Recently watched",recent,true);
+            shelf(results,"Favourites",fav,false);shelf(results,"Recently watched",recent,true);
         }
-        LinearLayout nav=new LinearLayout(context);results.addView(nav);
-        if(page>0)item(nav,action("Previous",()->{page--;render();}),100,34);
-        if((page+1)*12<count)item(nav,action("Next",()->{page++;render();}),85,34);
-        LinearLayout row=null;
-        for(int i=page*12;i<Math.min(count,(page+1)*12);i++){
-            if((i-page*12)%5==0){row=new LinearLayout(context);results.addView(row);}
-            Entry e=matches.get(i);LinearLayout tile=column();tile.setPadding(dp(9),dp(7),dp(9),dp(7));focus(tile,TILE);
-            ImageView art=new ImageView(context);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            FrameLayout poster=new FrameLayout(context);poster.setBackgroundColor(0xff28272c);tile.addView(poster,-1,dp(128));poster.addView(art,-1,-1);ChannelArt.load(e.art,art);
-            if(e.ultraHD){TextView badge=label(" 4K ",12,0xffffd568,true);badge.setBackgroundColor(0xdd111114);poster.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));}
-            TextView name=label(e.name,17,WHITE,true);name.setMaxLines(2);tile.addView(name);
-            if(section.equals("Search")){
-                TextView kind=label(e.channel==null?e.type:"Live TV  •  "+e.summary,13,MIST,false);kind.setMaxLines(2);tile.addView(kind);
-            }
-            attachMenu(tile,e,false);tile.setContentDescription(e.name);tile.setOnClickListener(v->select(e));
-            item(row,tile,(context.getResources().getConfiguration().screenWidthDp-77)/5,section.equals("Search")?213:178);
+    }
+
+    private final class Card extends RecyclerView.ViewHolder {
+        final ImageView image;
+        final TextView name,kind,badge;
+        Card(LinearLayout tile,boolean header){
+            super(tile);
+            if(header){image=null;name=null;kind=null;badge=null;return;}
+            focus(tile,TILE);tile.setFocusableInTouchMode(true);tile.setPadding(dp(6),dp(5),dp(6),dp(4));
+            FrameLayout cover=new FrameLayout(context);tile.addView(cover,-1,dp(104));
+            image=new ImageView(context);image.setScaleType(ImageView.ScaleType.CENTER_CROP);cover.addView(image,-1,-1);
+            badge=label(" 4K ",12,0xffffd568,true);badge.setBackgroundColor(INK);
+            cover.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));
+            name=label("",16,WHITE,true);name.setMaxLines(2);tile.addView(name);
+            kind=label("",13,MIST,false);kind.setMaxLines(2);tile.addView(kind);
+            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,-2);lp.setMargins(dp(2),dp(2),dp(2),dp(2));tile.setLayoutParams(lp);
+        }
+    }
+    private final class Posters extends RecyclerView.Adapter<Card>{
+        public int getItemCount(){return matches.size()+1;}
+        public int getItemViewType(int position){return position==0?0:1;}
+        public Card onCreateViewHolder(ViewGroup parent,int type){return new Card(column(),type==0);}
+        public void onBindViewHolder(Card card,int position){
+            if(position==0){bindShelves((LinearLayout)card.itemView);return;}
+            Entry e=matches.get(position-1);card.name.setText(e.name);
+            card.image.setImageDrawable(null);ChannelArt.load(e.art,card.image);
+            card.badge.setVisibility(e.ultraHD?View.VISIBLE:View.GONE);
+            card.kind.setVisibility(section.equals("Search")?View.VISIBLE:View.GONE);
+            card.kind.setText(e.channel==null?e.type:"Live TV  •  "+e.summary);
+            card.itemView.setContentDescription(e.name);
+            attachMenu(card.itemView,e,false);card.itemView.setOnClickListener(v->select(e));
         }
     }
     void returnFromPlayback(){if(launched){launched=false;refreshShelves();}}
-    private void refreshShelves(){
-        if(featured==null||results==null)return;
-        View focused=owner.getCurrentFocus();
-        CharSequence label=focused==null?null:focused.getContentDescription();
-        render();
-        if(label!=null){
-            ArrayList<View> found=new ArrayList<>();root.findViewsWithText(found,label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-            for(View v:found)if(v.isFocusable()&&label.equals(v.getContentDescription())){v.requestFocus();break;}
-        }
-    }
+    private void refreshShelves(){if(featured!=null)posters.notifyItemChanged(0);}
     private String favouriteText(Entry e){return history.favourite(e.key())?"Remove from favourites":"Add to favourites";}
     private void toggle(Entry e){history.toggle(e.key());refreshShelves();}
-    private void shelf(String title,List<Entry> items,boolean recent){
+    private void shelf(LinearLayout results,String title,List<Entry> items,boolean recent){
         if(items.isEmpty())return;
         results.addView(label(title,18,WHITE,true));
         androidx.recyclerview.widget.RecyclerView strip=new androidx.recyclerview.widget.RecyclerView(context);
@@ -270,6 +287,7 @@ final class LibraryPage extends TvDesign {
     }
     private void attachMenu(View view,Entry e,boolean recent){
         view.setOnLongClickListener(v->{
+            v.requestFocus();
             if(e.channel!=null){owner.channelOptions(e.channel,()->watch.play(e.channel));return true;}
             String media=e.type.equals("Series")?history.lastEpisode(e.key()):e.key();
             long pos=history.position(media);

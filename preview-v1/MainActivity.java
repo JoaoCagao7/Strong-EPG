@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 /** TV-first, remote-operated live channel browser. */
 public final class MainActivity extends Activity {
-    private static final int BG=0xff0c0c0f, PANEL=0xff1d1d22, BLUE=0xff922534,
+    private static final int BG=0xff0c0c0f, PANEL=0xff1d1d22,
             WHITE=Color.WHITE, MUTED=0xffa9bed8;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final GuideRepository guide=new GuideRepository();
@@ -141,19 +141,11 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));p.bottomMargin=dp(b);return p;
     }
 
-    private void focusStyle(View view,int backgroundColour,int focusedColour) {
-        view.setBackground(background(backgroundColour,10));
-        view.setOnFocusChangeListener((v,hasFocus)->{
-            v.setBackground(background(hasFocus?focusedColour:backgroundColour,10));
-            v.setScaleX(hasFocus?1.01f:1f);v.setScaleY(hasFocus?1.01f:1f);
-        });
-    }
-
     private Button button(String label,Runnable onClick) {
         Button b=new Button(this);b.setText(label);b.setTextColor(WHITE);b.setTextSize(16);
         b.setAllCaps(false);b.setMinHeight(dp(50));
         b.setPadding(dp(16),dp(7),dp(16),dp(7));
-        b.setFocusable(true);focusStyle(b,PANEL,BLUE);
+        new TvDesign(this).focus(b,PANEL);
         b.setOnClickListener(v->onClick.run());return b;
     }
 
@@ -302,7 +294,7 @@ public final class MainActivity extends Activity {
             final Screen dst=Screen.values()[i];LinearLayout tab=ui.column();nav.addView(tab,new LinearLayout.LayoutParams(0,-1,1));
             TextView link=ui.action(sections[i],()->navigate(dst));link.setTextSize(14);if(dst==Screen.SETTINGS)link.setContentDescription("Settings");
             android.graphics.drawable.StateListDrawable tabState=new android.graphics.drawable.StateListDrawable();
-            tabState.addState(new int[]{android.R.attr.state_focused},ui.shape(0xff35222a,WHITE));
+            tabState.addState(new int[]{android.R.attr.state_focused},ui.shape(TvDesign.FOCUS,WHITE));
             tabState.addState(new int[]{},background(TvDesign.INK,0));link.setBackground(tabState);tab.addView(link,new LinearLayout.LayoutParams(-1,0,1));
             View line=new View(this);if(screen==dst)line.setBackgroundColor(0xffec303b);tab.addView(line,-1,dp(3));
         }
@@ -574,7 +566,7 @@ public final class MainActivity extends Activity {
             String[] instructions={
                 "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Hide multiple and Restore multiple support selection across searches. Press Right in the list to apply your selections. Choose Sort categories for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right to move, hide or restore the selected categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
                 "Open a title to favourite it. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };
@@ -617,34 +609,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService mediaWorker=Executors.newSingleThreadExecutor();
     private void showManageCategories() {
         if(lineup==null)return;
-        CategorySettings prefs=managementPrefs;
-        final List<Models.Category> all=prefs.ordered(managed,true);
-        CharSequence[] options=new CharSequence[all.size()];
-        for(int i=0;i<all.size();i++){
-            Models.Category c=all.get(i);
-            options[i]=(prefs.starred(c.id)?"★  ":"")+
-                prefs.name(c)+(prefs.hidden(c.id)?"  (hidden)":"");
-        }
-        TvDesign ui=new TvDesign(this);
-        LinearLayout header=ui.column();header.addView(ui.label("Manage categories",21,WHITE,true));
-        LinearLayout actions=new LinearLayout(this);header.addView(actions);
-        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setCustomTitle(header)
-            .setItems(options,(d,i)->manageCategory(all.get(i))).create();
-        TextView hide=ui.action("Hide multiple",()->{dialog.dismiss();bulkCategories(false);});
-        ui.item(actions,hide,135,42);
-        ui.item(actions,ui.action("Restore multiple",()->{dialog.dismiss();bulkCategories(true);}),145,42);
-        ui.item(actions,ui.action("Sort categories",()->{
-            dialog.dismiss();String[] modes={"Custom","Alphabetical","Playlist order"};
-            new android.app.AlertDialog.Builder(this).setTitle("Category order")
-                .setSingleChoiceItems(modes,prefs.sortMode(),(d,i)->{d.dismiss();prefs.sortMode(i);changedCategories();})
-                .setNegativeButton("Back",(d,w)->showManageCategories()).show();
-        }),128,42);
-        ui.item(actions,ui.action("Close",dialog::dismiss),90,42);
-        header.setPadding(dp(16),dp(8),dp(8),dp(4));dialog.show();hide.setFocusableInTouchMode(true);hide.requestFocus();
-    }
-
-    private void bulkCategories(boolean restore){
-        BulkCategories.show(this,managementPrefs,managed,restore,this::changedCategories,this::showManageCategories);
+        new BulkCategories(this,managementPrefs,managed,this::manageCategory,this::changedCategories).show();
     }
 
     private void manageCategory(Models.Category category) {
