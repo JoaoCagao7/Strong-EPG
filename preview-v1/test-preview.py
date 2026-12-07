@@ -51,8 +51,20 @@ deadline=time.monotonic()+40
 while not TV.segments:
     if time.monotonic()>deadline:raise RuntimeError("Player never requested the HLS segment")
     time.sleep(.3)
-adb("shell","input","keyevent","KEYCODE_GUIDE")
-visible("Categories")
+# On a TV remote Up is the documented shortcut. Some Android TV builds
+# route KEYCODE_GUIDE to the system's Live TV app before apps see it.
+time.sleep(3)
+for shortcut in ("KEYCODE_DPAD_UP","KEYCODE_MENU"):
+    adb("shell","input","keyevent",shortcut)
+    try:
+        visible("Categories",timeout=12)
+        print("Guide opened with "+shortcut,flush=True)
+        break
+    except RuntimeError:
+        if shortcut=="KEYCODE_MENU":
+            focus=adb("shell","dumpsys","window","windows")
+            print([line for line in focus.splitlines() if "CurrentFocus" in line])
+            raise
 adb("shell","input","keyevent","KEYCODE_BACK")
 adb("shell","input","keyevent","KEYCODE_BACK")
 visible("Categories")
