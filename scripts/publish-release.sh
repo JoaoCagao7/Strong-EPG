@@ -10,7 +10,8 @@ if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
   actual=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
   test "$actual" = "$GITHUB_SHA"
 else
-  gh release create "$tag" "$signed" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+  cp "$signed" "$RUNNER_TEMP/tv.apk"
+  gh release create "$tag" "$signed" "$RUNNER_TEMP/tv.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
     --title "StreamNova TV $STREAMNOVA_VERSION" --latest \
     --notes "Install on Google TV or Android TV using Downloader, or use Check for updates in StreamNova TV. See the in-app update notes for this version."
 fi
@@ -18,6 +19,9 @@ curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
   --proto '=https' --proto-redir '=https' "$download" -o "$RUNNER_TEMP/downloaded.apk"
 bash scripts/verify-release.sh "$RUNNER_TEMP/downloaded.apk" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
 if [[ "$actual" == "" ]]; then cmp "$signed" "$RUNNER_TEMP/downloaded.apk"; fi
+curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+  --proto '=https' --proto-redir '=https' "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/tv.apk" -o "$RUNNER_TEMP/client-link.apk"
+cmp "$RUNNER_TEMP/downloaded.apk" "$RUNNER_TEMP/client-link.apk"
 python3 scripts/publish_update_feed.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION" "$tag" "$RUNNER_TEMP/downloaded.apk"
 # A job can fail after publishing the manifest (for example in the emulator).
 # On retry, an identical public manifest is already a completed publication.

@@ -19,6 +19,7 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=5 -t 
 bash preview-v1/instrumentation/install.sh
 adb reverse tcp:18889 tcp:18889
 if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then
+  adb exec-out screencap -p > "$RUNNER_TEMP/tv-failure.png" || true
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -4 || true
   adb shell dumpsys window windows | grep -F mCurrentFocus | head -2 || true
   adb logcat -b crash -d | grep -E 'FATAL EXCEPTION|net.streamnova.tv|Caused by:' | tail -20 || true

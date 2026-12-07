@@ -246,6 +246,9 @@ public final class PlayerActivity extends Activity {
     private String clock(long millis){
         return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(millis));
     }
+    private void labelIfChanged(TextView view,String text){
+        if(!text.contentEquals(view.getText()))view.setText(text);
+    }
     private long windowStart(long duration){
         long t=player.getCurrentTimeline().getWindow(player.getCurrentMediaItemIndex(),new androidx.media3.common.Timeline.Window()).windowStartTimeMs;
         return t==androidx.media3.common.C.TIME_UNSET?System.currentTimeMillis()-duration:t;
@@ -274,17 +277,17 @@ public final class PlayerActivity extends Activity {
             long cursor=available?start+pos:now;
             Models.Programme show=host.programmeAt(channel,cursor);
             Models.Programme following=show==null?null:host.programmeAt(channel,show.end);
-            listing.setText(show==null?"Schedule unavailable":show.title+(following==null?"":"    •    Next: "+following.title));
+            labelIfChanged(listing,show==null?"Schedule unavailable":show.title+(following==null?"":"    •    Next: "+following.title));
             seek.setEnabled(available);seek.setVisibility(available||show!=null?View.VISIBLE:View.GONE);
             row.setVisibility(available?View.VISIBLE:View.GONE);
             if(available||show!=null){
                 long first=Math.min(start+Math.max(0,len),Math.max(start,tunedAt));
                 long left=show==null?first:show.start,right=show==null?start+len:show.end;
                 long selected=seek.configure(left,right,first,available?start+len:now,cursor);
-                stamp.setText(clock(left)+"     •     "+clock(selected)+"     •     "+clock(right));
-                pause.setText(player.getPlayWhenReady()?"Pause":"Resume");
-            }else stamp.setText(recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
-            mainHandler.postDelayed(this,500);
+                labelIfChanged(stamp,clock(left)+"     •     "+clock(selected)+"     •     "+clock(right));
+                labelIfChanged(pause,player.getPlayWhenReady()?"Pause":"Resume");
+            }else labelIfChanged(stamp,recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
+            mainHandler.postDelayed(this,2000);
         }};
         current.setOnShowListener(d->{refresh.run();if(local)pause.requestFocus();});
         current.setOnDismissListener(d->mainHandler.removeCallbacks(refresh));
