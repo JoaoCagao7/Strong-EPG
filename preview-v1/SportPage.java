@@ -74,6 +74,7 @@ final class SportPage extends TvDesign {
     final TextView more;
     final PreviewHome.Watch watch;
     String league="All"; int page=0;
+    boolean browseChannels;
     SportPage(MainActivity owner,Index data,PreviewHome.Watch watch){
         super(owner);index=data;this.owner=owner;this.watch=watch;
         events=data.events;channels=data.channels;category=data.category;
@@ -84,25 +85,44 @@ final class SportPage extends TvDesign {
         TextView feature=label(events.isEmpty()?"Match centre":events.get(0).name,32,WHITE,true);feature.setSingleLine(true);headline.addView(feature);
         if(!events.isEmpty())headline.addView(action("Match details",()->choose(events.get(0))),dp(130),dp(35));
         HorizontalScrollView rail=new HorizontalScrollView(owner);LinearLayout options=new LinearLayout(owner);rail.addView(options);root.addView(rail);
-        for(String name:LEAGUES)item(options,action(name,()->{league=name;page=0;render();}),Math.max(62,name.length()*9+16),38);
+        for(String name:LEAGUES)item(options,action(name,()->{league=name;page=0;browseChannels=false;render();}),Math.max(62,name.length()*9+16),38);
         more=label("",17,WHITE,true);root.addView(more,-1,dp(32));
         ScrollView scroll=new ScrollView(owner);rows=column();scroll.addView(rows);root.addView(scroll);render();
     }
     private void render(){
-        rows.removeAllViews();more.setText("   "+league+"   /   Events and channels");
+        rows.removeAllViews();
         int group=Arrays.asList(LEAGUES).indexOf(league);
         List<Event> matches=index.leagueEvents.get(group);
         List<Models.Channel> stations=index.leagueChannels.get(group);
-        int count=matches.size()+stations.size();long now=System.currentTimeMillis();
+        boolean channelsOnly=browseChannels||matches.isEmpty();
+        int count=channelsOnly?stations.size():matches.size();
+        more.setText("   "+(league.equals("All")?"All sports":league)+"   /   "+(channelsOnly?"Channels":"Events"));
+        if(!matches.isEmpty()&&!stations.isEmpty())
+            add(channelsOnly?"Show events":"Browse sports channels ("+stations.size()+")",()->{browseChannels=!channelsOnly;page=0;render();});
+        long now=System.currentTimeMillis();
+        LinearLayout row=null;
         for(int i=page*12;i<Math.min(count,(page+1)*12);i++){
-            if(i<matches.size()){
-                Event e=matches.get(i);
-                String time=e.start==Long.MAX_VALUE?"Event channel":e.start<=now?"LIVE":android.text.format.DateFormat.getTimeFormat(owner).format(new Date(e.start));
-                add(time+"     "+e.name+"    ·    "+e.feeds.size()+" feed"+(e.feeds.size()==1?"":"s"),()->choose(e));
-            }else{Models.Channel ch=stations.get(i-matches.size());add(ch.name+"     ·     Live channel",()->watch.play(ch));}
+            if(i%3==0){row=new LinearLayout(owner);rows.addView(row);}
+            String title,detail;Runnable open;
+            if(channelsOnly){
+                Models.Channel ch=stations.get(i);title=ch.name;detail=category.get(ch.categoryId);open=()->watch.play(ch);
+            }else{
+                Event event=matches.get(i);title=event.name;
+                String time=event.start==Long.MAX_VALUE?"Event channel":event.start<=now?"Live now":android.text.format.DateFormat.getTimeFormat(owner).format(new Date(event.start));
+                detail=time+"   •   "+event.feeds.size()+(event.feeds.size()==1?" broadcast":" broadcasts");
+                open=()->choose(event);
+            }
+            LinearLayout card=column();focus(card,TILE);card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(12),0,dp(10),0);
+            TextView meta=label(detail==null?"":detail,13,ICE,true);meta.setSingleLine();card.addView(meta);
+            TextView name=label(title,19,WHITE,true);name.setMaxLines(2);card.addView(name);
+            card.setOnClickListener(v->open.run());
+            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(dp((owner.getResources().getConfiguration().screenWidthDp-48)/3),dp(80));
+            layout.setMargins(dp(4),dp(3),dp(4),dp(3));row.addView(card,layout);
         }
         if(count==0)rows.addView(label("No listings for "+league,17,MIST,false));
-        if(page>0)add("Previous page",()->{page--;render();});if((page+1)*12<count)add("Next page",()->{page++;render();});
+        if(page>0)add("Previous page",()->{page--;render();});
+        if((page+1)*12<count)add("Next page",()->{page++;render();});
     }
     private void add(String name,Runnable fn){TextView t=action(name,fn);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(24),0,dp(12),0);rows.addView(t,-1,dp(44));}
     void choose(Event e){
