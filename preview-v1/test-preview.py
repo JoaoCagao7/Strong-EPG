@@ -241,7 +241,20 @@ visible("Weekend",click=True);visible("Restore original name",click=True);visibl
 # Move two movie categories ahead of another category and inspect the saved order.
 visible("Movie categories",click=True);visible("Select multiple",click=True)
 visible("Collection 2",click=True);visible("Collection 3",click=True)
-visible("Actions (2)",click=True);visible("Move together",click=True);visible("Collection 1",click=True)
+visible("Actions (2)",click=True);focused("Move together");shot("category-actions")
+import re
+dump=adb("exec-out","uiautomator","dump","/dev/tty")
+nodes=ET.fromstring(dump[dump.index("<hierarchy"):dump.index("</hierarchy>")+len("</hierarchy>")])
+for label in ["Move together","Hide selected","Cancel","Actions (2)"]:
+    node=next(n for n in nodes.iter("node") if n.get("text")==label)
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds")))
+    assert 0<x1<x2<1920 and 0<y1<y2<1080,(label,node.get("bounds"))
+    if label=="Move together":
+        # Sample inside the focused button, away from text, border and corners.
+        rgb=subprocess.check_output(["ffmpeg","-loglevel","error","-i",str(Path(os.environ["RUNNER_TEMP"])/"tv-category-actions.png"),
+            "-vf",f"crop=2:2:{x1+12}:{(y1+y2)//2},scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
+        assert rgb[0]>110 and rgb[0]>2*max(rgb[1:]),list(rgb)
+visible("Move together",click=True);visible("Collection 1",click=True)
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
 key("BACK")
@@ -253,7 +266,10 @@ visible("Soccer",click=True);visible("Premier League",click=True);visible("Unite
 adb("shell","am","force-stop","net.streamnova.tv.preview")
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
-visible("Settings",click=True);visible("Live TV categories",click=True);visible("Select multiple",click=True)
+visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 2")
+tree=adb("exec-out","uiautomator","dump","/dev/tty")
+assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
+key("BACK");visible("Live TV categories",click=True);visible("Select multiple",click=True)
 visible("QA Sports  (hidden)",click=True);visible("Actions (1)",click=True);visible("Restore selected",click=True);key("BACK")
 visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
 visible("Movies",click=True)
