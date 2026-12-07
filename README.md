@@ -51,3 +51,11 @@ Home includes a permanent favourites section and displays guide loading progress
 The live player displays the scheduled programme’s start and finish and marks the retained recording in red. Without a schedule it displays the local buffer’s clock range. Seeking stays within captured footage. Settings → Playback offers 5, 10 or 30 seconds per remote seek, with 10 seconds as the default.
 
 Multiview’s channel picker shares the Live TV category list, including favourite channels, custom names, ordering and hidden groups. Settings → Help explains the player, Multiview, categories, guide and updates.
+
+### Customer installation
+
+Open Downloader on Google TV or Android TV and enter the stable APK address below.
+
+https://github.com/JoaoCagao7/Strong-EPG/releases/latest/download/tv.apk
+
+Existing v0.9 customers can choose **Check for updates** once. Versions 1.1 and later check when opened. Android asks the viewer to approve installation. Preview testers install the customer app once to join this update channel.
