@@ -24,7 +24,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/streamnova-tv-app'
     env:
-      PREVIEW_QA: ${{ github.event_name == 'push' && (github.event.head_commit.message == 'Test private preview on Android TV' || startsWith(github.event.head_commit.message, 'Candidate: ')) }}
+      PREVIEW_QA: >-
+        ${{ github.event_name == 'push' && (github.event.head_commit.message == 'Test private preview on Android TV' || startsWith(github.event.head_commit.message, 'Candidate: ')) }}
       VERIFY_PUBLISHED: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release-qa ') }}
       PUBLISH: >-
         ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_signed) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish StreamNova TV v')) }}
@@ -166,7 +167,8 @@ jobs:
           if-no-files-found: error
 
       - name: Sign and distribute tested TV candidate
-        if: env.PREVIEW_QA == 'true' && startsWith(github.event.head_commit.message, 'Candidate: ')
+        if: >-
+          env.PREVIEW_QA == 'true' && startsWith(github.event.head_commit.message, 'Candidate: ')
         env:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
