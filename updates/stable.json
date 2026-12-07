@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 20,
-  "version": "1.2.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.2.0/StreamNovaTV-v1.2.0.apk",
-  "sha256": "d1e112bc3cbd205fa83be2df5df68212feda5a1ff08e1469a4889130255a92ed",
-  "notes": "Scroll continuously through live channels, hold OK for favourites and options, filter search by type, and resume movies and episodes. Choose a category sort order in Settings."
+  "versionCode": 21,
+  "version": "1.2.1",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.2.1/StreamNovaTV-v1.2.1.apk",
+  "sha256": "4795c94053a9f065a892d8187acc02416abd377af0490724a3a50c46ed5f5610",
+  "notes": "Red remote focus, continuous poster browsing in Movies and Series, and a redesigned category manager. Select multiple categories to move, hide or restore them together."
 }
