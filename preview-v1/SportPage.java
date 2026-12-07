@@ -168,8 +168,8 @@ final class SportPage extends TvDesign {
     private final Map<Sport,TextView> buttons=new EnumMap<>(Sport.class);
     Sport selected=Sport.ALL;
     private final Runnable tick=()->render();
-    SportPage(MainActivity owner,Index data,PreviewHome.Watch watch,Sport selected,String subleague){
-        super(owner);this.selected=selected;this.subleague=subleague;this.owner=owner;index=data;events=data.events;this.watch=watch;
+    SportPage(MainActivity owner,Index data,PreviewHome.Watch watch,Sport initialSport,String initialLeague){
+        super(owner);selected=initialSport;subleague=initialLeague;this.owner=owner;index=data;events=data.events;this.watch=watch;
         root=column();root.setBackgroundColor(INK);
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
         filters=new LinearLayout(owner);filters.setPadding(dp(16),dp(3),dp(8),dp(3));strip.addView(filters);root.addView(strip,-1,dp(37));
