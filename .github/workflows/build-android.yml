@@ -128,13 +128,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-release.sh
-      - name: Exercise the in-app update and data retention on Android TV
-        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
-        timeout-minutes: 22
-        run: bash scripts/test-signed-upgrade.sh
-
       - name: Build isolated v1 preview
-        if: env.PUBLISH != 'true' && env.VERIFY_PUBLISHED != 'true'
+        if: env.PUBLISH != 'true'
         run: |
           python3 preview-v1/apply.py StreamNovaTV
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease
@@ -142,6 +137,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/preview-badging"
           grep -F "package: name='net.streamnova.tv.preview' versionCode='10' versionName='1.0.0-preview.1'" "$RUNNER_TEMP/preview-badging"
           grep '^leanback-launchable-activity:' "$RUNNER_TEMP/preview-badging"
+          cp "$apk" "$RUNNER_TEMP/preview-unsigned.apk"
           openssl cms -encrypt -aes-256-cbc -binary -in "$apk" -outform DER -out "$RUNNER_TEMP/preview.cms" preview-v1/delivery.pem
       - name: Retain encrypted preview for private delivery
         if: env.PUBLISH != 'true' && env.VERIFY_PUBLISHED != 'true'
@@ -151,3 +147,7 @@ jobs:
           path: ${{ runner.temp }}/preview.cms
           retention-days: 3
           if-no-files-found: error
+      - name: Exercise the in-app update and data retention on Android TV
+        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
+        timeout-minutes: 22
+        run: bash scripts/test-signed-upgrade.sh

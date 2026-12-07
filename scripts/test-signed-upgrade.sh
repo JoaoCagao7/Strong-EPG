@@ -59,3 +59,7 @@ installed=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
 adb pull "$installed" "$RUNNER_TEMP/installed.apk"
 cmp "$RUNNER_TEMP/downloaded.apk" "$RUNNER_TEMP/installed.apk"
 echo "TV emulator installed the public release through the app updater and retained the category preferences and app UID."
+
+if [[ -f "$RUNNER_TEMP/preview-unsigned.apk" ]]; then
+  bash preview-v1/test-preview.sh
+fi
