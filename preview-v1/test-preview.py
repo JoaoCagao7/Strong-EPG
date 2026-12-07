@@ -22,7 +22,16 @@ class TV(Fixture):
             "get_series":[{"series_id":41,"name":"Harbour Street"}],
             "get_series_info":{"episodes":{"1":[{"id":"42","title":"The Return","container_extension":"mp4"}]}}
         }
-        if path=="/player_api.php" and action in replies:
+        base="http://127.0.0.1:18889/art/"
+        for channel,epg in zip(replies["get_live_streams"],["one","two","three","four"]):
+            channel["epg_channel_id"]=epg
+            channel["stream_icon"]=base+epg+".webp"
+        replies["get_vod_streams"][0]["stream_icon"]=base+"ice.webp"
+        replies["get_series"][0]["cover"]=base+"stadium.webp"
+        if path.startswith("/art/"):
+            art="stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
+            payload=(Path("preview-v1")/art).read_bytes();mime="image/webp"
+        elif path=="/player_api.php" and action in replies:
             payload=json.dumps(replies[action]).encode();mime="application/json"
         elif path.endswith(("11.m3u8","12.m3u8")):
             TV.tuned.add(path.rsplit("/",1)[-1])
@@ -55,9 +64,8 @@ type_in("Password","fixture")
 visible("I understand this HTTP server is unencrypted.",click=True)
 visible("Sign in",click=True)
 visible("Favourite channels")
-visible("Explore guide")
+visible("Explore guide","Match details")
 visible("Live channels")
-import subprocess
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
@@ -93,16 +101,16 @@ visible("TV guide",click=True);visible("Categories");shot("guide")
 key("BACK");key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");shot("broadcast");key("BACK")
-visible("Movies",click=True);visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
+visible("Movies",click=True);visible("Movie details");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "31.mp4" in TV.vod
-key("BACK");shot("movies")
-visible("Series",click=True);visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
+key("BACK")
+visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
 end=time.monotonic()+25
 while "42.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "42.mp4" in TV.vod
-key("BACK");shot("series")
+key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
 print("TV remote tuning, guide, movie detail, series episodes and universal search passed.")

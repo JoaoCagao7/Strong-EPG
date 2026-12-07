@@ -20,8 +20,8 @@ resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
 gradle=app/"build.gradle"
 change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 12")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0-rc.2'")
+change(gradle,"versionCode 9","versionCode 13")
+change(gradle,"versionName '0.9.0'","versionName '1.0.0-rc.3'")
 change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 change(src/"GuideRepository.java","private List<Models.Programme> forChannel","List<Models.Programme> forChannel")
 main=src/"MainActivity.java"
@@ -80,3 +80,10 @@ change(repo,'p.optLong(1),p.optLong(2))','p.optLong(1),p.optLong(2),p.optString(
 change(repo,'item.put(p.end);','item.put(p.end);item.put(p.description);')
 
 change(main,'io.shutdownNow();super.onDestroy();','if(library!=null)library.close();io.shutdownNow();super.onDestroy();')
+
+for activity in (main,player):
+    change(activity,'    @Override public void onCreate(', (overlay/'TvWindow.inc').read_text()+'\n    @Override public void onCreate(')
+
+shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")
+shutil.copy(overlay/"banner.webp",resources/"streamnova_banner.webp")
+change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"','android:banner="@drawable/streamnova_banner"')

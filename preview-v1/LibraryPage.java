@@ -92,13 +92,17 @@ final class LibraryPage extends TvDesign {
         results.removeAllViews();int count=matches.size();
         status.setText(count==0?"No matches":count+" titles  •  Page "+(page+1)+" of "+((count+11)/12));
         if(!section.equals("Search")&&page==0&&count>0&&query.isEmpty()){
-            Entry feature=matches.get(0);LinearLayout hero=new LinearLayout(context);hero.setGravity(Gravity.CENTER_VERTICAL);hero.setBackgroundColor(0xff23181d);
-            hero.setPadding(dp(20),dp(8),dp(18),dp(8));ImageView poster=new ImageView(context);poster.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            hero.addView(poster,dp(130),dp(150));ChannelArt.load(feature.art,poster);
-            LinearLayout copy=column();hero.addView(copy,new LinearLayout.LayoutParams(0,-2,1));copy.addView(label(section.toUpperCase(Locale.ROOT),14,ICE,true));
-            TextView name=label(feature.name,30,WHITE,true);name.setMaxLines(2);copy.addView(name);
+            Entry feature=matches.get(0);FrameLayout hero=new FrameLayout(context);hero.setBackgroundColor(0xff291b23);
+            ImageView poster=new ImageView(context);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            FrameLayout.LayoutParams imageParams=new FrameLayout.LayoutParams(dp(context.getResources().getConfiguration().screenWidthDp*2/3),-1,Gravity.END);
+            hero.addView(poster,imageParams);ChannelArt.load(feature.art,poster);
+            View fade=new View(context);fade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xff121218,0xf5121218,0x25121218}));hero.addView(fade,-1,-1);
+            LinearLayout copy=column();copy.setPadding(dp(22),dp(5),dp(10),dp(6));copy.setGravity(Gravity.CENTER_VERTICAL);
+            hero.addView(copy,dp(context.getResources().getConfiguration().screenWidthDp*3/5),-1);copy.addView(label(section.toUpperCase(Locale.ROOT),14,ICE,true));
+            TextView name=label(feature.name,36,WHITE,true);name.setMaxLines(2);copy.addView(name);
             TextView synopsis=label(feature.summary,15,MIST,false);synopsis.setMaxLines(2);copy.addView(synopsis);
-            copy.addView(action(section.equals("Series")?"Choose season":"Movie details",()->select(feature)),dp(150),dp(38));results.addView(hero,-1,dp(170));
+            copy.addView(action(section.equals("Series")?"Choose season":"Movie details",()->select(feature)),dp(150),dp(38));results.addView(hero,-1,dp(185));
         }
         LinearLayout nav=new LinearLayout(context);results.addView(nav);
         if(page>0)item(nav,action("Previous",()->{page--;render();}),100,34);

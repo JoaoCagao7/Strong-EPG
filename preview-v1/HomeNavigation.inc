@@ -46,7 +46,9 @@
         LinearLayout shell=ui.column();shell.setBackgroundColor(TvDesign.INK);
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(18),0,dp(12),0);shell.addView(nav,-1,dp(50));
-        TextView brand=ui.label("◢  StreamNova",20,WHITE,true);nav.addView(brand,new LinearLayout.LayoutParams(0,-1,1.55f));
+        TextView brand=ui.label("◢  StreamNova",20,WHITE,true);
+        android.text.SpannableString mark=new android.text.SpannableString(brand.getText());
+        mark.setSpan(new android.text.style.ForegroundColorSpan(0xffed3848),0,1,0);brand.setText(mark);nav.addView(brand,new LinearLayout.LayoutParams(0,-1,1.55f));
         for(int i=0;i<sections.length;i++){
             final Screen dst=Screen.values()[i];LinearLayout tab=ui.column();nav.addView(tab,new LinearLayout.LayoutParams(0,-1,1));
             TextView link=ui.action(sections[i],()->navigate(dst));link.setTextSize(14);

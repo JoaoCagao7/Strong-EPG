@@ -140,7 +140,7 @@ jobs:
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease
           apk=StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/preview-badging"
-          grep -F "package: name='net.streamnova.tv.preview' versionCode='12' versionName='1.0.0-rc.2'" "$RUNNER_TEMP/preview-badging"
+          grep -F "package: name='net.streamnova.tv.preview' versionCode='13' versionName='1.0.0-rc.3'" "$RUNNER_TEMP/preview-badging"
           grep '^leanback-launchable-activity:' "$RUNNER_TEMP/preview-badging"
           cp "$apk" "$RUNNER_TEMP/preview-unsigned.apk"
           openssl cms -encrypt -aes-256-cbc -binary -in "$apk" -outform DER -out "$RUNNER_TEMP/preview.cms" preview-v1/delivery.pem

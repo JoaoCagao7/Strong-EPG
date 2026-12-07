@@ -10,10 +10,10 @@ import java.net.*;
 import java.util.concurrent.*;
 
 final class ChannelArt {
-    private static final int LIMIT=512*1024;
+    private static final int LIMIT=2*1024*1024;
     private static final ThreadPoolExecutor jobs=new ThreadPoolExecutor(2,2,15,TimeUnit.SECONDS,
             new ArrayBlockingQueue<Runnable>(80),new ThreadPoolExecutor.DiscardPolicy());
-    private static final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(2*1024*1024){
+    private static final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(6*1024*1024){
         protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
     static void load(String url,ImageView view){
@@ -33,7 +33,7 @@ final class ChannelArt {
                     opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
                     if(opt.outWidth<=0||opt.outHeight<=0)return;
                     opt.inSampleSize=1;
-                    while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>320)opt.inSampleSize*=2;
+                    while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>640)opt.inSampleSize*=2;
                     opt.inJustDecodeBounds=false;Bitmap art=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
                     if(art!=null){cache.put(url,art);view.post(()->{if(url.equals(view.getTag()))display(view,art);});}
                 }
