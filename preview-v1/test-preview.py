@@ -9,6 +9,8 @@ import subprocess
 from tv_fixture import Fixture, ThreadingHTTPServer, adb, visible, type_in
 
 class TV(Fixture):
+    groups=[{"category_id":str(i),"category_name":("4K-TOP" if i==150 else "Collection "+str(i))} for i in range(1,151)]
+    large=[{"stream_id":1000+i,"category_id":"8","name":"Regional "+str(i),"epg_channel_id":"regional"+str(i)} for i in range(4,15004)]
     segments=0
     tuned=set()
     vod=set()
@@ -16,16 +18,19 @@ class TV(Fixture):
         path=urlsplit(self.path).path
         action=parse_qs(urlsplit(self.path).query).get("action",[""])[0]
         replies={
+            "get_live_categories":[{"category_id":"7","category_name":"QA Sports"},{"category_id":"8","category_name":"Regional"}],
+            "get_vod_categories":self.groups,"get_series_categories":self.groups,
             "get_live_streams":[{"stream_id":11,"category_id":"7","name":"QA Channel"},{"stream_id":12,"category_id":"7","name":"QA Sports Two"},{"stream_id":13,"category_id":"7","name":"NHL | Toronto vs Boston | Canada"},{"stream_id":14,"category_id":"7","name":"NHL | Toronto vs Boston | US"}],
-            "get_vod_streams":[{"stream_id":31,"name":"Alpine Journey","container_extension":"mp4"}],
+            "get_vod_streams":[{"stream_id":31,"name":"4K:TOP - Alpine Journey","category_id":"150","container_extension":"mp4"},{"stream_id":32,"name":"HD - Alpine Journey","category_id":"1","container_extension":"mp4"}],
             "get_vod_info":{"info":{"plot":"A winter journey."}},
-            "get_series":[{"series_id":41,"name":"Harbour Street"}],
-            "get_series_info":{"episodes":{"1":[{"id":"42","title":"The Return","container_extension":"mp4"}]}}
+            "get_series":[{"series_id":41,"name":"4K-NF - Harbour Street","category_id":"150"},{"series_id":43,"name":"HD - Harbour Street","category_id":"1"}],
+            "get_series_info":{"episodes":{"1":[{"id":("44" if "series_id=43" in self.path else "42"),"episode_num":1,"title":"The Return","container_extension":"mp4"}]}}
         }
         base="http://127.0.0.1:18889/art/"
         for channel,epg in zip(replies["get_live_streams"],["one","two","three","four"]):
             channel["epg_channel_id"]=epg
             channel["stream_icon"]=base+epg+".webp"
+        if action=="get_live_streams":replies[action].extend(self.large)
         replies["get_vod_streams"][0]["stream_icon"]=base+"mountains.webp"
         replies["get_series"][0]["cover"]=base+"stadium.webp"
         if path.startswith("/art/"):
@@ -42,7 +47,7 @@ class TV(Fixture):
             payload=("\n".join(lines)+"\n").encode()
             mime="application/vnd.apple.mpegurl"
         elif path.startswith(("/movie/","/series/")):
-            TV.vod.add(path.rsplit("/",1)[-1]);payload=(Path(os.environ["RUNNER_TEMP"])/"fixture.mp4").read_bytes();mime="video/mp4"
+            TV.vod.add(path.rsplit("/",1)[-1]);payload=(b"fixture format failure" if path.endswith(("31.mp4","42.mp4")) else (Path(os.environ["RUNNER_TEMP"])/"fixture.mp4").read_bytes());mime="video/mp4"
         elif path.startswith("/segment-"):
             TV.segments+=1
             payload=(Path(os.environ["RUNNER_TEMP"])/"fixture.ts").read_bytes()
@@ -58,11 +63,13 @@ class TV(Fixture):
 server=ThreadingHTTPServer(("127.0.0.1",18889),TV)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
-type_in("http://streamnova.net","http://127.0.0.1:18889",replace=True)
+with (Path(os.environ["RUNNER_TEMP"])/"tv-signin.png").open("wb") as screen:
+    subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 type_in("Username","fixture")
 type_in("Password","fixture")
-visible("I understand this HTTP server is unencrypted.",click=True)
 visible("Sign in",click=True)
+visible("Sports",click=True);visible("NFL")
+visible("Home",click=True)
 visible("Favourite channels")
 visible("Match details")
 visible("Live channels")
@@ -70,6 +77,9 @@ visible("Toronto vs Boston")
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
+visible("Settings",click=True);visible("Movie categories")
+with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
+    subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 visible("Live TV",click=True)
 visible("☆")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-live.png").open("wb") as screen:
@@ -112,16 +122,30 @@ time.sleep(.5)
 key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
-visible("Movies",click=True);visible("Movie details");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
+visible("Movies",click=True);visible("Movie details")
+visible("Browse all",click=True);type_in("Find a category","TOP");visible("4K-TOP",click=True)
+visible("1 title  •  Page 1 of 1");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "31.mp4" in TV.vod
+visible("Play HD version",click=True)
+end=time.monotonic()+25
+while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
+assert "32.mp4" in TV.vod
 key("BACK")
 visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
 end=time.monotonic()+25
 while "42.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "42.mp4" in TV.vod
+visible("Play HD version",click=True)
+end=time.monotonic()+25
+while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
+assert "44.mp4" in TV.vod
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
-print("TV remote tuning, guide, movie detail, series episodes and universal search passed.")
+logs=adb("logcat","-d","-s","StreamNovaGuide:I")
+assert "match and parse ms=" in logs and "save ms=" in logs,logs
+for line in logs.splitlines():
+    if " ms=" in line:print(line)
+print("15,004 channels, 120,032 programme records and 150 categories per catalogue. TV remote tuning, guide, movie detail, series episodes and universal search passed.")

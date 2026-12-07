@@ -17,3 +17,11 @@ Android TV and Google TV development lives on `streamnova-tv-app`. Production gu
 ### 1.0 release candidate
 
 The candidate updates the preview package in place. Home opens without starting a stream. The seven destinations share remote navigation. Sports groups matching scheduled event titles and start times and retains channel browsing when the provider supplies no event schedule. Movies, series and search load Xtream catalogues on demand. Live playback uses Up for next, Down for previous and OK for the local clock and guide. Movie playback retains its normal seek controls. The Android TV fixture covers these flows with synthetic data. Physical Google TV validation and comparison with the approved designs precede customer rollout. Local clock-based recording and Go Live remain targeted for 1.1.
+
+#### RC5 device preview
+
+Movies and Series each have a horizontal category strip with a pinned **Browse all** shortcut. Use Left or Right and OK on the strip, or search the vertical category list. Favourites appear first. Settings → Manage categories stores visibility, names, order and favourites separately for live channels, movies and series. Settings also contains guide refresh, diagnostics and update information. Live TV uses the extra width for channel names and programme listings.
+
+Sports prepares league and broadcast lists on a background thread. Guide refresh reads and writes compressed schedule snapshots incrementally, reuses parsed timestamps and hides progress immediately on completion. Sign-in uses the configured StreamNova service. Existing accounts keep their saved server. Movie and episode playback can try another decoder exposed by Android. An explicitly labelled HD alternative is offered when the catalogue contains one unambiguous title match. Episode fallback additionally requires the same season and episode number.
+
+The RC5 test uses 15,004 synthetic channels, 120,032 programme records, and 150 categories per media catalogue. It exercises guide parsing, category search, live tuning and HD fallback from deliberately unplayable media. Final acceptance requires Sports and representative Strong 4K titles on the physical Google TV. The stable update feed continues to serve foundation v0.9.

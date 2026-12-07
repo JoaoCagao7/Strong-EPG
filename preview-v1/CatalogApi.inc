@@ -1,3 +1,15 @@
+    java.util.List<Models.Category> mediaGroups(boolean movie)throws Exception{
+        JSONArray reply=getArray(movie?"get_vod_categories":"get_series_categories");
+        java.util.List<Models.Category> groups=new java.util.ArrayList<>();
+        java.util.Set<String> ids=new java.util.HashSet<>();
+        for(int i=0;i<reply.length();i++){
+            JSONObject item=reply.optJSONObject(i);
+            if(item==null)continue;
+            String id=item.optString("category_id","");
+            if(!id.isEmpty()&&ids.add(id))groups.add(new Models.Category(id,item.optString("category_name","Category "+id)));
+        }
+        return groups;
+    }
     java.util.List<LibraryPage.Entry> catalog(boolean movie)throws Exception{
         String path=endpoint(movie?"get_vod_streams":"get_series");
         HttpURLConnection conn=(HttpURLConnection)new URL(path).openConnection();
@@ -10,12 +22,13 @@
                 while(json.hasNext()){
                     if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
                     if(json.peek()!=android.util.JsonToken.BEGIN_OBJECT){json.skipValue();continue;}
-                    String name="",id="",art="",ext="mp4",summary="";
+                    String name="",id="",art="",ext="mp4",summary="",category="";
                     json.beginObject();
                     while(json.hasNext()){
                         String field=json.nextName();android.util.JsonToken token=json.peek();
                         if(token!=android.util.JsonToken.STRING&&token!=android.util.JsonToken.NUMBER){json.skipValue();continue;}
                         switch(field){
+                            case "category_id":category=json.nextString();break;
                             case "name":name=json.nextString();break;
                             case "series_id":case "stream_id":id=json.nextString();break;
                             case "cover":case "stream_icon":art=json.nextString();break;
@@ -26,7 +39,7 @@
                     }
                     json.endObject();
                     if(!id.isEmpty()&&android.text.TextUtils.isDigitsOnly(id)&&!name.isEmpty())
-                        titles.add(new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary));
+                        titles.add(new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary,category));
                 }
                 json.endArray();
             }

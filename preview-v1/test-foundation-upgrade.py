@@ -21,9 +21,9 @@ visible("★ Add to favourite categories",click=True)
 visible("Close",click=True)
 visible("★ "+CATEGORY)
 assert "Success" in adb("install","-r",str(temp/"production-v1.apk"))
-assert version()==14
+assert version()==15
 assert adb("shell","pm","list","packages","-U","net.streamnova.tv")==uid
 start();visible("Live TV",click=True);visible("★ "+CATEGORY)
-visible("↑ Check for updates")
+visible("Settings",click=True);visible("App & updates",click=True);visible("Check for updates")
 server.shutdown()
 print("Signed v0.9 to production v1 upgrade retained the account, category and app UID.")

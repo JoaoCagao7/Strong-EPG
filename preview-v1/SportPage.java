@@ -18,37 +18,65 @@ final class SportPage extends TvDesign {
         String terms;
         Event(String n,long s,long e,String terms){name=n;start=s;end=e;this.terms=terms;}
     }
-    final MainActivity owner;final List<Event> events=new ArrayList<>();final List<Models.Channel> channels=new ArrayList<>();
-    final Map<String,String> category=new HashMap<>();final LinearLayout root,rows;final TextView more;
-    final PreviewHome.Watch watch;String league="All";int page=0;
-    SportPage(MainActivity owner,Models.Lineup lineup,CategorySettings prefs,GuideRepository guide,PreviewHome.Watch watch){
-        super(owner);this.owner=owner;this.watch=watch;
-        for(Models.Category cat:lineup.categories)category.put(cat.id,cat.name);
-        long now=System.currentTimeMillis();Map<String,Event> byName=new LinkedHashMap<>();
-        for(Models.Channel ch:lineup.channels){
-            if(prefs.hidden(ch.categoryId))continue;
-            String cat=category.get(ch.categoryId);String terms=(ch.name+" "+(cat==null?"":cat));
-            boolean sports=SPORTS.matcher(terms).find();
-            List<Models.Programme> list=guide.forChannel(ch);
-            boolean found=false;
-            if(list!=null)for(Models.Programme p:list){
-                if(p.end<=now||p.start>now+24*3600000L)continue;
-                if(!MATCH.matcher(p.title).find()||(!sports&&!SPORTS.matcher(p.title).find()))continue;
-                String key=p.title.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim()+"|"+p.start;
-                Event event=byName.get(key);if(event==null){event=new Event(p.title,p.start,p.end,terms+" "+p.title);byName.put(key,event);}
-                event.feeds.add(ch);found=true;
+    static final class Index {
+        final List<Event> events=new ArrayList<>();
+        final List<Models.Channel> channels=new ArrayList<>();
+        final Map<String,String> category=new HashMap<>();
+        final List<List<Event>> leagueEvents=new ArrayList<>();
+        final List<List<Models.Channel>> leagueChannels=new ArrayList<>();
+        Index(Models.Lineup lineup,Set<String> hidden,GuideRepository guide){
+            for(Models.Category cat:lineup.categories)category.put(cat.id,cat.name);
+            long now=System.currentTimeMillis();Map<String,Event> byName=new LinkedHashMap<>();
+            for(Models.Channel ch:lineup.channels){
+                if(Thread.currentThread().isInterrupted())return;
+                if(hidden.contains(ch.categoryId))continue;
+                String cat=category.get(ch.categoryId);String terms=(ch.name+" "+(cat==null?"":cat));
+                boolean sports=SPORTS.matcher(terms).find();
+                List<Models.Programme> list=guide.forChannel(ch);
+                boolean found=false;
+                if(list!=null)for(Models.Programme p:list){
+                    if(p.end<=now||p.start>now+24*3600000L)continue;
+                    if(!MATCH.matcher(p.title).find()||(!sports&&!SPORTS.matcher(p.title).find()))continue;
+                    String key=p.title.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim()+"|"+p.start;
+                    Event event=byName.get(key);if(event==null){event=new Event(p.title,p.start,p.end,terms+" "+p.title);byName.put(key,event);}
+                    event.feeds.add(ch);found=true;
+                }
+                if(!found&&sports&&MATCH.matcher(ch.name).find()){
+                    String title=ch.name;
+                    for(String part:ch.name.split("[|]"))if(MATCH.matcher(part).find()){title=part.trim();break;}
+                    String key="channel:"+title.toLowerCase(Locale.ROOT);
+                    Event event=byName.get(key);
+                    if(event==null){event=new Event(title,Long.MAX_VALUE,Long.MAX_VALUE,terms);byName.put(key,event);}
+                    event.feeds.add(ch);
+                }
+                if(sports||found)channels.add(ch);
             }
-            if(!found&&sports&&MATCH.matcher(ch.name).find()){
-                String title=ch.name;
-                for(String part:ch.name.split("[|]"))if(MATCH.matcher(part).find()){title=part.trim();break;}
-                String key="channel:"+title.toLowerCase(Locale.ROOT);
-                Event event=byName.get(key);
-                if(event==null){event=new Event(title,Long.MAX_VALUE,Long.MAX_VALUE,terms);byName.put(key,event);}
-                event.feeds.add(ch);
+            events.addAll(byName.values());Collections.sort(events,(a,b)->Long.compare(a.start,b.start));
+            leagueEvents.add(events);leagueChannels.add(channels);
+            for(int i=1;i<ALIASES.length;i++){
+                Pattern filter=Pattern.compile(ALIASES[i],Pattern.CASE_INSENSITIVE);
+                List<Event> matches=new ArrayList<>();List<Models.Channel> stations=new ArrayList<>();
+                for(Event e:events)if(filter.matcher(e.terms).find())matches.add(e);
+                for(Models.Channel c:channels){
+                    if(Thread.currentThread().isInterrupted())return;
+                    if(filter.matcher(c.name+" "+category.get(c.categoryId)).find())stations.add(c);
+                }
+                leagueEvents.add(matches);leagueChannels.add(stations);
             }
-            if(sports||found)channels.add(ch);
         }
-        events.addAll(byName.values());Collections.sort(events,(a,b)->Long.compare(a.start,b.start));
+    }
+    final MainActivity owner;
+    final Index index;
+    final List<Event> events;
+    final List<Models.Channel> channels;
+    final Map<String,String> category;
+    final LinearLayout root,rows;
+    final TextView more;
+    final PreviewHome.Watch watch;
+    String league="All"; int page=0;
+    SportPage(MainActivity owner,Index data,PreviewHome.Watch watch){
+        super(owner);index=data;this.owner=owner;this.watch=watch;
+        events=data.events;channels=data.channels;category=data.category;
         root=column();root.setBackgroundColor(INK);FrameLayout hero=new FrameLayout(owner);root.addView(hero,-1,dp(128));
         ImageView art=new ImageView(owner);art.setScaleType(ImageView.ScaleType.CENTER_CROP);art.setImageResource(R.drawable.ice);hero.addView(art,-1,-1);
         LinearLayout headline=column();headline.setPadding(dp(24),dp(15),dp(20),0);headline.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xf009090c,0x1109090c}));
@@ -62,14 +90,16 @@ final class SportPage extends TvDesign {
     }
     private void render(){
         rows.removeAllViews();more.setText("   "+league+"   /   Events and channels");
-        Pattern filter=Pattern.compile(ALIASES[Arrays.asList(LEAGUES).indexOf(league)],Pattern.CASE_INSENSITIVE);
-        int count=0;long now=System.currentTimeMillis();
-        for(Event e:events)if(filter.matcher(e.terms).find()){
-            if(count/12==page){String time=e.start==Long.MAX_VALUE?"Event channel":e.start<=now?"LIVE":android.text.format.DateFormat.getTimeFormat(owner).format(new Date(e.start));
-                add(time+"     "+e.name+"    ·    "+e.feeds.size()+" feed"+(e.feeds.size()==1?"":"s"),()->choose(e));}count++;
-        }
-        for(Models.Channel c:channels)if(filter.matcher(c.name+" "+category.get(c.categoryId)).find()){
-            if(count/12==page)add(c.name+"     ·     Live channel",()->watch.play(c));count++;
+        int group=Arrays.asList(LEAGUES).indexOf(league);
+        List<Event> matches=index.leagueEvents.get(group);
+        List<Models.Channel> stations=index.leagueChannels.get(group);
+        int count=matches.size()+stations.size();long now=System.currentTimeMillis();
+        for(int i=page*12;i<Math.min(count,(page+1)*12);i++){
+            if(i<matches.size()){
+                Event e=matches.get(i);
+                String time=e.start==Long.MAX_VALUE?"Event channel":e.start<=now?"LIVE":android.text.format.DateFormat.getTimeFormat(owner).format(new Date(e.start));
+                add(time+"     "+e.name+"    ·    "+e.feeds.size()+" feed"+(e.feeds.size()==1?"":"s"),()->choose(e));
+            }else{Models.Channel ch=stations.get(i-matches.size());add(ch.name+"     ·     Live channel",()->watch.play(ch));}
         }
         if(count==0)rows.addView(label("No listings for "+league,17,MIST,false));
         if(page>0)add("Previous page",()->{page--;render();});if((page+1)*12<count)add("Next page",()->{page++;render();});
@@ -77,6 +107,10 @@ final class SportPage extends TvDesign {
     private void add(String name,Runnable fn){TextView t=action(name,fn);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(24),0,dp(12),0);rows.addView(t,-1,dp(44));}
     void choose(Event e){
         String[] labels=new String[e.feeds.size()];for(int i=0;i<labels.length;i++){Models.Channel c=e.feeds.get(i);labels[i]=c.name+"   ·   "+category.get(c.categoryId);}
+        if(labels.length>20){
+            new AlertDialog.Builder(owner).setTitle(e.name).setItems(labels,(dialog,i)->watch.play(e.feeds.get(i))).setNegativeButton("Back",null).show();
+            return;
+        }
         int art=e.terms.toLowerCase(Locale.ROOT).matches(".*(nhl|hockey|leafs|bruins).*")?R.drawable.ice:R.drawable.stadium;
         DetailSheet sheet=new DetailSheet(owner,"Sports",e.name,"Choose broadcast","",art);
         for(int i=0;i<labels.length;i++){final Models.Channel ch=e.feeds.get(i);sheet.option(labels[i],()->watch.play(ch));}
