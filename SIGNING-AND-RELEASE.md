@@ -17,3 +17,9 @@ Use the release asset's direct HTTPS download URL in Downloader. The official ap
 ## Recovery
 
 A commit with subject `release-qa <VERSION_NAME>` on the app branch retests the immutable download without publishing. CI checks that the Android sources still match the release tag. It uses a loopback IPTV fixture to save a favourite and verifies the cached login and favourite after the in-app update. Rerun a failed job at its original commit. A previously uploaded release for that source revision is verified and reused. Keep all published APKs and tags immutable. If a published version needs a fix, publish the correction under a higher version code and the same key. For a failed emulator test, inspect the failing screen or assertion before customer rollout.
+
+## 1.0 candidate and promotion
+
+The candidate installs over the earlier preview using the permanent signing identity. Its application ID is `net.streamnova.tv.preview`. A candidate validation run exercises a loopback provider and saves actual Android TV screen captures. The release step verifies the signer, package and version, then compares the public APK with the signed file. Its tag is separate from the stable feed.
+
+For a production build, assemble the v0.9 source in workflow order and apply `python3 preview-v1/apply.py StreamNovaTV --production` exactly once before Gradle. This selects `net.streamnova.tv`, the production version name and the stable updater. Test the signed in-place upgrade from v0.9 and validate the public APK before switching the stable feed. The candidate package and production package have separate app data. Assess artwork, channel changes, provider feeds, VOD playback and remote navigation on physical Google TV before promotion.

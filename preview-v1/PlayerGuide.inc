@@ -43,6 +43,10 @@
                 return true;
             }
         }
+        if(key==android.view.KeyEvent.KEYCODE_BACK && !vod()){
+            if(event.getAction()==android.view.KeyEvent.ACTION_UP)finish();
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}

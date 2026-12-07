@@ -3,6 +3,10 @@ import shutil
 import sys
 from pathlib import Path
 
+production=len(sys.argv)==3 and sys.argv[2]=="--production"
+if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and not production):
+    raise SystemExit("apply.py PROJECT [--production]")
+
 overlay=Path(__file__).resolve().parent
 app=Path(sys.argv[1]).resolve()/"app"
 src=app/"src/main/java/net/streamnova/tv"
@@ -19,10 +23,12 @@ resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
 gradle=app/"build.gradle"
-change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 13")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0-rc.3'")
-change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
+if not production:
+    change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
+change(gradle,"versionCode 9","versionCode 14")
+change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.4'")
+if not production:
+    change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 change(src/"GuideRepository.java","private List<Models.Programme> forChannel","List<Models.Programme> forChannel")
 main=src/"MainActivity.java"
 change(main,"    private void showHome() {",(overlay/"HomeNavigation.inc").read_text()+"\n    private void showLive() {\n        screen=Screen.LIVE; grid=null;")
@@ -31,8 +37,9 @@ change(main,"if(lineup!=null)renderChannels();","if(lineup!=null){\n            
 change(main,"    private void play(Models.Channel channel) {","    private void play(Models.Channel channel) {\n        remember(channel.id);\n        playerHost=new java.lang.ref.WeakReference<>(this);")
 change(main,'intent.putExtra("channel",channel.name);startActivity(intent);','intent.putExtra("channel",channel.name);intent.putExtra("channel_id",channel.id);startActivityForResult(intent,PREVIEW_PLAYER);')
 # The official updater points to a different package. Keep it out of this standalone preview.
-change(main,'        actions.addView(update,new LinearLayout.LayoutParams(0,-1,1));','')
-change(main,'        sidebar.addView(updates,margins(-1,50,6));','        sidebar.addView(button("TV guide",this::showGrid),margins(-1,50,6));')
+if not production:
+    change(main,'        actions.addView(update,new LinearLayout.LayoutParams(0,-1,1));','')
+    change(main,'        sidebar.addView(updates,margins(-1,50,6));','        sidebar.addView(button("TV guide",this::showGrid),margins(-1,50,6));')
 player=src/"PlayerActivity.java"
 change(player,'    @Override protected void onStop(){',(overlay/"PlayerGuide.inc").read_text()+'\n    @Override protected void onStop(){')
 for filename in ("LibraryPage.java","SportPage.java","DetailSheet.java"):
@@ -85,5 +92,5 @@ for activity in (main,player):
     change(activity,'    @Override public void onCreate(', (overlay/'TvWindow.inc').read_text()+'\n    @Override public void onCreate(')
 
 shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")
-shutil.copy(overlay/"banner.webp",resources/"streamnova_banner.webp")
+shutil.copy(overlay/("official-banner.webp" if production else "banner.webp"),resources/"streamnova_banner.webp")
 change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"','android:banner="@drawable/streamnova_banner"')

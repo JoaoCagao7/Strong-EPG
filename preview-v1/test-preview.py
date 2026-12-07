@@ -98,7 +98,17 @@ key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
 time.sleep(1);key("DPAD_CENTER");visible("TV guide");shot("player")
 visible("TV guide",click=True);visible("Categories");shot("guide")
-key("BACK");key("BACK");visible("Categories")
+key("BACK")
+# The guide is a separate window on the player. Wait for window focus to
+# return before sending a second physical key through the input dispatcher.
+end=time.monotonic()+15
+while time.monotonic()<end:
+    windows=adb("shell","dumpsys","window","windows")
+    current=next((line for line in windows.splitlines() if "mCurrentFocus=" in line),"")
+    if "PlayerActivity" in current:break
+    time.sleep(.2)
+time.sleep(.5)
+key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");shot("broadcast");key("BACK")
 visible("Movies",click=True);visible("Movie details");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)

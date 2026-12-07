@@ -14,4 +14,15 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=320x180:r=24 -t 4
 ffmpeg -hide_banner -loglevel error -stream_loop 5 -i "$RUNNER_TEMP/fixture.ts" -t 24 -c copy -movflags faststart "$RUNNER_TEMP/fixture.mp4"
 python3 preview-v1/fixture-guide.py
 adb reverse tcp:18889 tcp:18889
-PYTHONPATH=scripts python3 preview-v1/test-preview.py
+if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then
+  adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -4 || true
+  adb shell dumpsys window windows | grep -F mCurrentFocus | head -2 || true
+  adb logcat -b crash -d | grep -E 'FATAL EXCEPTION|net.streamnova.tv|Caused by:' | tail -20 || true
+  exit 1
+fi
+
+if [[ -f "$RUNNER_TEMP/production-v1.apk" ]]; then
+  adb install "$RUNNER_TEMP/foundation.apk"
+  adb reverse tcp:18888 tcp:18888
+  PYTHONPATH=scripts python3 preview-v1/test-foundation-upgrade.py
+fi
