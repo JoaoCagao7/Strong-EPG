@@ -123,7 +123,11 @@ key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
 visible("Movies",click=True);visible("Movie details")
-visible("Browse all",click=True);type_in("Find a category","TOP");visible("4K-TOP",click=True)
+visible("All movies",click=True)
+# Touch selects a chip, then a real D-pad moves focus and OK applies the next category.
+visible("All movies",click=True)
+adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_CENTER")
+visible("Browse all",click=True);type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
 visible("1 title  •  Page 1 of 1");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
@@ -144,6 +148,12 @@ assert "44.mp4" in TV.vod
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
+visible("Settings",click=True);visible("Movie categories",click=True)
+visible("Collection 1",click=True);visible("Hide category",click=True);visible("Collection 1  (hidden)")
+visible("Close",click=True);visible("Movies",click=True);visible("1 title  •  Page 1 of 1")
+visible("Series",click=True);visible("2 titles  •  Page 1 of 1")
+visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 1  (hidden)",click=True)
+visible("Show category",click=True);visible("Close",click=True);visible("Movies",click=True);visible("2 titles  •  Page 1 of 1")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I")
 assert "match and parse ms=" in logs and "save ms=" in logs,logs
 for line in logs.splitlines():

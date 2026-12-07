@@ -17,8 +17,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: streamnova-android-${{ github.ref }}
-  cancel-in-progress: false
+  # Supersede an older candidate undergoing QA. Serialize customer releases separately.
+  group: >-
+    ${{ startsWith(github.event.head_commit.message, 'Candidate: ') && format('streamnova-android-{0}', github.ref) || format('streamnova-foundation-{0}', github.ref) }}
+  cancel-in-progress: >-
+    ${{ startsWith(github.event.head_commit.message, 'Candidate: ') }}
 
 jobs:
   build:

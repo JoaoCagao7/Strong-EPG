@@ -164,7 +164,7 @@ public final class MainActivity extends Activity {
         e.setTextSize(21);e.setSingleLine(true);e.setPadding(dp(18),dp(10),dp(18),dp(10));
         e.setInputType(password?InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD:
                 InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_NORMAL);
-        focusStyle(e,PANEL,0xff25466d);
+        new TvDesign(this).focus(e,PANEL);
         return e;
     }
 
@@ -180,17 +180,17 @@ public final class MainActivity extends Activity {
         form.setPadding(dp(32),dp(10),dp(32),dp(10));form.setBackgroundColor(0xf2111014);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(form);
         root.addView(scroll,dp(Math.min(440,getResources().getConfiguration().screenWidthDp/2)),-1);
-        form.addView(text("◢  StreamNova",30,WHITE,true));form.addView(text("Welcome back",23,WHITE,true),margins(-1,52,4));
+        form.addView(new TvDesign(this).wordmark(26));form.addView(text("Sign in to StreamNova",23,WHITE,true),margins(-1,52,4));
         status=text(error,15,0xffffb5ae,false);form.addView(status);
         EditText username=edit("Username",false);username.setText(oldUser);form.addView(username,margins(-1,50,8));
         EditText password=edit("Password",true);password.setText(oldPassword);form.addView(password,margins(-1,50,4));
         CheckBox show=new CheckBox(this);show.setText("Show password");show.setTextColor(WHITE);
         show.setOnCheckedChangeListener((v,on)->{password.setTransformationMethod(on?null:android.text.method.PasswordTransformationMethod.getInstance());password.setSelection(password.length());});
         form.addView(show,margins(-1,38,6));
-        form.addView(button("Sign in",()->{
+        Button submit=button("Sign in",()->{
             if(username.getText().toString().trim().isEmpty()||password.length()==0){showError("Enter your username and password.");return;}
             connect(server,username.getText().toString().trim(),password.getText().toString(),false);
-        }),margins(-1,50,0));setContentView(root);username.requestFocus();
+        });new TvDesign(this).focus(submit,0xffb40d2b);form.addView(submit,margins(-1,50,0));setContentView(root);username.requestFocus();
     }
 
     private void showError(String message) { if(status!=null)status.setText(message); }
@@ -299,13 +299,13 @@ public final class MainActivity extends Activity {
         LinearLayout shell=ui.column();shell.setBackgroundColor(TvDesign.INK);
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(18),0,dp(12),0);shell.addView(nav,-1,dp(50));
-        TextView brand=ui.label("◢  StreamNova",20,WHITE,true);
-        android.text.SpannableString mark=new android.text.SpannableString(brand.getText());
-        mark.setSpan(new android.text.style.ForegroundColorSpan(0xffed3848),0,1,0);brand.setText(mark);nav.addView(brand,new LinearLayout.LayoutParams(0,-1,1.55f));
+        nav.addView(ui.wordmark(18),new LinearLayout.LayoutParams(0,-1,1.85f));
         for(int i=0;i<sections.length;i++){
             final Screen dst=Screen.values()[i];LinearLayout tab=ui.column();nav.addView(tab,new LinearLayout.LayoutParams(0,-1,1));
             TextView link=ui.action(sections[i],()->navigate(dst));link.setTextSize(14);if(dst==Screen.SETTINGS)link.setContentDescription("Settings");
-            ui.focus(link,TvDesign.INK);tab.addView(link,new LinearLayout.LayoutParams(-1,0,1));
+            android.graphics.drawable.StateListDrawable tabState=new android.graphics.drawable.StateListDrawable();
+            tabState.addState(new int[]{android.R.attr.state_focused},ui.shape(0xff35222a,WHITE));
+            tabState.addState(new int[]{},background(TvDesign.INK,0));link.setBackground(tabState);tab.addView(link,new LinearLayout.LayoutParams(-1,0,1));
             View line=new View(this);if(screen==dst)line.setBackgroundColor(0xffec303b);tab.addView(line,-1,dp(3));
         }
         shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(shell);
@@ -461,26 +461,22 @@ public final class MainActivity extends Activity {
     }
 
     private void addCategory(String id,String name) {
-        Button button=button((id.equals(selectedCategory)?"●  ":"   ")+name,()->{
+        Button button=button(name,()->{
             String previous=selectedCategory;
-            if(id.equals(previous)) return;
-            selectedCategory=id;
-            channelPage=0;
-            updateCategoryMark(previous);
-            updateCategoryMark(id);
-            renderChannels();
+            if(id.equals(previous))return;
+            selectedCategory=id;channelPage=0;
+            updateCategoryMark(previous);updateCategoryMark(id);renderChannels();
         });
         button.setTextSize(16);button.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
-        categoryNames.put(id,name);
-        categoryButtons.put(id,button);
-        categoryColumn.addView(button,margins(-1,50,4));
+        categoryButtons.put(id,button);categoryNames.put(id,name);
+        updateCategoryMark(id);categoryColumn.addView(button,margins(-1,50,4));
     }
 
-    private void updateCategoryMark(String id) {
+    private void updateCategoryMark(String id){
         Button b=categoryButtons.get(id);
-        String label=categoryNames.get(id);
-        if(b!=null && label!=null)
-            b.setText((id.equals(selectedCategory)?"●  ":"   ")+label);
+        if(b==null)return;
+        b.setOnFocusChangeListener(null);new TvDesign(this).focus(b,id.equals(selectedCategory)?0xff692532:PANEL);
+        b.setSelected(id.equals(selectedCategory));
     }
 
     private CategorySettings managementPrefs;
@@ -668,8 +664,9 @@ public final class MainActivity extends Activity {
         info.addView(logo,dp(50),dp(35));ChannelArt.load(channel.logo,logo);
         TextView name=ui.label(channel.name,17,WHITE,true);name.setSingleLine(true);
         name.setPadding(dp(10),0,dp(8),0);info.addView(name,new LinearLayout.LayoutParams(0,-1,1));
+        View divider=new View(this);divider.setBackgroundColor(0xffd63446);info.addView(divider,dp(2),dp(20));
         String current=guide.nowText(channel);
-        TextView now=ui.label(guideLoading&&current.equals("Schedule unavailable")?"":current,15,MUTED,false);now.setSingleLine(true);
+        TextView now=ui.label(guideLoading&&current.equals("Schedule unavailable")?"":current,15,MUTED,false);now.setSingleLine(true);now.setPadding(dp(15),0,0,0);
         info.addView(now,new LinearLayout.LayoutParams(0,-1,1));row.addView(info,new LinearLayout.LayoutParams(0,-1,1));
         Button star=button(starred?"★":"☆",()->{
             Set<String> saved=favourites();boolean added=saved.add(channel.id);if(!added)saved.remove(channel.id);

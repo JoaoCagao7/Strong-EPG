@@ -22,6 +22,7 @@ final class LibraryPage extends TvDesign {
     private boolean categoriesLoaded;
     private String selectedGroup="";
     private ScrollView scroll;
+    private FrameLayout featured;
     private volatile int generation;
     private int page;
     private volatile boolean closed;
@@ -59,8 +60,11 @@ final class LibraryPage extends TvDesign {
         root=column();root.setBackgroundColor(INK);root.setPadding(dp(22),dp(8),dp(22),0);
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
-        input.setTextSize(18);root.addView(input,-1,dp(48));
+        input.setTextSize(18);
+        if(mode.equals("Search"))root.addView(input,-1,dp(48));
         if(!mode.equals("Search")){
+            featured=new FrameLayout(context);
+            root.addView(featured,-1,dp(Math.min(154,context.getResources().getConfiguration().screenHeightDp/3)));
             boolean movies=mode.equals("Movies");
             rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;page=0;search();});
             root.addView(rail.root,-1,dp(38));
@@ -132,30 +136,33 @@ final class LibraryPage extends TvDesign {
     private void render(){
         results.removeAllViews();int count=matches.size();
         status.setText(count==0?"No matches":count+(count==1?" title":" titles")+"  •  Page "+(page+1)+" of "+((count+11)/12));
-        if(!section.equals("Search")&&page==0&&count>0&&query.isEmpty()){
+        if(featured!=null){featured.removeAllViews();featured.setVisibility(page==0&&count>0?View.VISIBLE:View.GONE);}
+        if(featured!=null&&page==0&&count>0){
             Entry feature=matches.get(0);FrameLayout hero=new FrameLayout(context);hero.setBackgroundColor(0xff291b23);
             ImageView poster=new ImageView(context);poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            FrameLayout.LayoutParams imageParams=new FrameLayout.LayoutParams(dp(context.getResources().getConfiguration().screenWidthDp*2/3),-1,Gravity.END);
+            FrameLayout.LayoutParams imageParams=new FrameLayout.LayoutParams(-1,-1,Gravity.END);
             hero.addView(poster,imageParams);ChannelArt.load(feature.art,poster);
             View fade=new View(context);fade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{0xff121218,0xf5121218,0x25121218}));hero.addView(fade,-1,-1);
+                    new int[]{0xfb0e0d10,0xa2121218,0x10121218}));hero.addView(fade,-1,-1);
             LinearLayout copy=column();copy.setPadding(dp(22),dp(5),dp(10),dp(6));copy.setGravity(Gravity.CENTER_VERTICAL);
             hero.addView(copy,dp(context.getResources().getConfiguration().screenWidthDp*3/5),-1);copy.addView(label(section.toUpperCase(Locale.ROOT),14,ICE,true));
-            TextView name=label(feature.name,36,WHITE,true);name.setMaxLines(2);copy.addView(name);
-            TextView synopsis=label(feature.summary,15,MIST,false);synopsis.setMaxLines(2);copy.addView(synopsis);
-            copy.addView(action(section.equals("Series")?"Choose season":"Movie details",()->select(feature)),dp(150),dp(38));results.addView(hero,-1,dp(185));
+            TextView name=label(feature.name,36,WHITE,true);name.setMaxLines(1);name.setTypeface(Typeface.create("sans-serif",Typeface.BOLD_ITALIC));copy.addView(name);
+            TextView synopsis=label(feature.summary,15,MIST,false);synopsis.setMaxLines(1);if(!feature.summary.isEmpty())copy.addView(synopsis);
+            copy.addView(action(section.equals("Series")?"Choose season":"Movie details",()->select(feature)),dp(150),dp(38));featured.addView(hero,-1,-1);
         }
         LinearLayout nav=new LinearLayout(context);results.addView(nav);
         if(page>0)item(nav,action("Previous",()->{page--;render();}),100,34);
         if((page+1)*12<count)item(nav,action("Next",()->{page++;render();}),85,34);
         LinearLayout row=null;
         for(int i=page*12;i<Math.min(count,(page+1)*12);i++){
-            if(i%4==0){row=new LinearLayout(context);results.addView(row);}
+            if((i-page*12)%5==0){row=new LinearLayout(context);results.addView(row);}
             Entry e=matches.get(i);LinearLayout tile=column();tile.setPadding(dp(9),dp(7),dp(9),dp(7));focus(tile,TILE);
-            ImageView art=new ImageView(context);art.setScaleType(ImageView.ScaleType.FIT_CENTER);tile.addView(art,-1,dp(118));ChannelArt.load(e.art,art);
-            tile.addView(label(e.type+(e.ultraHD?"  •  4K":""),12,MIST,false));TextView name=label(e.name,17,WHITE,true);name.setMaxLines(2);tile.addView(name);
+            ImageView art=new ImageView(context);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            FrameLayout poster=new FrameLayout(context);poster.setBackgroundColor(0xff28272c);tile.addView(poster,-1,dp(128));poster.addView(art,-1,-1);ChannelArt.load(e.art,art);
+            if(e.ultraHD){TextView badge=label(" 4K ",12,0xffffd568,true);badge.setBackgroundColor(0xdd111114);poster.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));}
+            TextView name=label(e.name,17,WHITE,true);name.setMaxLines(2);tile.addView(name);
             tile.setContentDescription(e.name);tile.setOnClickListener(v->select(e));
-            item(row,tile,(context.getResources().getConfiguration().screenWidthDp-80)/4,190);
+            item(row,tile,(context.getResources().getConfiguration().screenWidthDp-77)/5,178);
         }
     }
     private void select(Entry e){

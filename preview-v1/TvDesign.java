@@ -21,12 +21,20 @@ class TvDesign {
         t.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
         t.setGravity(Gravity.CENTER_VERTICAL);t.setEllipsize(TextUtils.TruncateAt.END);return t;
     }
+    LinearLayout wordmark(int size){
+        LinearLayout mark=new LinearLayout(context);mark.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView symbol=new ImageView(context);symbol.setImageResource(R.drawable.tv_icon);
+        mark.addView(symbol,dp(size*1.8f),dp(size*1.8f));
+        TextView name=label("StreamNova",size,WHITE,true);name.setSingleLine();
+        name.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));mark.addView(name);
+        return mark;
+    }
     GradientDrawable shape(int fill,int border){
         GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(7));d.setStroke(dp(2),border);return d;
     }
     void focus(View v,int fill){
         StateListDrawable bg=new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused},shape(0xff65252c,WHITE));
+        bg.addState(new int[]{android.R.attr.state_focused},shape(0xff2a242a,WHITE));
         bg.addState(new int[]{},shape(fill,0x33777777));
         v.setBackground(bg);v.setFocusable(true);
     }
