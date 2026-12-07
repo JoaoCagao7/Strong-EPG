@@ -308,6 +308,10 @@ public final class MainActivity extends Activity {
             tabState.addState(new int[]{},background(TvDesign.INK,0));link.setBackground(tabState);tab.addView(link,new LinearLayout.LayoutParams(-1,0,1));
             View line=new View(this);if(screen==dst)line.setBackgroundColor(0xffec303b);tab.addView(line,-1,dp(3));
         }
+        if(screen==Screen.SPORTS){
+            android.widget.TextClock clock=new android.widget.TextClock(this);clock.setTextSize(14);clock.setTextColor(WHITE);
+            clock.setPadding(dp(8),0,0,0);clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");nav.addView(clock);
+        }
         shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(shell);
     }
     private void navigate(Screen to){

@@ -23,11 +23,13 @@ for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics",
 resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
+for image in overlay.glob("sport_*.webp"):
+    shutil.copy(image,resources/image.name)
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 15")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.5'")
+change(gradle,"versionCode 9","versionCode 16")
+change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.6'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

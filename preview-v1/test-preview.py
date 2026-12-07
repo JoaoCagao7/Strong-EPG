@@ -11,6 +11,8 @@ from tv_fixture import Fixture, ThreadingHTTPServer, adb, visible, type_in
 class TV(Fixture):
     groups=[{"category_id":str(i),"category_name":("4K-TOP" if i==150 else "Collection "+str(i))} for i in range(1,151)]
     large=[{"stream_id":1000+i,"category_id":"8","name":"Regional "+str(i),"epg_channel_id":"regional"+str(i)} for i in range(4,15004)]
+    for pos,name in enumerate(["PT | Sport TV 1","PT | DAZN 2","PT | RTP 1","Formula 1","NBA TV","UEFA Champions League","Premier League","PT | Benfica TV"]):
+        large[pos]["name"]=name
     real_uhd=False
     segments=0
     tuned=set()
@@ -136,11 +138,14 @@ while time.monotonic()<end:
 time.sleep(.5)
 key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
-visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
-visible("Browse sports channels (4)",click=True)
-visible("QA Sports Two")
-visible("Show events",click=True)
-visible("Browse sports channels (4)")
+visible("On now");visible("Watch event");visible("Portuguese Sports",click=True)
+visible("Benfica vs Porto");shot("sports-portuguese")
+visible("Watch event",click=True);visible("PT | Sport TV 1   ·   Regional");visible("PT | DAZN 2   ·   Regional");key("BACK")
+visible("NHL",click=True);visible("Watch event",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
+visible("F1",click=True);visible("Practice at Monza");visible("Event details");shot("sports-quiet")
+visible("Event details",click=True);visible("Back",click=True)
+visible("Soccer",click=True);visible("Premier League",click=True);visible("United vs Arsenal")
+visible("Serie A",click=True);visible("No scheduled events")
 visible("Movies",click=True);visible("Movie details")
 # The initial remote target is the pinned shortcut. Verify each focus transition
 # before sending OK, so activating an adjacent top navigation item cannot pass.

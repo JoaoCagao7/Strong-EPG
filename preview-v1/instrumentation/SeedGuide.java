@@ -36,6 +36,13 @@ public final class SeedGuide extends Instrumentation {
                     String id=n<4?rows[n][0]:"regional"+n;
                     for(int t=0;t<16;t+=2){
                         String title=t==0&&n<4?rows[n][1]:"Evening highlights";
+                        if(t==0&&(n==4||n==5))title=n==4?"Liga Portugal - Benfica x Porto (Direto)":"Benfica vs Porto";
+                        if(n==6)title="Jornal da Tarde";
+                        if(n==7&&t==2)title="Practice at Monza";
+                        if(n==8&&t==0)title="Celtics vs Knicks";
+                        if(n==9&&t==2)title="Roma vs Sporting";
+                        if(n==10&&t==0)title="Premier League - United vs Arsenal";
+                        if(n==11&&t==2)title="Benfica vs Braga";
                         out.write("<programme channel=\""+id+"\" start=\""+times[t]+"\" stop=\""+times[t+2]+"\"><title>"+title+"</title><desc>Coverage from the rink.</desc></programme>");
                     }
                 }
