@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 21,
-  "version": "1.2.1",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.2.1/StreamNovaTV-v1.2.1.apk",
-  "sha256": "4795c94053a9f065a892d8187acc02416abd377af0490724a3a50c46ed5f5610",
-  "notes": "Red remote focus, continuous poster browsing in Movies and Series, and a redesigned category manager. Select multiple categories to move, hide or restore them together."
+  "versionCode": 22,
+  "version": "1.2.2",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.2.2/StreamNovaTV-v1.2.2.apk",
+  "sha256": "9bc34baea6c29d56e2a5124ed469c24c982e5a318d0e7f4c4f0b0c1c5ebea039",
+  "notes": "Browse every Movies and Series category with the remote. Restore hidden categories from their own list. Find Liga Portugal fixtures and Portuguese channels under Sports > Soccer."
 }
