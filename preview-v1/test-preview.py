@@ -137,6 +137,10 @@ time.sleep(.5)
 key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
+visible("Browse sports channels (4)",click=True)
+visible("QA Sports Two")
+visible("Show events",click=True)
+visible("Browse sports channels (4)")
 visible("Movies",click=True);visible("Movie details")
 # The initial remote target is the pinned shortcut. Verify each focus transition
 # before sending OK, so activating an adjacent top navigation item cannot pass.
