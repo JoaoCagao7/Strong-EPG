@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 sdk="$ANDROID_HOME/build-tools/35.0.0"
-# Sign only the emulator copy with the ephemeral CI debug key.
-"$sdk/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+# The isolated emulator copy uses its own disposable signing identity.
+key="$RUNNER_TEMP/preview-qa.p12"
+keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass android -keypass android \
+  -alias preview-qa -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Preview QA" >/dev/null
+"$sdk/apksigner" sign --ks "$key" --ks-pass pass:android \
   --out "$RUNNER_TEMP/preview-test.apk" "$RUNNER_TEMP/preview-unsigned.apk"
 adb install "$RUNNER_TEMP/preview-test.apk"
 if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi

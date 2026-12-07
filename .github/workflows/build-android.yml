@@ -24,6 +24,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/streamnova-tv-app'
     env:
+      PREVIEW_QA: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Test private preview on Android TV' }}
       VERIFY_PUBLISHED: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release-qa ') }}
       PUBLISH: >-
         ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_signed) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish StreamNova TV v')) }}
@@ -73,9 +74,11 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Validate debug APK compiles
+        if: env.PREVIEW_QA != 'true'
         working-directory: StreamNovaTV
         run: gradle --no-daemon :app:assembleDebug
       - name: Validate unsigned release APK compiles
+        if: env.PREVIEW_QA != 'true'
         working-directory: StreamNovaTV
         run: gradle --no-daemon :app:assembleRelease
       - name: Read release version from Android project
@@ -86,6 +89,7 @@ jobs:
           echo "STREAMNOVA_VERSION=$version" >> "$GITHUB_ENV"
           echo "STREAMNOVA_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
       - name: Upload internal debug build
+        if: env.PREVIEW_QA != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: StreamNova-TV-v09-debug-internal-only
@@ -147,7 +151,7 @@ jobs:
           path: ${{ runner.temp }}/preview.cms
           retention-days: 3
           if-no-files-found: error
-      - name: Exercise the in-app update and data retention on Android TV
-        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
+      - name: Exercise Android TV installation and navigation
+        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true' || env.PREVIEW_QA == 'true'
         timeout-minutes: 22
         run: bash scripts/test-signed-upgrade.sh

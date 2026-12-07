@@ -40,6 +40,10 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell wm size 1920x1080
 adb shell wm density 180
+if [[ "${PREVIEW_QA:-false}" == true ]]; then
+  bash preview-v1/test-preview.sh
+  exit 0
+fi
 if [[ -f "$RUNNER_TEMP/previous-feed.json" ]]; then
   prev="$RUNNER_TEMP/previous-feed.json"
   curl -fsSL --proto '=https' --proto-redir '=https' "$(jq -r .apkUrl "$prev")" -o "$RUNNER_TEMP/previous.apk"
