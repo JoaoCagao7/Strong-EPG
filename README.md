@@ -52,6 +52,16 @@ The live player displays the scheduled programme’s start and finish and marks 
 
 Multiview’s channel picker shares the Live TV category list, including favourite channels, custom names, ordering and hidden groups. Settings → Help explains the player, Multiview, categories, guide and updates.
 
+#### 1.2.0 customer update
+
+Live TV scrolls continuously through the selected category. Hold OK on a channel to play it, toggle its favourite, or open the guide at that channel. The live player also has a favourite button.
+
+Movies and Series have separate Favourites and Recently watched rows. Open a movie or season to choose playback. After partial playback, Resume shows the saved time and Start over begins at zero. Episode progress is independent. History and progress are local to the provider account on this installation. Removing a recently watched entry keeps its favourite and saved position. Opening Home starts no streams.
+
+Universal search keeps the query when switching between All, Live TV, Series and Movies. Programme matches include the broadcaster and airtime. A future listing can open the currently live channel.
+
+In Settings → Manage categories, choose a library and its sort order. Custom keeps the saved ordering within favourite and regular categories. Alphabetical uses the displayed names and Playlist order follows the provider. Choose Move to position to place a category directly. Hide multiple and Restore multiple retain selections across searches. Press Right from the list to reach the action buttons. Back offers to keep or discard pending selections.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.

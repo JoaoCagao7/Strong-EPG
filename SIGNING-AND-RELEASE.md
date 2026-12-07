@@ -29,3 +29,6 @@ Starting with 1.1.1, share the stable Downloader URL with customers.
 https://github.com/JoaoCagao7/Strong-EPG/releases/latest/download/tv.apk
 
 Stable releases upload identical versioned and short-name APKs. The manifest references the versioned asset for immutable checksum verification. Preview releases do not become the latest stable release. A customer using StreamNova Preview installs StreamNova TV once and signs in under the production package.
+
+
+The 1.2.0 validation path includes a signed in-place install over the previous stable APK, Android TV remote navigation through a 15,004-channel fixture, decoder fallback, movie and episode history, and a movie scene change to check the actual resume position. The post-publication check uses the prior public app to download the update, invokes the Android installer and compares the installed APK bytes with the release asset.
