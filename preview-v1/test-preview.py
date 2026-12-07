@@ -11,6 +11,7 @@ from tv_fixture import Fixture, ThreadingHTTPServer, adb, visible, type_in
 class TV(Fixture):
     groups=[{"category_id":str(i),"category_name":("4K-TOP" if i==150 else "Collection "+str(i))} for i in range(1,151)]
     large=[{"stream_id":1000+i,"category_id":"8","name":"Regional "+str(i),"epg_channel_id":"regional"+str(i)} for i in range(4,15004)]
+    real_uhd=False
     segments=0
     tuned=set()
     vod=set()
@@ -47,7 +48,11 @@ class TV(Fixture):
             payload=("\n".join(lines)+"\n").encode()
             mime="application/vnd.apple.mpegurl"
         elif path.startswith(("/movie/","/series/")):
-            TV.vod.add(path.rsplit("/",1)[-1]);payload=(b"fixture format failure" if path.endswith(("31.mp4","42.mp4")) else (Path(os.environ["RUNNER_TEMP"])/"fixture.mp4").read_bytes());mime="video/mp4"
+            TV.vod.add(path.rsplit("/",1)[-1]);base=Path(os.environ["RUNNER_TEMP"])
+            if self.real_uhd and path.endswith("31.mp4"):payload=(base/"fixture-2160p.mp4").read_bytes()
+            elif path.endswith(("31.mp4","42.mp4")):payload=b"fixture format failure"
+            else:payload=(base/"fixture.mp4").read_bytes()
+            mime="video/mp4"
         elif path.startswith("/segment-"):
             TV.segments+=1
             payload=(Path(os.environ["RUNNER_TEMP"])/"fixture.ts").read_bytes()
@@ -97,6 +102,16 @@ while not TV.segments:
     time.sleep(.3)
 def key(name):
     adb("shell","input","keyevent","KEYCODE_"+name)
+def blue_frame(seconds):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        png=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
+        colour=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-f","image2pipe","-i","pipe:0",
+              "-vf","crop=32:32,scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
+              input=png,stdout=subprocess.PIPE,check=True,timeout=10).stdout
+        if len(colour)==3 and colour[2]>160 and max(colour[:2])<80:return True
+        time.sleep(.25)
+    return False
 def wait_tune(name):
     end=time.monotonic()+30
     while name not in TV.tuned:
@@ -135,7 +150,7 @@ assert "31.mp4" in TV.vod
 visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
-assert "32.mp4" in TV.vod
+assert "32.mp4" in TV.vod and blue_frame(12),"No rendered 720p movie frame"
 key("BACK")
 visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
 end=time.monotonic()+25
@@ -144,7 +159,7 @@ assert "42.mp4" in TV.vod
 visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
-assert "44.mp4" in TV.vod
+assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
@@ -154,6 +169,13 @@ visible("Close",click=True);visible("Movies",click=True);visible("1 title  •  
 visible("Series",click=True);visible("2 titles  •  Page 1 of 1")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 1  (hidden)",click=True)
 visible("Show category",click=True);visible("Close",click=True);visible("Movies",click=True);visible("2 titles  •  Page 1 of 1")
+TV.real_uhd=True
+visible("Movie details",click=True);visible("Play movie",click=True)
+if blue_frame(7):print("Rendered a 3840 × 2160 HEVC Main fixture on Android TV emulator.")
+else:
+    visible("Play HD version",timeout=10)
+    print("Emulator could not render the 2160p fixture and displayed the matching HD option.")
+key("BACK")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I")
 assert "match and parse ms=" in logs and "save ms=" in logs,logs
 for line in logs.splitlines():

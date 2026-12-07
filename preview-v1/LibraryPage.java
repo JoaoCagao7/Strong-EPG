@@ -69,7 +69,16 @@ final class LibraryPage extends TvDesign {
             rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;page=0;search();});
             root.addView(rail.root,-1,dp(38));
         }
-        status=label("",14,MIST,false);root.addView(status,-1,dp(27));
+        status=label("",14,MIST,false);
+        LinearLayout summary=new LinearLayout(context);root.addView(summary,-1,dp(32));
+        summary.addView(status,new LinearLayout.LayoutParams(0,-1,1));
+        if(rail!=null){
+            TextView find=action("Find a title",()->{
+                if(input.getParent()!=null)((ViewGroup)input.getParent()).removeView(input);
+                new AlertDialog.Builder(owner).setTitle("Search "+mode.toLowerCase(Locale.ROOT)).setView(input)
+                    .setPositiveButton("Done",null).setNeutralButton("Clear",(d,w)->input.setText("")).show();
+            });summary.addView(find,dp(112),-1);
+        }
         scroll=new ScrollView(context);results=column();scroll.addView(results);root.addView(scroll);
         android.os.Handler delay=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable update=()->{if(!closed)search();};
