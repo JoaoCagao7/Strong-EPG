@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)

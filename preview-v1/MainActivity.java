@@ -747,8 +747,7 @@ public final class MainActivity extends Activity {
     void channelOptions(Models.Channel channel,Runnable play,boolean recent){
         List<String> options=new ArrayList<>(java.util.Arrays.asList("Play",favouriteLabel(channel.id),"View in TV guide"));
         if(recent)options.add("Remove from recently watched");
-        new android.app.AlertDialog.Builder(this).setTitle(channel.name)
-                .setItems(options.toArray(new String[0]),(d,i)->{
+        TitleMenu.show(this,channel.name,options,(d,i)->{
                     if(i==0)play.run();
                     else if(i==1)toggleFavourite(channel.id);
                     else if(i==2){lastChannel=channel.id;navigate(Screen.GUIDE);}
@@ -757,7 +756,7 @@ public final class MainActivity extends Activity {
                         List<String> ids=new ArrayList<>(java.util.Arrays.asList(preferences.getString(key,"").split(",")));
                         ids.remove(channel.id);preferences.edit().putString(key,android.text.TextUtils.join(",",ids)).apply();showHome();
                     }
-                }).show();
+                });
     }
     String watchAccount(){return cacheIdentity;}
 
@@ -780,7 +779,7 @@ public final class MainActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(-1,dp(57)));
             info=new LinearLayout(MainActivity.this);info.setGravity(Gravity.CENTER_VERTICAL);
-            info.setPadding(dp(10),0,dp(12),0);ui.focus(info,PANEL);
+            info.setPadding(dp(10),0,dp(12),0);ui.focus(info,PANEL);info.setFocusableInTouchMode(true);
             row.addView(info,new LinearLayout.LayoutParams(0,dp(53),1));
             logo=new android.widget.ImageView(MainActivity.this);logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             info.addView(logo,dp(50),dp(35));
@@ -789,7 +788,7 @@ public final class MainActivity extends Activity {
             info.addView(name,new LinearLayout.LayoutParams(0,-1,1));
             info.addView(now,new LinearLayout.LayoutParams(0,-1,1));
             info.setOnClickListener(v->playFrom(channel,liveSelection));
-            info.setOnLongClickListener(v->{channelOptions(channel,()->playFrom(channel,liveSelection));return true;});
+            info.setOnLongClickListener(v->{v.requestFocus();channelOptions(channel,()->playFrom(channel,liveSelection));return true;});
             star=button("",()->toggleFavourite(channel.id));row.addView(star,margins(55,50,0));
         }
         void bind(Models.Channel next,boolean saved){

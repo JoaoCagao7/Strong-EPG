@@ -12,7 +12,9 @@ adb install "$RUNNER_TEMP/preview-test.apk"
 if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
 ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=320x180:r=24 -f lavfi -i sine=frequency=440 -c:a aac -t 4 -c:v libx264 \
   -pix_fmt yuv420p -f mpegts "$RUNNER_TEMP/fixture.ts"
-ffmpeg -hide_banner -loglevel error -stream_loop 5 -i "$RUNNER_TEMP/fixture.ts" -t 24 -vf scale=1280:720 -c:v libx264 -preset ultrafast -movflags faststart "$RUNNER_TEMP/fixture.mp4"
+# Blue before 10s, red afterwards. The colour on reopen verifies an actual media seek.
+ffmpeg -hide_banner -loglevel error -f lavfi -i color=blue:s=1280x720:r=24:d=10 -f lavfi -i color=red:s=1280x720:r=24:d=50 \
+  -filter_complex "[0:v][1:v]concat=n=2:v=1:a=0[v]" -map "[v]" -c:v libx264 -g 24 -preset ultrafast -movflags faststart "$RUNNER_TEMP/fixture.mp4"
 ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=5 -t 10 \
   -pix_fmt yuv420p -c:v libx265 -preset ultrafast -x265-params 'pools=2:frame-threads=1:log-level=error' \
   -tag:v hvc1 -movflags faststart "$RUNNER_TEMP/fixture-2160p.mp4"

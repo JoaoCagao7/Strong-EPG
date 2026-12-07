@@ -61,7 +61,14 @@ class TV(Fixture):
             mime="video/mp2t"
         else:
             return super().do_GET()
-        self.send_response(200)
+        seek=self.headers.get("Range","")
+        if mime=="video/mp4" and seek.startswith("bytes="):
+            bounds=seek[6:].split("-",1);start=int(bounds[0] or "0")
+            end=min(len(payload)-1,int(bounds[1]) if bounds[1] else len(payload)-1)
+            if start>end:self.send_error(416);return
+            self.send_response(206);self.send_header("Content-Range",f"bytes {start}-{end}/{len(payload)}")
+            payload=payload[start:end+1]
+        else:self.send_response(200)
         self.send_header("Content-Type",mime)
         self.send_header("Content-Length",str(len(payload)))
         self.end_headers()
@@ -106,14 +113,16 @@ while not TV.segments:
     time.sleep(.3)
 def key(name):
     adb("shell","input","keyevent","KEYCODE_"+name)
-def blue_frame(seconds):
+def blue_frame(seconds,red=False):
     end=time.monotonic()+seconds
     while time.monotonic()<end:
         png=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
         colour=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-f","image2pipe","-i","pipe:0",
               "-vf","crop=32:32,scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
               input=png,stdout=subprocess.PIPE,check=True,timeout=10).stdout
-        if len(colour)==3 and colour[2]>160 and max(colour[:2])<80:return True
+        if len(colour)==3:
+            if red and colour[0]>160 and max(colour[1:])<80:return True
+            if not red and colour[2]>160 and max(colour[:2])<80:return True
         time.sleep(.25)
     return False
 def wait_tune(name):
@@ -192,7 +201,10 @@ visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "32.mp4" in TV.vod and blue_frame(12),"No rendered 720p movie frame"
-time.sleep(3)
+assert blue_frame(18,red=True),"Movie did not reach its second scene"
+key("BACK")
+visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
+assert blue_frame(6,red=True),"Resume started before the saved scene"
 key("BACK")
 visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
 end=time.monotonic()+25
@@ -265,12 +277,15 @@ def hold(label):
     x,y=str((x1+x2)//2),str((y1+y2)//2)
     adb("shell","input","swipe",x,y,x,y,"900")
 hold("QA Channel");visible("View in TV guide");visible("Remove from favourites");key("BACK")
-visible("Regional",click=True)
-# Exercise the recycled list with repeated gestures on the channel column.
-for _ in range(5):
-    adb("shell","input","swipe","1280","850","1280","260","160")
+# After Back, the same row takes the next remote key. Verify the held OK
+# release cannot activate Play, then cross the former 35-row page boundary.
+time.sleep(.4)
+adb("shell","input","keyevent","--longpress","KEYCODE_DPAD_CENTER")
+visible("View in TV guide");key("BACK");time.sleep(.4)
+for _ in range(44):
+    key("DPAD_DOWN");time.sleep(.10)
 dump=adb("exec-out","uiautomator","dump","/dev/tty")
-assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Channel list failed to scroll past the old boundary"
+assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Remote stopped at the old channel boundary"
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
 assert "open memory ms=" in logs and "StreamNovaSports: restore ms=" in logs,logs

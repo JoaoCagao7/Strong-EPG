@@ -19,6 +19,7 @@ final class LibraryPage extends TvDesign {
     private boolean launched;
     private final List<TextView> filters=new ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final Map<String,Map<String,Entry>> byId=new HashMap<>();
     private final Map<String,List<Entry>> cache=new HashMap<>();
     private final Map<String,List<Models.Category>> groups=new HashMap<>();
     private final Map<String,CategorySettings> prefs=new HashMap<>();
@@ -48,6 +49,7 @@ final class LibraryPage extends TvDesign {
         Models.Channel channel;
         Entry series;
         String season="",episode="";
+        Models.Programme programme;
         String key(){return type+"/"+id;}
         Entry(String title,String key,String kind,String image,String extension,String info){
             this(title,key,kind,image,extension,info,"");
@@ -114,7 +116,9 @@ final class LibraryPage extends TvDesign {
         try{categories=api.mediaGroups(movie);}catch(Exception failed){categories=new ArrayList<>();}
         Map<String,String> labels=new HashMap<>();
         for(Models.Category c:categories)labels.put(c.id,c.name);
+        Map<String,Entry> indexed=new HashMap<>();
         for(Entry e:list){
+            indexed.put(e.id,e);
             if(!e.category.isEmpty()&&!labels.containsKey(e.category)){
                 Models.Category missing=new Models.Category(e.category,"Category "+e.category);
                 categories.add(missing);labels.put(e.category,missing.name);
@@ -122,7 +126,7 @@ final class LibraryPage extends TvDesign {
             String group=labels.get(e.category);
             if(group!=null){e.ultraHD|=Entry.UHD.matcher(group).find();e.hd|=Entry.HD.matcher(group).find();}
         }
-        groups.put(type,categories);cache.put(type,list);return list;
+        byId.put(type,indexed);groups.put(type,categories);cache.put(type,list);return list;
     }
     private void styleFilters(){
         for(TextView chip:filters){boolean active=filter.contentEquals(chip.getText());
@@ -152,7 +156,7 @@ final class LibraryPage extends TvDesign {
                         Date start=new Date(show.start);
                         String when=(show.start<=now?"On now":day.format(start))+"  "+clock.format(start);
                         Entry e=new Entry(show.title,ch.id,"Live TV",ch.logo,"",ch.name+"  •  "+when);
-                        e.channel=ch;found.add(e);
+                        e.channel=ch;e.programme=show;found.add(e);
                     }
                 }
             }
@@ -195,10 +199,16 @@ final class LibraryPage extends TvDesign {
         }
         if(featured!=null&&page==0&&selectedGroup.isEmpty()&&query.isEmpty()){
             List<Entry> fav=new ArrayList<>(),recent=new ArrayList<>();
-            for(Entry e:matches){
-                if(history.favourite(e.key()))fav.add(e);
-                if(history.recent(e.key())>0)recent.add(e);
+            String type=section.equals("Movies")?"Movie":"Series";
+            Map<String,Entry> indexed=byId.get(type);
+            String favKey="fav/"+type+"/",recentKey="recent/"+type+"/";
+            if(indexed!=null)for(Map.Entry<String,?> record:history.store.getAll().entrySet()){
+                String key=record.getKey();boolean starred=key.startsWith(favKey)&&Boolean.TRUE.equals(record.getValue());
+                if(!starred&&!key.startsWith(recentKey))continue;
+                Entry e=indexed.get(key.substring(starred?favKey.length():recentKey.length()));
+                if(e!=null&&!prefs.get(type).hidden(e.category))(starred?fav:recent).add(e);
             }
+            Collections.sort(fav,(a,b)->a.name.compareToIgnoreCase(b.name));
             Collections.sort(recent,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
             shelf("Favourites",fav,false);shelf("Recently watched",recent,true);
         }
@@ -266,16 +276,22 @@ final class LibraryPage extends TvDesign {
             List<String> actions=new ArrayList<>();actions.add("Open");actions.add(favouriteText(e));
             if(pos>0)actions.add("Resume from "+WatchHistory.time(pos));
             if(recent)actions.add("Remove from recently watched");
-            new AlertDialog.Builder(owner).setTitle(e.name).setItems(actions.toArray(new String[0]),(d,i)->{
+            TitleMenu.show(owner,e.name,actions,(d,i)->{
                 if(i==0)select(e);else if(i==1)toggle(e);
                 else if(actions.get(i).startsWith("Resume"))select(e,true);
                 else{history.forget(e.key());refreshShelves();}
-            }).show();return true;
+            });return true;
         });
     }
     private void select(Entry e){select(e,false);}
     private void select(Entry e,boolean resume){
-        if(e.channel!=null){watch.play(e.channel);return;}
+        if(e.channel!=null){
+            if(e.programme!=null&&e.programme.start>System.currentTimeMillis()){
+                new AlertDialog.Builder(owner).setTitle(e.name).setMessage(e.summary)
+                    .setNegativeButton("Back",null).setPositiveButton("Watch channel live",(d,i)->watch.play(e.channel)).show();
+            }else watch.play(e.channel);
+            return;
+        }
         final int task=++generation;status.setText("Loading "+e.name+"…");
         worker.execute(()->{
             try{

@@ -19,9 +19,9 @@ permissions:
 concurrency:
   # Supersede an older candidate undergoing QA. Serialize customer releases separately.
   group: >-
-    ${{ startsWith(github.event.head_commit.message, 'Candidate: ') && format('streamnova-android-{0}', github.ref) || format('streamnova-foundation-{0}', github.ref) }}
+    ${{ (startsWith(github.event.head_commit.message, 'Candidate: ') || github.event.head_commit.message == 'Test private preview on Android TV') && format('streamnova-android-{0}', github.ref) || format('streamnova-foundation-{0}', github.ref) }}
   cancel-in-progress: >-
-    ${{ startsWith(github.event.head_commit.message, 'Candidate: ') }}
+    ${{ startsWith(github.event.head_commit.message, 'Candidate: ') || github.event.head_commit.message == 'Test private preview on Android TV' }}
 
 jobs:
   build:
