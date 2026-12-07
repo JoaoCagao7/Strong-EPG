@@ -285,8 +285,9 @@ public final class MainActivity extends Activity {
         }
         for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
-        mount(home.build(fav,recent,sports.channels,guide,this::showGrid,this::openSports,
+        mount(home.build(fav,recent,sports.channels,guide,this::showGrid,()->{selectedCategory="ALL";channelPage=0;showLive();},this::openSports,
                 (ch,list)->playFrom(ch,list)));
+        status=home.progress;setStatus(guideStatus);
     }
     private LibraryPage library;
     private SportPage sportsPage;
@@ -411,6 +412,20 @@ public final class MainActivity extends Activity {
         }
         return java.util.Collections.emptyList();
     }
+    Models.Channel channelById(String id){for(Models.Channel c:lineup.channels)if(c.id.equals(id))return c;return null;}
+    String stream(Models.Channel ch,String ext){return client.liveUrl(ch,ext);}
+    List<Models.Channel> multiChannels(String group){
+        List<Models.Channel> out=new ArrayList<>();
+        Set<String> fav=favourites(),sports=new HashSet<>();
+        for(Models.Category cat:lineup.categories)if(SportPage.SPORTS.matcher(cat.name).find())sports.add(cat.id);
+        for(Models.Channel ch:lineup.channels){
+            if(categories().hidden(ch.categoryId))continue;
+            if(group.equals("Favourites")&&!fav.contains(ch.id))continue;
+            if(group.equals("Sports")&&!sports.contains(ch.categoryId)&&!SportPage.SPORTS.matcher(ch.name).find())continue;
+            out.add(ch);
+        }
+        return out;
+    }
     String schedule(String id){
         for(Models.Channel c:tuneList)if(c.id.equals(id)){
             String next=guide.nextText(c);return guide.nowText(c)+(next.isEmpty()?"":"    •    Next: "+next);
@@ -486,7 +501,7 @@ public final class MainActivity extends Activity {
     private void setStatus(String message){
         if(message.startsWith("EPG"))guideStatus=message;
         if(screen==Screen.SETTINGS&&settingsTab==1&&status!=null){status.setText(message);return;}
-        if(screen==Screen.LIVE&&status!=null){
+        if((screen==Screen.LIVE||screen==Screen.HOME)&&status!=null&&lineup!=null){
             boolean loading=guideLoading&&guideStatus.startsWith("EPG loading");
             status.setVisibility(loading?View.VISIBLE:View.GONE);if(loading)status.setText(guideStatus);
         }
@@ -536,7 +551,7 @@ public final class MainActivity extends Activity {
         LinearLayout split=new LinearLayout(this);page.addView(split);
         LinearLayout menu=vertical();split.addView(menu,dp(215),-2);
         LinearLayout options=vertical();options.setPadding(dp(16),0,0,0);split.addView(options,new LinearLayout.LayoutParams(0,-2,1));
-        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account"};
+        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback"};
         for(int i=0;i<tabs.length;i++){final int pos=i;menu.addView(ui.action(tabs[i],()->settings(pos)),margins(-1,46,4));}
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -552,6 +567,15 @@ public final class MainActivity extends Activity {
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
                 .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+        }else if(tab==4){
+            int value=preferences.getInt("rewind_minutes",30);
+            options.addView(ui.action("Live rewind   •   "+(value==0?"Off":value+" minutes"),()->{
+                int[] minutes={0,10,30,60};
+                new android.app.AlertDialog.Builder(this).setTitle("Live rewind buffer").setItems(new String[]{"Off","10 minutes","30 minutes","60 minutes"},(d,i)->{
+                    preferences.edit().putInt("rewind_minutes",minutes[i]).apply();settings(4);
+                }).show();
+            }),margins(-1,48,4));
+            options.addView(ui.label("Up to 512 MB of temporary storage. The buffer starts over when you change channels.",15,MUTED,false));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
@@ -581,12 +605,16 @@ public final class MainActivity extends Activity {
             options[i]=(prefs.starred(c.id)?"★  ":"")+
                 prefs.name(c)+(prefs.hidden(c.id)?"  (hidden)":"");
         }
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Manage categories")
-            .setItems(options,(dialog,which)->manageCategory(all.get(which)))
-            .setNeutralButton("Hide multiple",(d,w)->bulkCategories(false))
-            .setPositiveButton("Restore multiple",(d,w)->bulkCategories(true))
-            .setNegativeButton("Close",null).show();
+        TvDesign ui=new TvDesign(this);
+        LinearLayout header=ui.column();header.addView(ui.label("Manage categories",21,WHITE,true));
+        LinearLayout actions=new LinearLayout(this);header.addView(actions);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setCustomTitle(header)
+            .setItems(options,(d,i)->manageCategory(all.get(i))).create();
+        TextView hide=ui.action("Hide multiple",()->{dialog.dismiss();bulkCategories(false);});
+        ui.item(actions,hide,135,42);
+        ui.item(actions,ui.action("Restore multiple",()->{dialog.dismiss();bulkCategories(true);}),145,42);
+        ui.item(actions,ui.action("Close",dialog::dismiss),90,42);
+        header.setPadding(dp(16),dp(8),dp(8),dp(4));dialog.show();hide.setFocusableInTouchMode(true);hide.requestFocus();
     }
 
     private void bulkCategories(boolean restore){
@@ -800,6 +828,25 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private int updateGeneration;
+    private boolean offered;
+    @Override protected void onStart(){
+        super.onStart();
+        if(!getPackageName().equals("net.streamnova.tv"))return;
+        int generation=++updateGeneration;
+        java.util.concurrent.ExecutorService check=Executors.newSingleThreadExecutor();
+        check.execute(()->{
+            try{
+                org.json.JSONObject feed=UpdateManager.fetchFeed();
+                if(feed.getInt("versionCode")>BuildConfig.VERSION_CODE)runOnUiThread(()->{
+                    if(!isDestroyed()&&!isFinishing()&&generation==updateGeneration&&!offered){
+                        offered=UpdateManager.offer(this,feed);
+                    }
+                });
+            }catch(Exception ignored){}finally{check.shutdown();}
+        });
+    }
+    @Override protected void onStop(){updateGeneration++;super.onStop();}
     @Override protected void onResume(){
         super.onResume();
         refreshTimer.removeCallbacks(refreshTick);

@@ -41,7 +41,7 @@ class TV(Fixture):
             payload=(Path("preview-v1")/art).read_bytes();mime="image/webp"
         elif path=="/player_api.php" and action in replies:
             payload=json.dumps(replies[action]).encode();mime="application/json"
-        elif path.endswith(("11.m3u8","12.m3u8")):
+        elif path.endswith(("11.m3u8","12.m3u8","13.m3u8","14.m3u8")):
             TV.tuned.add(path.rsplit("/",1)[-1])
             seq=int(time.time()//4)
             lines=["#EXTM3U","#EXT-X-VERSION:3","#EXT-X-TARGETDURATION:4",f"#EXT-X-MEDIA-SEQUENCE:{seq}"]
@@ -78,7 +78,7 @@ visible("Sign in",click=True)
 visible("Sports",click=True);visible("NFL")
 visible("Home",click=True)
 visible("Match details")
-visible("Open TV guide")
+visible("Open TV guide");visible("My favourites");visible("☆   Choose favourite channels")
 assert "Live channels" not in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("Toronto vs Boston")
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
@@ -125,7 +125,21 @@ def shot(name):
 key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
 time.sleep(1);key("DPAD_CENTER");visible("TV guide");shot("player")
-visible("TV guide",click=True);visible("Categories");shot("guide")
+visible("Pause",click=True);visible("Resume")
+count=TV.segments
+deadline=time.monotonic()+16
+while TV.segments<count+2 and time.monotonic()<deadline:time.sleep(.2)
+assert TV.segments>=count+2,"Recording stopped while paused"
+visible("Rewind timeline",click=True);key("DPAD_LEFT");visible("Go Live",click=True);visible("Pause")
+visible("Multiview",click=True);visible("QA Channel, playing, sound on")
+tiles=["QA Sports Two","NHL | Toronto vs Boston | Canada","NHL | Toronto vs Boston | US"]
+for name in tiles:
+    visible("Add channel",click=True);visible(name,click=True);visible(name+", playing, sound on")
+for name in ["QA Channel"]+tiles[:-1]:visible(name+", playing, muted")
+shot("multiview")
+key("DPAD_LEFT");visible(tiles[1]+", playing, sound on");visible(tiles[2]+", playing, muted")
+key("DPAD_CENTER");visible(tiles[1]+", playing, sound on");key("BACK");visible("Exit Multiview",click=True)
+time.sleep(2);key("DPAD_CENTER");visible("TV guide",click=True);visible("Categories");shot("guide")
 key("BACK")
 # The guide is a separate window on the player. Wait for window focus to
 # return before sending a second physical key through the input dispatcher.

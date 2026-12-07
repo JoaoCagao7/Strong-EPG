@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+bash preview-v1/test-live-buffer.sh
 sdk="$ANDROID_HOME/build-tools/35.0.0"
 # The isolated emulator copy uses its own disposable signing identity.
 key="$RUNNER_TEMP/preview-qa.p12"
@@ -9,7 +10,7 @@ keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass android -keypa
   --out "$RUNNER_TEMP/preview-test.apk" "$RUNNER_TEMP/preview-unsigned.apk"
 adb install "$RUNNER_TEMP/preview-test.apk"
 if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
-ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=320x180:r=24 -t 4 -c:v libx264 \
+ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=320x180:r=24 -f lavfi -i sine=frequency=440 -c:a aac -t 4 -c:v libx264 \
   -pix_fmt yuv420p -f mpegts "$RUNNER_TEMP/fixture.ts"
 ffmpeg -hide_banner -loglevel error -stream_loop 5 -i "$RUNNER_TEMP/fixture.ts" -t 24 -vf scale=1280:720 -c:v libx264 -preset ultrafast -movflags faststart "$RUNNER_TEMP/fixture.mp4"
 ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=5 -t 10 \
@@ -28,4 +29,5 @@ if [[ -f "$RUNNER_TEMP/production-v1.apk" ]]; then
   adb install "$RUNNER_TEMP/foundation.apk"
   adb reverse tcp:18888 tcp:18888
   PYTHONPATH=scripts python3 preview-v1/test-foundation-upgrade.py
+  bash preview-v1/test-launch-update.sh
 fi

@@ -1,0 +1,122 @@
+package net.streamnova.tv;
+
+import android.app.*;
+import android.view.*;
+import android.widget.*;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.*;
+import androidx.media3.ui.PlayerView;
+import java.util.*;
+
+final class MultiView extends TvDesign {
+    private final Activity owner;
+    private final MainActivity host;
+    private final Dialog dialog;
+    private final LinearLayout canvas,toolbar;
+    private final List<Tile> tiles=new ArrayList<>();
+    private Tile selected;
+    private boolean expanded;
+    MultiView(Activity owner,MainActivity host,Models.Channel first,Runnable closed){
+        super(owner);this.owner=owner;this.host=host;
+        dialog=new Dialog(owner,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        LinearLayout page=column();page.setBackgroundColor(INK);
+        canvas=column();page.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
+        toolbar=new LinearLayout(owner);toolbar.setGravity(Gravity.CENTER);page.addView(toolbar,-1,dp(48));
+        item(toolbar,action("Add channel",this::pick),145,40);
+        item(toolbar,action("Remove channel",this::remove),155,40);
+        item(toolbar,action("Exit Multiview",dialog::dismiss),150,40);
+        dialog.setContentView(page);dialog.setOnKeyListener((d,k,event)->{
+            if(k!=KeyEvent.KEYCODE_BACK||!expanded)return false;
+            if(event.getAction()==KeyEvent.ACTION_UP){expanded=false;layout();}return true;
+        });
+        dialog.setOnDismissListener(d->{for(Tile t:tiles)t.player.release();tiles.clear();closed.run();});
+        dialog.show();add(first);
+    }
+    void close(){dialog.dismiss();}
+    private final class Tile {
+        final Models.Channel ch;final ExoPlayer player;final FrameLayout frame;
+        final TextView title;
+        Tile(Models.Channel channel){
+            ch=channel;frame=new FrameLayout(owner);frame.setPadding(dp(4),dp(4),dp(4),dp(4));
+            player=new ExoPlayer.Builder(owner).setLoadControl(new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(4000,12000,800,1500).build()).build();
+            player.setVolume(0);
+            PlayerView view=new PlayerView(owner);view.setUseController(false);view.setFocusable(false);
+            view.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);view.setPlayer(player);frame.addView(view,-1,-1);
+            title=label(channel.name,14,WHITE,true);title.setBackgroundColor(0xbf101017);
+            frame.addView(title,new FrameLayout.LayoutParams(-1,dp(27),Gravity.BOTTOM));
+            frame.setFocusable(true);frame.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            frame.setOnFocusChangeListener((v,on)->{if(on)select(this);});
+            frame.setOnClickListener(v->{select(this);expanded=!expanded;layout();});
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280,720).build());
+            player.addListener(new Player.Listener(){
+                boolean retry=true;
+                @Override public void onPlaybackStateChanged(int state){describe();}
+
+                @Override public void onPlayerError(PlaybackException error){
+                    if(retry){retry=false;start("ts");}
+                    else{title.setText(ch.name+"   •   Stream unavailable");player.stop();}
+                }
+            });start("m3u8");
+        }
+        void describe(){
+            String state=player.getPlaybackState()==Player.STATE_READY?"playing":"loading";
+            frame.setContentDescription(ch.name+", "+state+", "+(player.getVolume()>0?"sound on":"muted"));
+        }
+        void start(String ext){
+            MediaItem.Builder item=new MediaItem.Builder().setUri(host.stream(ch,ext));
+            if(ext.equals("m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
+            player.setMediaItem(item.build());player.prepare();player.play();
+        }
+    }
+    private void select(Tile t){
+        selected=t;
+        for(Tile x:tiles){x.player.setVolume(x==t?1f:0f);x.describe();x.frame.setBackgroundColor(x==t?0xffed304b:INK);}
+    }
+    private void layout(){
+        Tile target=selected;canvas.removeAllViews();toolbar.setVisibility(expanded?View.GONE:View.VISIBLE);
+        LinearLayout row=null;
+        for(int i=0;i<tiles.size();i++){
+            Tile t=tiles.get(i);ViewGroup parent=(ViewGroup)t.frame.getParent();if(parent!=null)parent.removeView(t.frame);
+            if(expanded&&t!=target)continue;
+            if(row==null||(!expanded&&i==2)){row=new LinearLayout(owner);canvas.addView(row,new LinearLayout.LayoutParams(-1,0,1));}
+            row.addView(t.frame,new LinearLayout.LayoutParams(0,-1,1));
+        }
+        if(!expanded&&tiles.size()==3)row.addView(new View(owner),new LinearLayout.LayoutParams(0,-1,1));
+        select(target);target.frame.requestFocus();
+    }
+    private void add(Models.Channel ch){Tile t=new Tile(ch);tiles.add(t);selected=t;layout();}
+    private void remove(){
+        if(tiles.size()<2){close();return;}
+        Tile old=selected;tiles.remove(old);old.player.release();selected=tiles.get(0);layout();
+    }
+    private void pick(){
+        if(tiles.size()>=4){Toast.makeText(owner,"Remove a channel to add another.",Toast.LENGTH_SHORT).show();return;}
+        LinearLayout body=column();EditText query=new EditText(owner);query.setSingleLine(true);query.setHint("Search channels");body.addView(query);
+        LinearLayout filters=new LinearLayout(owner);body.addView(filters);ListView list=new ListView(owner);body.addView(list,-1,dp(180));
+        AlertDialog picker=new AlertDialog.Builder(owner).setTitle("Add a channel").setView(body).setNegativeButton("Back",null).create();
+        List<Models.Channel> pool=new ArrayList<>(),shown=new ArrayList<>();ArrayAdapter<String> names=new ArrayAdapter<>(owner,android.R.layout.simple_list_item_1);
+        list.setAdapter(names);
+        Runnable filter=()->{
+            String q=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+            shown.clear();names.setNotifyOnChange(false);names.clear();
+            for(Models.Channel ch:pool){
+                boolean used=false;for(Tile t:tiles)if(t.ch.id.equals(ch.id))used=true;
+                if(!used&&ch.name.toLowerCase(Locale.ROOT).contains(q)){shown.add(ch);names.add(ch.name);}
+            }
+            names.notifyDataSetChanged();
+        };
+        for(String group:new String[]{"Favourites","Sports","Live TV"}){
+            item(filters,action(group,()->{pool.clear();pool.addAll(host.multiChannels(group));filter.run();}),100,36);
+        }
+        pool.addAll(host.multiChannels("Live TV"));filter.run();
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){filter.run();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        list.setOnItemClickListener((p,v,pos,id)->{Models.Channel ch=shown.get(pos);picker.dismiss();add(ch);});
+        picker.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        picker.show();list.requestFocus();
+    }
+}

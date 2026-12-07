@@ -160,6 +160,10 @@ public final class PlayerActivity extends Activity {
                         break;
                     }
                 }
+                if(local){
+                    if(error.errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW){player.seekToDefaultPosition();player.prepare();return;}
+                    stopRecording();direct(options.get(optionIndex));return;
+                }
                 if(optionIndex+1<options.size()){
                     optionIndex++;
                     playOption();
@@ -184,6 +188,20 @@ public final class PlayerActivity extends Activity {
             !options.contains(url))options.add(url);
     }
 
+    private LiveBuffer recording;
+    private MultiView multi;
+    private int session;
+    private boolean local;
+    private static final java.util.concurrent.atomic.AtomicBoolean cleaned=new java.util.concurrent.atomic.AtomicBoolean();
+    private void stopRecording(){
+        session++;local=false;
+        if(recording!=null){recording.close();recording=null;}
+    }
+    private void direct(String url){
+        MediaItem.Builder builder=new MediaItem.Builder().setUri(url);
+        if(isHls(url))builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+        player.setMediaItem(builder.build());player.prepare();player.play();
+    }
     private void playOption(){
         if(player==null)return;
         playbackStarted=false;
@@ -193,13 +211,76 @@ public final class PlayerActivity extends Activity {
         label.setText(channelName);
         diagnostic.setText((vod()?"Opening title…":"Connecting to live TV…")+ " ("+(optionIndex+1)+"/"+options.size()+")"+
             (lastError.isEmpty()?"":" • Previous: "+lastError));
-        MediaItem.Builder builder=new MediaItem.Builder().setUri(url);
-        if(isHls(url))builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-        player.setMediaItem(builder.build());
-        player.prepare();
-        player.play();
+        stopRecording();
+        int minutes=getSharedPreferences("tv_settings",0).getInt("rewind_minutes",30);
+        if(vod()||minutes<=0||!isHls(url)){direct(url);return;}
+        final int token=session;
+        java.io.File parent=new java.io.File(getCacheDir(),"live-rewind");
+        try{
+            if(cleaned.compareAndSet(false,true)){
+                java.io.File[] stale=parent.listFiles();if(stale!=null)for(java.io.File folder:stale){
+                    java.io.File[] parts=folder.listFiles();if(parts!=null)for(java.io.File part:parts)part.delete();folder.delete();
+                }
+            }
+            recording=new LiveBuffer(new java.io.File(parent,java.util.UUID.randomUUID().toString()),new java.net.URL(url),minutes,
+                new LiveBuffer.Listener(){
+                    public void ready(java.io.File playlist){runOnUiThread(()->{
+                        if(token!=session||player==null)return;
+                        local=true;
+                        MediaItem item=new MediaItem.Builder().setUri(android.net.Uri.fromFile(playlist)).setMimeType(MimeTypes.APPLICATION_M3U8)
+                            .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(1800).setMaxPlaybackSpeed(1f).build()).build();
+                        player.setMediaItem(item);player.prepare();player.play();
+                    });}
+                    public void unavailable(){runOnUiThread(()->{if(token==session&&player!=null){stopRecording();direct(url);}});}
+                });recording.start();
+        }catch(Exception ex){stopRecording();direct(url);}
     }
-
+    private void enterMulti(MainActivity host){
+        Models.Channel first=host.channelById(getIntent().getStringExtra("channel_id"));
+        if(first==null)return;
+        banner.dismiss();player.stop();player.clearMediaItems();stopRecording();
+        multi=new MultiView(this,host,first,()->{multi=null;if(player!=null&&!isFinishing())playOption();});
+    }
+    private String clock(long millis){
+        return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(millis));
+    }
+    private void controls(LinearLayout box,TvDesign ui){
+        LinearLayout row=new LinearLayout(this);
+        TextView stamp=ui.label("",14,TvDesign.WHITE,true);box.addView(stamp);
+        android.widget.SeekBar seek=new android.widget.SeekBar(this);seek.setContentDescription("Rewind timeline");
+        box.addView(seek,-1,ui.dp(30));box.addView(row);
+        TextView pause=ui.action("Pause",()->{if(player.getPlayWhenReady())player.pause();else player.play();});
+        ui.item(row,pause,95,36);
+        ui.item(row,ui.action("Go Live",()->{player.seekToDefaultPosition();player.play();}),95,36);
+        boolean[] drag={false};
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onStartTrackingTouch(android.widget.SeekBar bar){drag[0]=true;}
+            public void onStopTrackingTouch(android.widget.SeekBar bar){drag[0]=false;if(player!=null)player.seekTo(bar.getProgress()*1000L);}
+            public void onProgressChanged(android.widget.SeekBar bar,int progress,boolean user){
+                if(user&&!drag[0]&&player!=null)player.seekTo(progress*1000L);
+            }
+        });
+        android.app.Dialog current=banner;
+        Runnable refresh=new Runnable(){public void run(){
+            if(player==null||!current.isShowing())return;
+            long len=player.getDuration(),pos=player.getCurrentPosition();
+            boolean available=local&&len>0&&player.isCurrentMediaItemSeekable();
+            seek.setEnabled(available);seek.setVisibility(available?View.VISIBLE:View.GONE);
+            row.setVisibility(available?View.VISIBLE:View.GONE);
+            if(available){
+                if(!drag[0]){seek.setMax((int)(len/1000));seek.setProgress((int)(pos/1000));seek.setKeyProgressIncrement(10);}
+                androidx.media3.common.Timeline timeline=player.getCurrentTimeline();
+                long start=timeline.getWindow(player.getCurrentMediaItemIndex(),new androidx.media3.common.Timeline.Window()).windowStartTimeMs;
+                if(start==androidx.media3.common.C.TIME_UNSET)start=System.currentTimeMillis()-len;
+                long behind=Math.max(0,len-pos);
+                stamp.setText(clock(start)+"    •    "+clock(start+seek.getProgress()*1000L)+"    •    "+(behind<5000?"LIVE":android.text.format.DateUtils.formatElapsedTime(behind/1000)+" behind live"));
+                pause.setText(player.getPlayWhenReady()?"Pause":"Resume");
+            }else stamp.setText(recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
+            mainHandler.postDelayed(this,500);
+        }};
+        current.setOnShowListener(d->{refresh.run();if(local)pause.requestFocus();});
+        current.setOnDismissListener(d->mainHandler.removeCallbacks(refresh));
+    }
     private android.app.Dialog banner;
     private boolean vod(){return getIntent().getBooleanExtra("vod",false);}
     private void tune(Models.Channel ch){
@@ -222,15 +303,17 @@ public final class PlayerActivity extends Activity {
         clock.setTextColor(TvDesign.WHITE);box.addView(clock);
         box.addView(ui.label(channelName,22,TvDesign.WHITE,true));
         box.addView(ui.label(host.schedule(id),16,TvDesign.MIST,false));
+        controls(box,ui);
         LinearLayout row=new LinearLayout(this);box.addView(row);
         TextView open=ui.action("TV guide",()->{banner.dismiss();guide(host);});ui.item(row,open,120,41);
+        ui.item(row,ui.action("Multiview",()->enterMulti(host)),110,41);
         if(host.broadcasts(id).size()>1)ui.item(row,ui.action("Change broadcast",()->{
             banner.dismiss();java.util.List<Models.Channel> feeds=host.broadcasts(id);
             String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).name;
             new android.app.AlertDialog.Builder(this).setTitle("Choose broadcast").setItems(names,(d,i)->tune(feeds.get(i))).show();
         }),180,41);
         banner.setContentView(box);banner.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.show();open.requestFocus();
+        banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.show();if(!local)open.requestFocus();
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
@@ -255,10 +338,12 @@ public final class PlayerActivity extends Activity {
 
     @Override protected void onStop(){
         super.onStop();
+        stopRecording();
         mainHandler.removeCallbacks(slowBufferNotice);
         if(player!=null){
             player.release();
             player=null;
         }
+        if(multi!=null)multi.close();if(banner!=null)banner.dismiss();
     }
 }

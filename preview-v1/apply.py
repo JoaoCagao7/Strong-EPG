@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)
@@ -35,8 +35,8 @@ change(src/"CategorySettings.java","    void setHidden(String id", """    void s
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 17")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.7'")
+change(gradle,"versionCode 9","versionCode 18")
+change(gradle,"versionName '0.9.0'","versionName '1.1.0'" if production else "versionName '1.1.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
@@ -48,3 +48,5 @@ shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")
 shutil.copy(overlay/("official-banner.webp" if production else "banner.webp"),resources/"streamnova_banner.webp")
 change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"','android:banner="@drawable/streamnova_banner"')
 change(gradle, "dependencies {", "dependencies {\n    implementation 'androidx.recyclerview:recyclerview:1.4.0'")
+
+change(src/"UpdateManager.java","    private static JSONObject fetchFeed()", (overlay/"UpdateOffer.inc").read_text()+"    static JSONObject fetchFeed()")

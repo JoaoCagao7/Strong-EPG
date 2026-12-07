@@ -37,3 +37,11 @@ Home opens with the match centre and the TV guide. Personal shelves appear after
 Sports shows competition marks and matchups, with matchweek and the provider’s original listing in event details. Soccer includes the UEFA competitions. The app prepares the schedule in the background, reuses it when returning to Sports and restores it on restart. The private cache binds stream IDs to the active account, lineup and hidden categories. Timings in the emulator log distinguish rebuilding, disk restoration and opening an already prepared page.
 
 Install RC7 over StreamNova Preview. Customer release approval follows remote and startup checks on the physical TV. The production package upgrade test installs over the signed 0.9 release and checks the saved account and category preference.
+
+#### 1.1 playback preview
+
+During full-screen live HLS playback, one worker downloads complete segments into an app-private rolling playlist. The player reads the local copy while the worker follows the live edge, including while paused. Settings → Playback selects Off, 10, 30 or 60 minutes. A 512 MB cap can shorten the available window. Channels using separate audio playlists, encryption, byte ranges or fragmented MP4 use direct playback in this preview. Leaving the player, entering Multiview or changing channels ends that recording session.
+
+Open Multiview from the player controls and add up to three channels. Focus chooses the audible feed. OK expands a tile, and Back restores the grid. Live TV, Sports and Favourites filters use visible channels. Concurrent feeds depend on the account allowance and the device decoders.
+
+Home includes a permanent favourites section and displays guide loading progress until completion. Category management opens with bulk actions above the list. The customer package checks the stable manifest on start and offers newer releases through the existing verified installer. The preview stays on its separate distribution channel.

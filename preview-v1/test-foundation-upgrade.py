@@ -21,7 +21,7 @@ visible("★ Add to favourite categories",click=True)
 visible("Close",click=True)
 visible("★ "+CATEGORY)
 assert "Success" in adb("install","-r",str(temp/"production-v1.apk"))
-assert version()==17
+assert version()==18
 assert adb("shell","pm","list","packages","-U","net.streamnova.tv")==uid
 start();visible("Live TV",click=True);visible("★ "+CATEGORY)
 visible("Settings",click=True);visible("App & updates",click=True);visible("Check for updates")

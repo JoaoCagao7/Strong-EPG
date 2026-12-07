@@ -9,11 +9,13 @@ import java.util.List;
 import java.util.Locale;
 
 final class PreviewHome extends TvDesign {
+    private static final java.util.regex.Pattern CRICKET=java.util.regex.Pattern.compile("(?i)\\b(?:odi|cricket|ckreckt|t20|ipl)\\b");
     interface ShelfWatch {void play(Models.Channel channel,List<Models.Channel> list);}
     interface Watch { void play(Models.Channel channel); }
+    TextView progress;
     PreviewHome(Activity activity){super(activity);}
     View build(List<Models.Channel> favourites,List<Models.Channel> recent,
-               List<Models.Channel> sports,GuideRepository guide,Runnable grid,Watch match,ShelfWatch watch){
+               List<Models.Channel> sports,GuideRepository guide,Runnable grid,Runnable choose,Watch match,ShelfWatch watch){
         LinearLayout root=column();root.setBackgroundColor(INK);
         int width=context.getResources().getConfiguration().screenWidthDp;
         int height=context.getResources().getConfiguration().screenHeightDp;
@@ -27,8 +29,10 @@ final class PreviewHome extends TvDesign {
                 new int[]{0xf2040914,0x98040914,0x05040914}));hero.addView(fade,-1,-1);
         LinearLayout content=column();content.setGravity(Gravity.CENTER_VERTICAL);
         content.setPadding(dp(gutter),0,dp(16),0);hero.addView(content,dp(width*6/10),-1);
+        progress=label("",13,WHITE,true);progress.setPadding(dp(10),0,dp(10),0);progress.setBackgroundColor(0xdd14151b);
+        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,dp(29),Gravity.TOP|Gravity.RIGHT);badge.setMargins(0,dp(8),dp(16),0);hero.addView(progress,badge);
         Models.Channel pick=null;
-        for(Models.Channel c:sports)if(SportPage.MATCH.matcher(guide.nowText(c)).find()){pick=c;break;}
+        for(Models.Channel c:sports)if(SportPage.MATCH.matcher(guide.nowText(c)).find()&&!CRICKET.matcher(c.name+" "+guide.nowText(c)).find()){pick=c;break;}
         final Models.Channel featured=pick;
         if(pick!=null && (pick.name+" "+guide.nowText(pick)).toLowerCase(Locale.ROOT).matches(".*(nhl|hockey|leafs|bruins).*"))art.setImageResource(R.drawable.ice);
         TextView kicker=label(featured==null?"STREAMNOVA SPORTS":"ON NOW  •  "+featured.name.toUpperCase(Locale.ROOT),14,ICE,true);
@@ -40,9 +44,13 @@ final class PreviewHome extends TvDesign {
         TextView cta=action(featured==null?"Open TV guide":"Match details",featured==null?grid:()->match.play(featured));
         content.addView(cta,dp(140),dp(40));
         LinearLayout shelves=column();shelves.setPadding(dp(gutter),dp(8),0,dp(20));page.addView(shelves);
-        if(!favourites.isEmpty())shelf(shelves,"Favourite channels",favourites,guide,watch,width);
-        if(favourites.isEmpty()&&recent.isEmpty()&&featured!=null)
-            shelves.addView(action("Open TV guide",grid),dp(150),dp(42));
+        if(!favourites.isEmpty())shelf(shelves,"My favourites",favourites,guide,watch,width);
+        if(favourites.isEmpty()){
+            shelves.addView(label("My favourites",21,WHITE,true),-1,dp(35));
+            LinearLayout shortcuts=new LinearLayout(context);shelves.addView(shortcuts);
+            TextView add=action("☆   Choose favourite channels",choose);focus(add,0xff712137);item(shortcuts,add,245,58);
+            if(featured!=null)item(shortcuts,action("Open TV guide",grid),150,58);
+        }
         if(!recent.isEmpty())shelf(shelves,"Recently watched",recent,guide,watch,width);
         root.post(cta::requestFocus);return root;
     }
