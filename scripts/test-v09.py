@@ -7,6 +7,14 @@ new='''        sidebar.addView(manage,margins(-1,50,5));
         Button updates=button("↑ Check for updates",()->UpdateManager.check(this));
         sidebar.addView(updates,margins(-1,50,6));'''
 if s.count(old)!=1:raise RuntimeError("Missing category manager to place update button")
+s=s.replace(old,new)
+old='        form.addView(login,margins(-1,54,8));'
+new='''        LinearLayout actions=new LinearLayout(this);
+        actions.addView(login,new LinearLayout.LayoutParams(0,-1,1));
+        Button update=button("Check for updates",()->UpdateManager.check(this));
+        actions.addView(update,new LinearLayout.LayoutParams(0,-1,1));
+        form.addView(actions,margins(-1,54,8));'''
+if s.count(old)!=1:raise RuntimeError("Missing sign-in actions")
 main.write_text(s.replace(old,new))
 
 manifest=base/"app/src/main/AndroidManifest.xml"

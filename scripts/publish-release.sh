@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tag="streamnova-tv-v$STREAMNOVA_VERSION"
+asset="StreamNovaTV-v$STREAMNOVA_VERSION.apk"
+signed="$RUNNER_TEMP/$asset"
+download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset"
+actual=""
+if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+  # A retry may follow a successful upload. Use only the original tagged bytes.
+  actual=$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)
+  test "$actual" = "$GITHUB_SHA"
+else
+  gh release create "$tag" "$signed" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+    --title "StreamNova TV $STREAMNOVA_VERSION" --prerelease \
+    --notes "Signed Android TV release for device testing. Install the APK with Downloader. Google TV hardware validation is pending."
+fi
+curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+  --proto '=https' --proto-redir '=https' "$download" -o "$RUNNER_TEMP/downloaded.apk"
+bash scripts/verify-release.sh "$RUNNER_TEMP/downloaded.apk" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
+if [[ "$actual" == "" ]]; then cmp "$signed" "$RUNNER_TEMP/downloaded.apk"; fi
+python3 scripts/publish_update_feed.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION" "$tag" "$RUNNER_TEMP/downloaded.apk"
+git config user.name "streamnova-release-bot"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git add updates/stable.json
+if ! git diff --cached --quiet; then
+  git commit -m "Publish signed update manifest for $STREAMNOVA_VERSION [skip ci]"
+  git push origin HEAD:streamnova-tv-app
+fi

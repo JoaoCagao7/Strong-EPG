@@ -53,7 +53,8 @@ final class UpdateManager {
                 long installed=currentVersion(activity);
                 if(latest<=installed){
                     activity.runOnUiThread(()->{
-                        if(dialog.isShowing())dialog.dismiss();
+                        if(!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed())return;
+                        dialog.dismiss();
                         new AlertDialog.Builder(activity).setTitle("You're up to date")
                             .setMessage("StreamNova TV is running the latest published release.")
                             .setPositiveButton("OK",null).show();
@@ -66,7 +67,8 @@ final class UpdateManager {
                     String version=feed.optString("version","new version");
                     String notes=feed.optString("notes","Bug fixes and improvements.");
                     activity.runOnUiThread(()->{
-                        if(dialog.isShowing())dialog.dismiss();
+                        if(!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed())return;
+                        dialog.dismiss();
                         new AlertDialog.Builder(activity)
                             .setTitle("Update available — "+version)
                             .setMessage(notes+"\n\nYour channels, favourites and saved preferences will be kept.")
@@ -79,7 +81,8 @@ final class UpdateManager {
                 String error="Unable to check for updates. "+
                     (e.getMessage()!=null?e.getMessage():"Please try again.");
                 activity.runOnUiThread(()->{
-                    if(dialog.isShowing())dialog.dismiss();
+                    if(!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed())return;
+                        dialog.dismiss();
                     new AlertDialog.Builder(activity).setTitle("Update check failed")
                         .setMessage(error).setPositiveButton("OK",null).show();
                 });
@@ -139,7 +142,7 @@ final class UpdateManager {
                             continue;
                         }
                         if(code!=200)throw new Exception("Download server returned HTTP "+code+".");
-                        long length=connection.getContentLengthLong();
+                        long length=connection.getContentLength();
                         if(length>MAX_APK)throw new Exception("Update file is too large.");
                         long count=0;
                         try(InputStream input=new BufferedInputStream(connection.getInputStream());
@@ -263,7 +266,13 @@ final class UpdateManager {
                 .setPositiveButton("Open settings",(dialog,which)->{
                     Intent intent=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:"+activity.getPackageName()));
-                    activity.startActivity(intent);
+                    try{
+                        activity.startActivity(intent);
+                    }catch(android.content.ActivityNotFoundException unavailable){
+                        new AlertDialog.Builder(activity).setTitle("Allow StreamNova TV updates")
+                            .setMessage("Open your TV settings, find Install unknown apps, and allow StreamNova TV. Then check for updates again.")
+                            .setPositiveButton("OK",null).show();
+                    }
                 }).show();
             return;
         }

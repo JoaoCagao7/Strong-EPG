@@ -1,32 +1,19 @@
-# StreamNova TV signed releases (v0.9 onward)
+# Signed Android releases
 
-Public distribution uses permanent Android package ID **net.streamnova.tv**.
-Development debug APKs use **net.streamnova.tv.dev** and different signing keys.
+The permanent Android package is `net.streamnova.tv`. Its signing certificate SHA-256 is `d4b04659d58c143443422061686ee829cc47744c27774d2c687f74c342a96a2a`. GitHub Actions uses the repository secrets `STREAMNOVA_KEYSTORE_B64` and `STREAMNOVA_KEYSTORE_PASSWORD` to open alias `streamnova` in the PKCS12 keystore. Keep the original signing kit in the owner's private backup.
 
-## One-time private setup
+## Publish from the app branch
 
-1. Back up the private StreamNova release keystore outside this repository. Alias: streamnova; PKCS12.
-2. Repository → Settings → Secrets and variables → Actions → New repository secret.
-3. Create STREAMNOVA_KEYSTORE_B64 (single-line base64 of the PKCS12 file) and STREAMNOVA_KEYSTORE_PASSWORD (keystore/private key password).
-4. Never commit the keystore or secret values to GitHub code, issues, release assets, or documentation.
+1. Increase the version code and name, update the release notes and test the development build.
+2. On `streamnova-tv-app`, publish with a commit whose subject is exactly `release: publish StreamNova TV v<VERSION_NAME>`. Normal branch pushes only validate the build. Where manual dispatch is available, selecting the app branch and enabling `publish_signed` runs the same release steps.
+3. CI verifies APK alignment, signer, TV launcher, release package, version and absence of the debuggable flag. It publishes a GitHub prerelease for device testing, fetches the public APK anonymously, verifies it again and writes its SHA-256 and URL to `updates/stable.json` on the app branch.
+4. CI then exercises the production update checker, download and Android installer on a disposable Android TV emulator. It compares the installed APK to the public download and checks that synthetic category preferences and the Android app UID survived. For version code 9, CI creates a private lower-version fixture from the same source. Subsequent runs use the previous published APK.
+5. Record physical Google TV results for remote navigation, cold start, EPG progress, category editing and playback before customer rollout. An emulator pass is recorded separately from a physical test.
 
-## Publish a signed release
+## Installation and updates
 
-1. Let the Build StreamNova TV workflow pass on the streamnova-tv-app branch for both debug and unsigned release.
-2. Actions → Build StreamNova TV → Run workflow, branch streamnova-tv-app, publish_signed=true.
-3. The workflow restores the key from GitHub secrets; signs, zipaligns and verifies the release APK.
-4. It creates a GitHub Release and writes updates/stable.json with version, download URL and SHA-256. That metadata commit skips CI.
-5. Never overwrite a published signed release; increase versionCode for future releases and use the same key.
+Use the release asset's direct HTTPS download URL in Downloader. The official app installs alongside the old `net.streamnova.tv.dev` test package. Sign in once in the official app. For subsequent official releases choose **Check for updates**, then **Download & install**. Allow StreamNova TV to install apps when Android prompts, and approve the installer. Android requires the same package and signing identity for an in-place update.
 
-## Installer behavior
+## Recovery
 
-Official signed app → Check for updates → Download & install → Android installer approval.
-The update manager checks the download SHA-256, Android package identity, signer certificate and increased version number before offering installation.
-
-The first official app can live alongside previous .dev test builds since the package IDs are different. Login and local data do not migrate from the .dev test app; future official updates preserve official app data.
-
-## Tests before customer distribution
-
-Test live channel playback, EPG progress and cache, category customization, remote navigation, cold-start, and actual in-app update across two correctly signed versions on a Google TV.
-
-A successful CI build alone is not proof the app works on a physical TV.
+Rerun a failed job at its original commit. A previously uploaded release for that source revision is verified and reused. Keep all published APKs and tags immutable. If a published version needs a fix, publish the correction under a higher version code and the same key. For a failed emulator test, inspect the failing screen or assertion before customer rollout.

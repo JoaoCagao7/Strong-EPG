@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_signed:
-        description: "Publish the permanently signed v0.9 release (requires repository secrets)"
+        description: "Publish the signed release for the selected app revision"
         required: true
         type: boolean
         default: false
@@ -16,10 +16,18 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: streamnova-android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/streamnova-tv-app'
+    env:
+      PUBLISH: >-
+        ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_signed) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish StreamNova TV v')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Checkout app branch
         uses: actions/checkout@v4
@@ -84,54 +92,28 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Never publish a development-signed APK as an update.
-      # The signed release is created only by explicit manual workflow dispatch.
-      - name: Restore private release key
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_signed
+      - name: Check release request and stage previous update feed
+        if: env.PUBLISH == 'true'
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$(git log -1 --format=%s)" = "release: publish StreamNova TV v$STREAMNOVA_VERSION"
+          fi
+          if [[ -f updates/stable.json ]]; then
+            jq -e --argjson next "$STREAMNOVA_VERSION_CODE" '.versionCode < $next' updates/stable.json
+            cp updates/stable.json "$RUNNER_TEMP/previous-feed.json"
+          fi
+      - name: Sign and validate official APK
+        if: env.PUBLISH == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::Configure STREAMNOVA_KEYSTORE_B64 and STREAMNOVA_KEYSTORE_PASSWORD in GitHub Actions secrets."
-            exit 1
-          fi
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/streamnova-release.p12"
-          chmod 600 "$RUNNER_TEMP/streamnova-release.p12"
-          keytool -list -keystore "$RUNNER_TEMP/streamnova-release.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias streamnova >/dev/null
-      - name: Zipalign, sign and verify release APK
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_signed
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
-        run: |
-          sdk="$ANDROID_HOME/build-tools/35.0.0"
-          unsigned="StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk"
-          aligned="$RUNNER_TEMP/streamnova-aligned.apk"
-          signed="StreamNovaTV/app/build/outputs/apk/release/StreamNovaTV-v${STREAMNOVA_VERSION}.apk"
-          test -s "$unsigned"
-          "$sdk/zipalign" -f 4 "$unsigned" "$aligned"
-          "$sdk/apksigner" sign --ks "$RUNNER_TEMP/streamnova-release.p12" --ks-key-alias streamnova --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$signed" "$aligned"
-          "$sdk/apksigner" verify --verbose --print-certs "$signed"
-          test -s "$signed"
-      - name: Publish signed v0.9 APK and update feed
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_signed
+        run: bash scripts/sign-release.sh
+      - name: Publish APK and verify anonymous download before updating feed
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="streamnova-tv-v${STREAMNOVA_VERSION}"
-          signed="StreamNovaTV/app/build/outputs/apk/release/StreamNovaTV-v${STREAMNOVA_VERSION}.apk"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release $tag already exists. Never overwrite an already-published signed APK."
-            exit 1
-          fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "StreamNova TV ${STREAMNOVA_VERSION} — Signed Release" \
-            --notes "First permanently signed StreamNova TV. Includes in-app update checks, cached EPG, personalized categories and working live playback. Device testing is still required." \
-            --prerelease
-          gh release upload "$tag" "$signed#StreamNovaTV-v${STREAMNOVA_VERSION}.apk" --repo "$GITHUB_REPOSITORY"
-          python3 scripts/publish_update_feed.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION" "$tag" "$signed"
-          git config user.name "streamnova-release-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add updates/stable.json
-          git commit -m "chore: Publish signed update manifest for ${STREAMNOVA_VERSION} [skip ci]"
-          git push origin HEAD:streamnova-tv-app
+        run: bash scripts/publish-release.sh
+      - name: Exercise the in-app update and data retention on Android TV
+        if: env.PUBLISH == 'true'
+        timeout-minutes: 22
+        run: bash scripts/test-signed-upgrade.sh
