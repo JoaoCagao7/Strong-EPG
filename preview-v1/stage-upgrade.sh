@@ -15,3 +15,9 @@ jq -e '.versionCode == 9' "$RUNNER_TEMP/foundation-feed.json"  >/dev/null
 curl -fsSL --retry 3 "$(jq -r .apkUrl "$RUNNER_TEMP/foundation-feed.json")" -o "$RUNNER_TEMP/foundation.apk"
 echo "$(jq -r .sha256 "$RUNNER_TEMP/foundation-feed.json")  $RUNNER_TEMP/foundation.apk" | sha256sum -c -
 bash scripts/verify-release.sh "$RUNNER_TEMP/foundation.apk" 9 0.9.0
+
+# Exercise the signed upgrade from the version currently offered to customers.
+baseline=$(jq -r '.versionCode' updates/stable.json)
+curl -fsSL --retry 3 "$(jq -r .apkUrl updates/stable.json)" -o "$RUNNER_TEMP/baseline.apk"
+echo "$(jq -r .sha256 updates/stable.json)  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
+bash scripts/verify-release.sh "$RUNNER_TEMP/baseline.apk" "$baseline" "$(jq -r .version updates/stable.json)"

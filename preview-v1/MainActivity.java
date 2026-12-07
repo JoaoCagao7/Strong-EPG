@@ -728,6 +728,7 @@ public final class MainActivity extends Activity {
         if(!saved.add(id))saved.remove(id);
         preferences.edit().putStringSet("favourites",saved).apply();
         if(screen==Screen.HOME){showHome();return;}
+        if(screen==Screen.GUIDE&&grid!=null){grid.favourites.clear();grid.favourites.addAll(saved);}
         if(screen!=Screen.LIVE||channelRows==null)return;
         channelRows.stars=saved;
         for(int i=0;i<liveSelection.size();i++)if(id.equals(liveSelection.get(i).id)){
@@ -741,11 +742,21 @@ public final class MainActivity extends Activity {
     }
     String favouriteLabel(String id){return isFavourite(id)?"Remove from favourites":"Add to favourites";}
     void channelOptions(Models.Channel channel,Runnable play){
+        channelOptions(channel,play,false);
+    }
+    void channelOptions(Models.Channel channel,Runnable play,boolean recent){
+        List<String> options=new ArrayList<>(java.util.Arrays.asList("Play",favouriteLabel(channel.id),"View in TV guide"));
+        if(recent)options.add("Remove from recently watched");
         new android.app.AlertDialog.Builder(this).setTitle(channel.name)
-                .setItems(new String[]{"Play",favouriteLabel(channel.id),"View in TV guide"},(d,i)->{
+                .setItems(options.toArray(new String[0]),(d,i)->{
                     if(i==0)play.run();
                     else if(i==1)toggleFavourite(channel.id);
-                    else{lastChannel=channel.id;navigate(Screen.GUIDE);}
+                    else if(i==2){lastChannel=channel.id;navigate(Screen.GUIDE);}
+                    else{
+                        String key="recent_"+cacheIdentity;
+                        List<String> ids=new ArrayList<>(java.util.Arrays.asList(preferences.getString(key,"").split(",")));
+                        ids.remove(channel.id);preferences.edit().putString(key,android.text.TextUtils.join(",",ids)).apply();showHome();
+                    }
                 }).show();
     }
     String watchAccount(){return cacheIdentity;}
