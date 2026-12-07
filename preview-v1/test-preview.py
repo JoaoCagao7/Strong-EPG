@@ -84,7 +84,9 @@ visible("Toronto vs Boston")
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
-visible("Settings",click=True);visible("Movie categories")
+visible("Settings",click=True);visible("Help",click=True);visible("Live TV and rewind",click=True);visible("Close",click=True)
+visible("Playback",click=True);visible("Rewind step   •   10 seconds",click=True);visible("5 seconds",click=True);visible("Rewind step   •   5 seconds")
+visible("Manage categories",click=True);visible("Movie categories")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 visible("Live TV",click=True)
@@ -134,7 +136,7 @@ visible("Rewind timeline",click=True);key("DPAD_LEFT");visible("Go Live",click=T
 visible("Multiview",click=True);visible("QA Channel, playing, sound on")
 tiles=["QA Sports Two","NHL | Toronto vs Boston | Canada","NHL | Toronto vs Boston | US"]
 for name in tiles:
-    visible("Add channel",click=True);visible(name,click=True);visible(name+", playing, sound on")
+    visible("Add channel",click=True);visible("★ Favourite channels");visible("QA Sports",click=True);visible(name,click=True);visible(name+", playing, sound on")
 for name in ["QA Channel"]+tiles[:-1]:visible(name+", playing, muted")
 shot("multiview")
 key("DPAD_LEFT");visible(tiles[1]+", playing, sound on");visible(tiles[2]+", playing, muted")

@@ -57,7 +57,7 @@ app_uid() { adb shell pm list packages -U "$pkg" | tr -d '\r'; }
 owner=$(app_uid)
 [[ "$owner" =~ uid:[0-9]+ ]]
 adb reverse tcp:18888 tcp:18888
-python3 scripts/test-update-ui.py "$STREAMNOVA_VERSION_CODE"
+python3 scripts/test-update-ui.py "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
 test "$owner" = "$(app_uid)"
 installed=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
 adb pull "$installed" "$RUNNER_TEMP/installed.apk"

@@ -103,7 +103,14 @@ final class MultiView extends TvDesign {
     private void pick(){
         if(tiles.size()>=4){Toast.makeText(owner,"Remove a channel to add another.",Toast.LENGTH_SHORT).show();return;}
         LinearLayout body=column();EditText query=new EditText(owner);query.setSingleLine(true);query.setHint("Search channels");body.addView(query);
-        LinearLayout filters=new LinearLayout(owner);body.addView(filters);ListView list=new ListView(owner);body.addView(list,-1,dp(180));
+        LinearLayout split=new LinearLayout(owner);body.addView(split,-1,dp(210));
+        ListView groupsView=new ListView(owner),list=new ListView(owner);
+        split.addView(groupsView,new LinearLayout.LayoutParams(0,-1,1));split.addView(list,new LinearLayout.LayoutParams(0,-1,1.65f));
+        List<Models.Category> groups=host.liveGroups();List<String> groupNames=new ArrayList<>();
+        for(Models.Category g:groups)groupNames.add(g.name);
+        groupsView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        groupsView.setAdapter(new ArrayAdapter<>(owner,android.R.layout.simple_list_item_single_choice,groupNames));
+        groupsView.setItemChecked(0,true);
         AlertDialog picker=new AlertDialog.Builder(owner).setTitle("Add a channel").setView(body).setNegativeButton("Back",null).create();
         List<Models.Channel> pool=new ArrayList<>(),shown=new ArrayList<>();ArrayAdapter<String> names=new ArrayAdapter<>(owner,android.R.layout.simple_list_item_1);
         list.setAdapter(names);
@@ -116,10 +123,11 @@ final class MultiView extends TvDesign {
             }
             names.notifyDataSetChanged();
         };
-        for(String group:new String[]{"Favourites","Sports","Live TV"}){
-            item(filters,action(group,()->{pool.clear();pool.addAll(host.multiChannels(group));filter.run();}),100,36);
-        }
-        pool.addAll(host.multiChannels("Live TV"));filter.run();
+        groupsView.setOnItemClickListener((parent,view,i,id)->{
+            pool.clear();pool.addAll(host.multiChannels(groups.get(i).id));filter.run();list.setSelection(0);
+            if(!shown.isEmpty())list.requestFocus();
+        });
+        pool.addAll(host.multiChannels("ALL"));filter.run();
         query.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int c,int f){}
             public void onTextChanged(CharSequence s,int a,int b,int c){filter.run();}
@@ -127,6 +135,6 @@ final class MultiView extends TvDesign {
         });
         list.setOnItemClickListener((p,v,pos,id)->{Models.Channel ch=shown.get(pos);picker.dismiss();add(ch);});
         picker.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        picker.show();list.requestFocus();
+        picker.show();picker.getWindow().setLayout((int)(owner.getResources().getDisplayMetrics().widthPixels*.88),-2);groupsView.requestFocus();
     }
 }

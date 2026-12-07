@@ -188,6 +188,7 @@ public final class PlayerActivity extends Activity {
             !options.contains(url))options.add(url);
     }
 
+    private long tunedAt;
     private LiveBuffer recording;
     private MultiView multi;
     private int session;
@@ -214,6 +215,7 @@ public final class PlayerActivity extends Activity {
         stopRecording();
         int minutes=getSharedPreferences("tv_settings",0).getInt("rewind_minutes",30);
         if(vod()||minutes<=0||!isHls(url)){direct(url);return;}
+        tunedAt=System.currentTimeMillis();
         final int token=session;
         java.io.File parent=new java.io.File(getCacheDir(),"live-rewind");
         try{
@@ -244,36 +246,42 @@ public final class PlayerActivity extends Activity {
     private String clock(long millis){
         return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(millis));
     }
-    private void controls(LinearLayout box,TvDesign ui){
+    private long windowStart(long duration){
+        long t=player.getCurrentTimeline().getWindow(player.getCurrentMediaItemIndex(),new androidx.media3.common.Timeline.Window()).windowStartTimeMs;
+        return t==androidx.media3.common.C.TIME_UNSET?System.currentTimeMillis()-duration:t;
+    }
+    private void controls(LinearLayout box,TvDesign ui,MainActivity host,String id,TextView listing){
         LinearLayout row=new LinearLayout(this);
         TextView stamp=ui.label("",14,TvDesign.WHITE,true);box.addView(stamp);
-        android.widget.SeekBar seek=new android.widget.SeekBar(this);seek.setContentDescription("Rewind timeline");
+        Models.Channel channel=host.channelById(id);
+        int step=getSharedPreferences("tv_settings",0).getInt("seek_seconds",10);
+        ProgrammeBar seek=new ProgrammeBar(this,step,time->{
+            if(!local||player==null||player.getCurrentTimeline().isEmpty())return;
+            long len=player.getDuration();if(len<=0)return;
+            long start=windowStart(len);
+            player.seekTo(Math.min(len,Math.max(0,Math.max(tunedAt,time)-start)));
+        });
         box.addView(seek,-1,ui.dp(30));box.addView(row);
         TextView pause=ui.action("Pause",()->{if(player.getPlayWhenReady())player.pause();else player.play();});
         ui.item(row,pause,95,36);
         ui.item(row,ui.action("Go Live",()->{player.seekToDefaultPosition();player.play();}),95,36);
-        boolean[] drag={false};
-        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
-            public void onStartTrackingTouch(android.widget.SeekBar bar){drag[0]=true;}
-            public void onStopTrackingTouch(android.widget.SeekBar bar){drag[0]=false;if(player!=null)player.seekTo(bar.getProgress()*1000L);}
-            public void onProgressChanged(android.widget.SeekBar bar,int progress,boolean user){
-                if(user&&!drag[0]&&player!=null)player.seekTo(progress*1000L);
-            }
-        });
         android.app.Dialog current=banner;
         Runnable refresh=new Runnable(){public void run(){
             if(player==null||!current.isShowing())return;
             long len=player.getDuration(),pos=player.getCurrentPosition();
-            boolean available=local&&len>0&&player.isCurrentMediaItemSeekable();
-            seek.setEnabled(available);seek.setVisibility(available?View.VISIBLE:View.GONE);
+            boolean available=local&&!player.getCurrentTimeline().isEmpty()&&len>0&&player.isCurrentMediaItemSeekable();
+            long now=System.currentTimeMillis(),start=available?windowStart(len):now;
+            long cursor=available?start+pos:now;
+            Models.Programme show=host.programmeAt(channel,cursor);
+            Models.Programme following=show==null?null:host.programmeAt(channel,show.end);
+            listing.setText(show==null?"Schedule unavailable":show.title+(following==null?"":"    •    Next: "+following.title));
+            seek.setEnabled(available);seek.setVisibility(available||show!=null?View.VISIBLE:View.GONE);
             row.setVisibility(available?View.VISIBLE:View.GONE);
-            if(available){
-                if(!drag[0]){seek.setMax((int)(len/1000));seek.setProgress((int)(pos/1000));seek.setKeyProgressIncrement(10);}
-                androidx.media3.common.Timeline timeline=player.getCurrentTimeline();
-                long start=timeline.getWindow(player.getCurrentMediaItemIndex(),new androidx.media3.common.Timeline.Window()).windowStartTimeMs;
-                if(start==androidx.media3.common.C.TIME_UNSET)start=System.currentTimeMillis()-len;
-                long behind=Math.max(0,len-pos);
-                stamp.setText(clock(start)+"    •    "+clock(start+seek.getProgress()*1000L)+"    •    "+(behind<5000?"LIVE":android.text.format.DateUtils.formatElapsedTime(behind/1000)+" behind live"));
+            if(available||show!=null){
+                long first=Math.min(start+Math.max(0,len),Math.max(start,tunedAt));
+                long left=show==null?first:show.start,right=show==null?start+len:show.end;
+                long selected=seek.configure(left,right,first,available?start+len:now,cursor);
+                stamp.setText(clock(left)+"     •     "+clock(selected)+"     •     "+clock(right));
                 pause.setText(player.getPlayWhenReady()?"Pause":"Resume");
             }else stamp.setText(recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
             mainHandler.postDelayed(this,500);
@@ -302,8 +310,8 @@ public final class PlayerActivity extends Activity {
         clock.setFormat12Hour("'Now   •   'h:mm a");clock.setFormat24Hour("'Now   •   'HH:mm");
         clock.setTextColor(TvDesign.WHITE);box.addView(clock);
         box.addView(ui.label(channelName,22,TvDesign.WHITE,true));
-        box.addView(ui.label(host.schedule(id),16,TvDesign.MIST,false));
-        controls(box,ui);
+        TextView listing=ui.label(host.schedule(id),16,TvDesign.MIST,false);box.addView(listing);
+        controls(box,ui,host,id,listing);
         LinearLayout row=new LinearLayout(this);box.addView(row);
         TextView open=ui.action("TV guide",()->{banner.dismiss();guide(host);});ui.item(row,open,120,41);
         ui.item(row,ui.action("Multiview",()->enterMulti(host)),110,41);

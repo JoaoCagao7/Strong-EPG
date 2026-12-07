@@ -414,16 +414,23 @@ public final class MainActivity extends Activity {
     }
     Models.Channel channelById(String id){for(Models.Channel c:lineup.channels)if(c.id.equals(id))return c;return null;}
     String stream(Models.Channel ch,String ext){return client.liveUrl(ch,ext);}
-    List<Models.Channel> multiChannels(String group){
-        List<Models.Channel> out=new ArrayList<>();
-        Set<String> fav=favourites(),sports=new HashSet<>();
-        for(Models.Category cat:lineup.categories)if(SportPage.SPORTS.matcher(cat.name).find())sports.add(cat.id);
-        for(Models.Channel ch:lineup.channels){
-            if(categories().hidden(ch.categoryId))continue;
-            if(group.equals("Favourites")&&!fav.contains(ch.id))continue;
-            if(group.equals("Sports")&&!sports.contains(ch.categoryId)&&!SportPage.SPORTS.matcher(ch.name).find())continue;
-            out.add(ch);
-        }
+    Models.Programme programmeAt(Models.Channel channel,long time){
+        if(channel==null)return null;
+        List<Models.Programme> shows=guide.forChannel(channel);
+        if(shows!=null)for(Models.Programme p:shows)if(p.start<=time&&p.end>time)return p;
+        return null;
+    }
+    List<Models.Category> liveGroups(){
+        List<Models.Category> groups=new ArrayList<>();CategorySettings prefs=categories();
+        groups.add(new Models.Category("ALL","All channels"));groups.add(new Models.Category("FAV","★ Favourite channels"));
+        for(Models.Category cat:prefs.ordered(lineup.categories,false))
+            groups.add(new Models.Category(cat.id,(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat)));
+        return groups;
+    }
+    List<Models.Channel> multiChannels(String id){
+        List<Models.Channel> out=new ArrayList<>();Set<String> fav=favourites();
+        for(Models.Channel ch:lineup.channels)if(!categories().hidden(ch.categoryId)&&
+            (id.equals("ALL")||id.equals("FAV")&&fav.contains(ch.id)||id.equals(ch.categoryId)))out.add(ch);
         return out;
     }
     String schedule(String id){
@@ -512,13 +519,7 @@ public final class MainActivity extends Activity {
         categoryColumn.removeAllViews();
         categoryButtons.clear();
         categoryNames.clear();
-        addCategory("ALL","All channels");
-        addCategory("FAV","★ Favourite channels");
-        CategorySettings prefs=categories();
-        for(Models.Category category:prefs.ordered(lineup.categories,false)){
-            String name=(prefs.starred(category.id)?"★  ":"")+prefs.name(category);
-            addCategory(category.id,name);
-        }
+        for(Models.Category group:liveGroups())addCategory(group.id,group.name);
     }
 
     private void addCategory(String id,String name) {
@@ -551,7 +552,7 @@ public final class MainActivity extends Activity {
         LinearLayout split=new LinearLayout(this);page.addView(split);
         LinearLayout menu=vertical();split.addView(menu,dp(215),-2);
         LinearLayout options=vertical();options.setPadding(dp(16),0,0,0);split.addView(options,new LinearLayout.LayoutParams(0,-2,1));
-        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback"};
+        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback","Help"};
         for(int i=0;i<tabs.length;i++){final int pos=i;menu.addView(ui.action(tabs[i],()->settings(pos)),margins(-1,46,4));}
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -567,12 +568,29 @@ public final class MainActivity extends Activity {
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
                 .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+        }else if(tab==5){
+            String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates"};
+            String[] instructions={
+                "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
+                "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Hide multiple and Restore multiple support selection across searches. Select one category to rename, star or move it.",
+                "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates."
+            };
+            for(int i=0;i<topics.length;i++){final int n=i;options.addView(ui.action(topics[i],()->new android.app.AlertDialog.Builder(this)
+                .setTitle(topics[n]).setMessage(instructions[n]).setPositiveButton("Close",null).show()),margins(-1,46,4));}
         }else if(tab==4){
             int value=preferences.getInt("rewind_minutes",30);
             options.addView(ui.action("Live rewind   •   "+(value==0?"Off":value+" minutes"),()->{
                 int[] minutes={0,10,30,60};
                 new android.app.AlertDialog.Builder(this).setTitle("Live rewind buffer").setItems(new String[]{"Off","10 minutes","30 minutes","60 minutes"},(d,i)->{
                     preferences.edit().putInt("rewind_minutes",minutes[i]).apply();settings(4);
+                }).show();
+            }),margins(-1,48,4));
+            int step=preferences.getInt("seek_seconds",10);
+            options.addView(ui.action("Rewind step   •   "+step+" seconds",()->{
+                int[] steps={5,10,30};
+                new android.app.AlertDialog.Builder(this).setTitle("Remote rewind step").setItems(new String[]{"5 seconds","10 seconds","30 seconds"},(d,i)->{
+                    preferences.edit().putInt("seek_seconds",steps[i]).apply();settings(4);
                 }).show();
             }),margins(-1,48,4));
             options.addView(ui.label("Up to 512 MB of temporary storage. The buffer starts over when you change channels.",15,MUTED,false));

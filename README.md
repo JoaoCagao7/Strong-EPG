@@ -45,3 +45,9 @@ During full-screen live HLS playback, one worker downloads complete segments int
 Open Multiview from the player controls and add up to three channels. Focus chooses the audible feed. OK expands a tile, and Back restores the grid. Live TV, Sports and Favourites filters use visible channels. Concurrent feeds depend on the account allowance and the device decoders.
 
 Home includes a permanent favourites section and displays guide loading progress until completion. Category management opens with bulk actions above the list. The customer package checks the stable manifest on start and offers newer releases through the existing verified installer. The preview stays on its separate distribution channel.
+
+#### 1.1.1 customer update
+
+The live player displays the scheduled programme’s start and finish and marks the retained recording in red. Without a schedule it displays the local buffer’s clock range. Seeking stays within captured footage. Settings → Playback offers 5, 10 or 30 seconds per remote seek, with 10 seconds as the default.
+
+Multiview’s channel picker shares the Live TV category list, including favourite channels, custom names, ordering and hidden groups. Settings → Help explains the player, Multiview, categories, guide and updates.

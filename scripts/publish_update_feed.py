@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Live pause and rewind, four-channel Multiview, Sports, favourites and automatic update checks."
+    "notes":"Programme-time rewind, your Live TV categories in Multiview, adjustable remote rewind steps and a Help section in Settings."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

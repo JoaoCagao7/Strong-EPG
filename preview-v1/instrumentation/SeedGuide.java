@@ -11,9 +11,36 @@ import java.util.zip.GZIPOutputStream;
 /** Local credentials, a previous snapshot and a full XMLTV refresh, isolated to the TV test install. */
 public final class SeedGuide extends Instrumentation {
     @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private void checkProgrammeTimeline(){
+        runOnMainSync(()->{
+            try{
+                ClassLoader loader=getTargetContext().getClassLoader();
+                Class<?> barType=loader.loadClass("net.streamnova.tv.ProgrammeBar");
+                Class<?> choose=loader.loadClass("net.streamnova.tv.ProgrammeBar$Choose");
+                long[] target={-1};
+                Object listener=java.lang.reflect.Proxy.newProxyInstance(loader,new Class<?>[]{choose},(proxy,m,args)->{
+                    target[0]=(Long)args[0];return null;
+                });
+                java.lang.reflect.Constructor<?> ctor=barType.getDeclaredConstructor(android.content.Context.class,int.class,choose);
+                ctor.setAccessible(true);
+                android.widget.SeekBar bar=(android.widget.SeekBar)ctor.newInstance(getTargetContext(),10,listener);
+                java.lang.reflect.Method range=barType.getDeclaredMethod("configure",long.class,long.class,long.class,long.class,long.class);
+                range.setAccessible(true);
+                long start=13L*3600000,finish=start+1800000,viewing=start+900000;
+                long earliest=viewing-2000,latest=viewing+3000;
+                range.invoke(bar,start,finish,earliest,latest,viewing);
+                if(bar.getProgress()!=5000)throw new AssertionError("Programme midpoint");
+                for(int key:new int[]{21,22}){
+                    bar.onKeyDown(key,new android.view.KeyEvent(0,key));
+                    if(target[0]!=(key==21?earliest:latest))throw new AssertionError("Unrecorded seek");
+                }
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
+            checkProgrammeTimeline();
             getTargetContext().getSharedPreferences("tv_settings",0).edit().putString("server","http://127.0.0.1:18889").commit();
             long now=System.currentTimeMillis()/1800000L*1800000L;
             JSONObject shows=new JSONObject();
