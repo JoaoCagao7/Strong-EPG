@@ -77,6 +77,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Assemble customer application sources
+        if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
+        run: python3 preview-v1/apply.py StreamNovaTV --production
       - name: Validate debug APK compiles
         if: env.PREVIEW_QA != 'true'
         working-directory: StreamNovaTV
@@ -150,7 +153,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
         run: bash preview-v1/stage-upgrade.sh
       - name: Build isolated v1 preview
-        if: env.PUBLISH != 'true'
+        if: env.PUBLISH != 'true' && env.VERIFY_PUBLISHED != 'true'
         run: |
           python3 preview-v1/apply.py StreamNovaTV
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease

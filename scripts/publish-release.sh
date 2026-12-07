@@ -11,8 +11,8 @@ if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
   test "$actual" = "$GITHUB_SHA"
 else
   gh release create "$tag" "$signed" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-    --title "StreamNova TV $STREAMNOVA_VERSION" --prerelease \
-    --notes "Signed Android TV release for device testing. Install the APK with Downloader. Google TV hardware validation is pending."
+    --title "StreamNova TV $STREAMNOVA_VERSION" --latest \
+    --notes "Install on Google TV or Android TV using Downloader, or use Check for updates in StreamNova TV. See the in-app update notes for this version."
 fi
 curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
   --proto '=https' --proto-redir '=https' "$download" -o "$RUNNER_TEMP/downloaded.apk"

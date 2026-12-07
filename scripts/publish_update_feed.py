@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"StreamNova TV foundation release: in-app updates, category customization, EPG progress and improved playback."
+    "notes":"Live pause and rewind, four-channel Multiview, Sports, favourites and automatic update checks."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)
