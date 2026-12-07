@@ -60,12 +60,7 @@ final class LibraryPage extends TvDesign {
     private List<Entry> library(String type)throws Exception{
         if(cache.containsKey(type))return cache.get(type);
         boolean movie=type.equals("Movie");
-        JSONArray data=api.catalog(movie?"get_vod_streams":"get_series");List<Entry> list=new ArrayList<>();
-        for(int i=0;i<data.length();i++){
-            JSONObject obj=data.optJSONObject(i);if(obj==null)continue;
-            String id=obj.optString(movie?"stream_id":"series_id");
-            if(id.matches("[0-9]+"))list.add(new Entry(obj.optString("name"),id,type,obj.optString(movie?"stream_icon":"cover"),obj.optString("container_extension","mp4"),obj.optString("plot","")));
-        }
+        List<Entry> list=api.catalog(movie);
         cache.put(type,list);return list;
     }
     private void search(){
@@ -128,8 +123,8 @@ final class LibraryPage extends TvDesign {
                     status.setText(e.name);
                     if(movie){
                         JSONObject info=data.optJSONObject("info");
-                        new AlertDialog.Builder(owner).setTitle(e.name).setMessage(info==null?e.summary:info.optString("plot",e.summary))
-                                .setNegativeButton("Back",null).setPositiveButton("Play movie",(d,w)->play(e)).show();
+                        DetailSheet sheet=new DetailSheet(owner,"Movie",e.name,info==null?e.summary:info.optString("plot",e.summary),e.art,0);
+                        sheet.option("Play movie",()->play(e));sheet.show();
                     }else seasons(e,data.optJSONObject("episodes"));
                 }});
             }catch(Exception ex){owner.runOnUiThread(()->{if(!closed&&task==generation){
@@ -143,13 +138,21 @@ final class LibraryPage extends TvDesign {
         List<String> keys=new ArrayList<>();for(Iterator<String> it=episodes.keys();it.hasNext();)keys.add(it.next());
         Collections.sort(keys,(a,b)->Integer.compare(number(a),number(b)));
         String[] labels=new String[keys.size()];for(int i=0;i<labels.length;i++)labels[i]="Season "+keys.get(i);
-        new AlertDialog.Builder(owner).setTitle(e.name).setItems(labels,(d,which)->{
-            JSONArray season=episodes.optJSONArray(keys.get(which));if(season==null)return;
-            List<Entry> entries=new ArrayList<>();List<String> names=new ArrayList<>();
-            for(int i=0;i<season.length();i++){JSONObject ep=season.optJSONObject(i);if(ep==null||!ep.optString("id").matches("[0-9]+"))continue;
-                String name=ep.optString("title","Episode "+(i+1));names.add(name);entries.add(new Entry(name,ep.optString("id"),"Episode","",ep.optString("container_extension","mp4"),""));}
-            new AlertDialog.Builder(owner).setTitle(e.name+"  •  "+labels[which]).setItems(names.toArray(new String[0]),(dialog,pos)->play(entries.get(pos))).setNegativeButton("Back",(dialog,pos)->seasons(e,episodes)).show();
-        }).show();
+        DetailSheet sheet=new DetailSheet(owner,"Series",e.name,e.summary,e.art,0);
+        for(int i=0;i<keys.size();i++){
+            final String season=keys.get(i);
+            sheet.option(labels[i],()->{
+                JSONArray episodesInSeason=episodes.optJSONArray(season);if(episodesInSeason==null)return;
+                DetailSheet detail=new DetailSheet(owner,"Season "+season,e.name,"Choose an episode",e.art,0);
+                for(int n=0;n<episodesInSeason.length();n++){
+                    JSONObject ep=episodesInSeason.optJSONObject(n);if(ep==null||!ep.optString("id").matches("[0-9]+"))continue;
+                    Entry episode=new Entry(ep.optString("title","Episode "+(n+1)),ep.optString("id"),"Episode","",ep.optString("container_extension","mp4"),"");
+                    detail.option(episode.name,()->play(episode));
+                }
+                detail.show();
+            });
+        }
+        sheet.show();
     }
     private int number(String s){try{return Integer.parseInt(s);}catch(NumberFormatException ex){return Integer.MAX_VALUE;}}
     private void play(Entry e){

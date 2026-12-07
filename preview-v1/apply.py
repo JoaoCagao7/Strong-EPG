@@ -20,8 +20,8 @@ resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
 gradle=app/"build.gradle"
 change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 11")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0-rc.1'")
+change(gradle,"versionCode 9","versionCode 12")
+change(gradle,"versionName '0.9.0'","versionName '1.0.0-rc.2'")
 change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 change(src/"GuideRepository.java","private List<Models.Programme> forChannel","List<Models.Programme> forChannel")
 main=src/"MainActivity.java"
@@ -35,7 +35,7 @@ change(main,'        actions.addView(update,new LinearLayout.LayoutParams(0,-1,1
 change(main,'        sidebar.addView(updates,margins(-1,50,6));','        sidebar.addView(button("TV guide",this::showGrid),margins(-1,50,6));')
 player=src/"PlayerActivity.java"
 change(player,'    @Override protected void onStop(){',(overlay/"PlayerGuide.inc").read_text()+'\n    @Override protected void onStop(){')
-for filename in ("LibraryPage.java","SportPage.java"):
+for filename in ("LibraryPage.java","SportPage.java","DetailSheet.java"):
     shutil.copy(overlay/filename,src/filename)
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
 change(src/"XtreamClient.java","    interface StageListener", (overlay/"CatalogApi.inc").read_text()+"\n    interface StageListener")
@@ -46,7 +46,7 @@ change(main,'main.setPadding(dp(22),dp(15),dp(22),dp(12))','main.setPadding(dp(1
 change(main,'new LinearLayout.LayoutParams(dp(275),-1)','new LinearLayout.LayoutParams(dp(176),-1)')
 change(main,'setContentView(main);renderCategories();renderChannels();','mount(main);renderCategories();renderChannels();')
 change(main,'    private void showLive() {','    private TextView liveName,liveProgramme,liveNext;\n    private android.widget.ImageView liveLogo;\n    private void showLive() {')
-change(main,'        main.addView(content,new LinearLayout.LayoutParams(0,0,1));' if 'main.addView(content,new LinearLayout.LayoutParams(0,0,1));' in main.read_text() else '        main.addView(content,new LinearLayout.LayoutParams(-1,0,1));','''        TvDesign ui=new TvDesign(this);
+change(main,'        main.addView(content,new LinearLayout.LayoutParams(-1,0,1));','''        TvDesign ui=new TvDesign(this);
         LinearLayout detail=vertical();detail.setGravity(Gravity.CENTER_VERTICAL);
         detail.setPadding(dp(18),dp(8),dp(10),dp(8));detail.setBackgroundColor(PANEL);
         liveLogo=new android.widget.ImageView(this);liveLogo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
@@ -78,3 +78,5 @@ change(repo,'title=xml.nextText();','title=xml.nextText();\n                    
 change(repo,'new Models.Programme(title.trim(),start,end)','new Models.Programme(title.trim(),start,end,description)')
 change(repo,'p.optLong(1),p.optLong(2))','p.optLong(1),p.optLong(2),p.optString(3,""))')
 change(repo,'item.put(p.end);','item.put(p.end);item.put(p.description);')
+
+change(main,'io.shutdownNow();super.onDestroy();','if(library!=null)library.close();io.shutdownNow();super.onDestroy();')

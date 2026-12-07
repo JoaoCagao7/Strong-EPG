@@ -64,7 +64,7 @@ final class PreviewGuide extends TvDesign {
         tool(bar,"Now",53,()->{window=0;timeFocus=System.currentTimeMillis();render();},true);
         tool(bar,"Prev rows",83,()->{page--;channelFocus="";render();},page>0);
         tool(bar,"Next rows",83,()->{page++;channelFocus="";render();},(page+1)*ROWS<channels.size());
-        detail=label("",16,ICE,true);detail.setSingleLine(true);detail.setMaxLines(3);root.addView(detail,-1,dp(61));
+        detail=label("",16,WHITE,false);detail.setMaxLines(3);root.addView(detail,-1,dp(61));
         LinearLayout header=new LinearLayout(context);root.addView(header);
         header.addView(label((channels.isEmpty()?"0":String.valueOf(page*ROWS+1))+"–"+Math.min((page+1)*ROWS,channels.size())+" of "+channels.size(),13,MIST,false),dp(155),dp(24));
         for(int j=0;j<4;j++)header.addView(label(time(start+j*HALF),13,MIST,true),new LinearLayout.LayoutParams(0,dp(24),1));
@@ -80,7 +80,11 @@ final class PreviewGuide extends TvDesign {
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
             Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(44));
-            TextView station=action(ch.name,()->watch.play(ch));station.setTextSize(14);row.addView(station,dp(155),-1);
+            LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);focus(station,TILE);
+            ImageView logo=new ImageView(context);logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
+            TextView stationName=label(ch.name,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
+            station.setContentDescription(ch.name);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
             station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;detail.setText(ch.name+"   ·   "+guide.nowText(ch));}});
             long cursor=start;List<Models.Programme> shows=guide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){

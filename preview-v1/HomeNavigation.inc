@@ -26,13 +26,15 @@
         for(Models.Channel c:lineup.channels){
             if(prefs.hidden(c.categoryId))continue;
             if(sample.size()<12)sample.add(c);
-            if(sportIds.contains(c.categoryId))sports.channels.add(c);
+            if(sportIds.contains(c.categoryId)||SportPage.SPORTS.matcher(c.name).find())sports.channels.add(c);
             if(saved.contains(c.id)&&fav.size()<24)fav.add(c);
             if(ids.contains(c.id))remembered.put(c.id,c);
         }
         for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
-        mount(home.build(fav,recent,sample,sports.channels,guide,this::showLive,this::showGrid,this::showSports,
+        mount(home.build(fav,recent,sample,sports.channels,guide,this::showLive,this::showGrid,ch->{
+            showSports();for(SportPage.Event e:sportsPage.events)if(e.feeds.contains(ch)&&e.start<=System.currentTimeMillis()&&e.end>System.currentTimeMillis()){sportsPage.choose(e);break;}
+        },
                 (ch,list)->playFrom(ch,list)));
     }
     private LibraryPage library;

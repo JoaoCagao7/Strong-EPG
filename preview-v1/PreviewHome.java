@@ -13,7 +13,7 @@ final class PreviewHome extends TvDesign {
     interface Watch { void play(Models.Channel channel); }
     PreviewHome(Activity activity){super(activity);}
     View build(List<Models.Channel> favourites,List<Models.Channel> recent,List<Models.Channel> sample,
-               List<Models.Channel> sports,GuideRepository guide,Runnable live,Runnable grid,Runnable sport,ShelfWatch watch){
+               List<Models.Channel> sports,GuideRepository guide,Runnable live,Runnable grid,Watch match,ShelfWatch watch){
         LinearLayout root=column();root.setBackgroundColor(INK);
         int width=context.getResources().getConfiguration().screenWidthDp;
         int height=context.getResources().getConfiguration().screenHeightDp;
@@ -28,15 +28,16 @@ final class PreviewHome extends TvDesign {
         LinearLayout content=column();content.setGravity(Gravity.CENTER_VERTICAL);
         content.setPadding(dp(gutter),0,dp(16),0);hero.addView(content,dp(width*6/10),-1);
         Models.Channel pick=null;
-        for(Models.Channel c:sports)if(!"Schedule unavailable".equals(guide.nowText(c))){pick=c;break;}
+        for(Models.Channel c:sports)if(SportPage.MATCH.matcher(guide.nowText(c)).find()){pick=c;break;}
         final Models.Channel featured=pick;
+        if(pick!=null && (pick.name+" "+guide.nowText(pick)).toLowerCase(Locale.ROOT).matches(".*(nhl|hockey|leafs|bruins).*"))art.setImageResource(R.drawable.ice);
         TextView kicker=label(featured==null?"STREAMNOVA SPORTS":"ON NOW  •  "+featured.name.toUpperCase(Locale.ROOT),14,ICE,true);
         kicker.setSingleLine();kicker.setLetterSpacing(.08f);content.addView(kicker);
         TextView title=label(featured==null?"Match centre":guide.nowText(featured),Math.min(56,Math.max(36,width/23)),WHITE,true);
         title.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));title.setMaxLines(2);content.addView(title);
         TextView detail=label(featured==null?"Explore the live TV schedule":"Live on "+featured.name,17,WHITE,false);
         content.addView(detail);content.addView(new View(context),1,dp(14));
-        TextView cta=action(featured==null?"Explore guide":"Match details",featured==null?grid:()->sport.run());
+        TextView cta=action(featured==null?"Explore guide":"Match details",featured==null?grid:()->match.play(featured));
         content.addView(cta,dp(140),dp(40));
         LinearLayout shelves=column();shelves.setPadding(dp(gutter),dp(8),0,dp(20));page.addView(shelves);
         if(!favourites.isEmpty())shelf(shelves,"Favourite channels",favourites,guide,watch,width);
