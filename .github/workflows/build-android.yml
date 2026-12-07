@@ -24,7 +24,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/streamnova-tv-app'
     env:
-      PREVIEW_QA: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Test private preview on Android TV' }}
+      PREVIEW_QA: ${{ github.event_name == 'push' && (github.event.head_commit.message == 'Test private preview on Android TV' || startsWith(github.event.head_commit.message, 'Candidate: ')) }}
       VERIFY_PUBLISHED: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release-qa ') }}
       PUBLISH: >-
         ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_signed) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish StreamNova TV v')) }}
@@ -139,7 +139,7 @@ jobs:
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease
           apk=StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/preview-badging"
-          grep -F "package: name='net.streamnova.tv.preview' versionCode='10' versionName='1.0.0-preview.1'" "$RUNNER_TEMP/preview-badging"
+          grep -F "package: name='net.streamnova.tv.preview' versionCode='11' versionName='1.0.0-rc.1'" "$RUNNER_TEMP/preview-badging"
           grep '^leanback-launchable-activity:' "$RUNNER_TEMP/preview-badging"
           cp "$apk" "$RUNNER_TEMP/preview-unsigned.apk"
           openssl cms -encrypt -aes-256-cbc -binary -in "$apk" -outform DER -out "$RUNNER_TEMP/preview.cms" preview-v1/delivery.pem
@@ -155,3 +155,20 @@ jobs:
         if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true' || env.PREVIEW_QA == 'true'
         timeout-minutes: 22
         run: bash scripts/test-signed-upgrade.sh
+      - name: Save the Home screen from the TV emulator
+        if: env.PREVIEW_QA == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamNova-preview-screen
+          path: |
+            ${{ runner.temp }}/preview-home.png
+            ${{ runner.temp }}/tv-*.png
+          if-no-files-found: error
+
+      - name: Sign and distribute tested TV candidate
+        if: env.PREVIEW_QA == 'true' && startsWith(github.event.head_commit.message, 'Candidate: ')
+        env:
+          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash preview-v1/publish-candidate.sh

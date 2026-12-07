@@ -64,11 +64,18 @@ final class PreviewGuide extends TvDesign {
         tool(bar,"Now",53,()->{window=0;timeFocus=System.currentTimeMillis();render();},true);
         tool(bar,"Prev rows",83,()->{page--;channelFocus="";render();},page>0);
         tool(bar,"Next rows",83,()->{page++;channelFocus="";render();},(page+1)*ROWS<channels.size());
-        detail=label("",16,ICE,true);detail.setSingleLine(true);root.addView(detail,-1,dp(32));
+        detail=label("",16,ICE,true);detail.setSingleLine(true);detail.setMaxLines(3);root.addView(detail,-1,dp(61));
         LinearLayout header=new LinearLayout(context);root.addView(header);
         header.addView(label((channels.isEmpty()?"0":String.valueOf(page*ROWS+1))+"–"+Math.min((page+1)*ROWS,channels.size())+" of "+channels.size(),13,MIST,false),dp(155),dp(24));
         for(int j=0;j<4;j++)header.addView(label(time(start+j*HALF),13,MIST,true),new LinearLayout.LayoutParams(0,dp(24),1));
-        ScrollView scroll=new ScrollView(context);LinearLayout rows=column();scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView scroll=new ScrollView(context){
+            final android.graphics.Paint line=new android.graphics.Paint();
+            @Override protected void dispatchDraw(android.graphics.Canvas canvas){
+                super.dispatchDraw(canvas);float progress=(System.currentTimeMillis()-start)/(float)SPAN;
+                if(progress>=0&&progress<=1){line.setColor(0xffea3341);line.setStrokeWidth(dp(2));
+                    float x=dp(155)+(getWidth()-dp(155))*progress;canvas.drawLine(x,getScrollY(),x,getScrollY()+getHeight(),line);postInvalidateDelayed(30000);}
+            }
+        };LinearLayout rows=column();scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(channels.isEmpty()){rows.addView(label("No channels in this category.",17,MIST,false));return;}
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
@@ -97,8 +104,8 @@ final class PreviewGuide extends TvDesign {
             else new AlertDialog.Builder(activity).setTitle(p.title).setMessage(ch.name+"\n"+time(p.start)+" – "+time(p.end))
                     .setNegativeButton("Close",null).setPositiveButton("Watch channel live",(d,w)->watch.play(ch)).show();
         });
-        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff194244:TILE);
-        cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;detail.setText(info);}});
+        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff55232a:TILE);
+        cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;detail.setText(info+(p==null||p.description.isEmpty()?"":"\n"+p.description));}});
         cell.setContentDescription(ch.name+", "+info);
         row.addView(cell,new LinearLayout.LayoutParams(0,-1,(float)(b-a)/SPAN));return cell;
     }

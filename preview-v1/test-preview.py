@@ -3,14 +3,28 @@ import os
 import time
 import threading
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,parse_qs
+import json
+import subprocess
 from tv_fixture import Fixture, ThreadingHTTPServer, adb, visible, type_in
 
 class TV(Fixture):
     segments=0
+    tuned=set()
     def do_GET(self):
         path=urlsplit(self.path).path
-        if path.endswith("11.m3u8"):
+        action=parse_qs(urlsplit(self.path).query).get("action",[""])[0]
+        replies={
+            "get_live_streams":[{"stream_id":11,"category_id":"7","name":"QA Channel"},{"stream_id":12,"category_id":"7","name":"QA Sports Two"}],
+            "get_vod_streams":[{"stream_id":31,"name":"Alpine Journey","container_extension":"mp4"}],
+            "get_vod_info":{"info":{"plot":"A winter journey."}},
+            "get_series":[{"series_id":41,"name":"Harbour Street"}],
+            "get_series_info":{"episodes":{"1":[{"id":"42","title":"The Return","container_extension":"mp4"}]}}
+        }
+        if path=="/player_api.php" and action in replies:
+            payload=json.dumps(replies[action]).encode();mime="application/json"
+        elif path.endswith(("11.m3u8","12.m3u8")):
+            TV.tuned.add(path.rsplit("/",1)[-1])
             seq=int(time.time()//4)
             lines=["#EXTM3U","#EXT-X-VERSION:3","#EXT-X-TARGETDURATION:4",f"#EXT-X-MEDIA-SEQUENCE:{seq}"]
             for i in range(seq,seq+3):
@@ -38,6 +52,11 @@ type_in("Password","fixture")
 visible("I understand this HTTP server is unencrypted.",click=True)
 visible("Sign in",click=True)
 visible("Favourite channels")
+visible("Explore guide")
+visible("Live channels")
+import subprocess
+with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
+    subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
 visible("Live TV",click=True)
 visible("☆",click=True)
@@ -51,23 +70,24 @@ deadline=time.monotonic()+40
 while not TV.segments:
     if time.monotonic()>deadline:raise RuntimeError("Player never requested the HLS segment")
     time.sleep(.3)
-# On a TV remote Up is the documented shortcut. Some Android TV builds
-# route KEYCODE_GUIDE to the system's Live TV app before apps see it.
-time.sleep(3)
-for shortcut in ("KEYCODE_DPAD_UP","KEYCODE_MENU"):
-    adb("shell","input","keyevent",shortcut)
-    try:
-        visible("Categories",timeout=12)
-        print("Guide opened with "+shortcut,flush=True)
-        break
-    except RuntimeError:
-        if shortcut=="KEYCODE_MENU":
-            focus=adb("shell","dumpsys","window","windows")
-            print([line for line in focus.splitlines() if "CurrentFocus" in line])
-            raise
-adb("shell","input","keyevent","KEYCODE_BACK")
-adb("shell","input","keyevent","KEYCODE_BACK")
-visible("Categories")
-adb("shell","input","keyevent","KEYCODE_BACK")
-visible("Recently watched")
-print("Preview passed: quiet Home, real star control, schedule navigation, HLS requests, guide overlay, Back and watch history.")
+def key(name):
+    adb("shell","input","keyevent","KEYCODE_"+name)
+def wait_tune(name):
+    end=time.monotonic()+30
+    while name not in TV.tuned:
+        if time.monotonic()>end:raise RuntimeError("Missing tune "+name)
+        time.sleep(.4)
+def shot(name):
+    with (Path(os.environ["RUNNER_TEMP"])/("tv-"+name+".png")).open("wb") as f:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
+key("DPAD_UP");wait_tune("12.m3u8")
+time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
+time.sleep(1);key("DPAD_CENTER");visible("TV guide");shot("player")
+visible("TV guide",click=True);visible("Categories");shot("guide")
+key("BACK");key("BACK");visible("Categories")
+visible("Sports",click=True);visible("NFL");shot("sports")
+visible("Movies",click=True);visible("Movie details",click=True);visible("A winter journey.");key("BACK");shot("movies")
+visible("Series",click=True);visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return");key("BACK");shot("series")
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
+visible("Home",click=True);visible("Recently watched")
+print("TV remote tuning, guide, movie detail, series episodes and universal search passed.")

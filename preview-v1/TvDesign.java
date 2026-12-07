@@ -11,7 +11,7 @@ import android.view.View;
 import android.widget.*;
 
 class TvDesign {
-    static final int INK=0xff081421, TILE=0xff172a40, WHITE=0xfff3f8fc, MIST=0xffadbed0, ICE=0xff59e8e0;
+    static final int INK=0xff0d0d10, TILE=0xff202025, WHITE=0xfff3f8fc, MIST=0xffc4c1c4, ICE=0xffff6570;
     final Context context;
     TvDesign(Context context){this.context=context;}
     int dp(float size){return Math.round(size*context.getResources().getDisplayMetrics().density);}
@@ -26,8 +26,8 @@ class TvDesign {
     }
     void focus(View v,int fill){
         StateListDrawable bg=new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused},shape(0xff234a60,ICE));
-        bg.addState(new int[]{},shape(fill,0x227bbac9));
+        bg.addState(new int[]{android.R.attr.state_focused},shape(0xff65252c,WHITE));
+        bg.addState(new int[]{},shape(fill,0x33777777));
         v.setBackground(bg);v.setFocusable(true);
     }
     TextView action(String name,Runnable click){

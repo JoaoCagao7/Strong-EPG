@@ -1,0 +1,44 @@
+package net.streamnova.tv;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.LruCache;
+import android.view.View;
+import android.widget.ImageView;
+import java.io.*;
+import java.net.*;
+import java.util.concurrent.*;
+
+final class ChannelArt {
+    private static final int LIMIT=512*1024;
+    private static final ThreadPoolExecutor jobs=new ThreadPoolExecutor(2,2,15,TimeUnit.SECONDS,
+            new ArrayBlockingQueue<Runnable>(80),new ThreadPoolExecutor.DiscardPolicy());
+    private static final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(2*1024*1024){
+        protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
+    };
+    static void load(String url,ImageView view){
+        view.setTag(url);
+        if(url==null||!(url.startsWith("https://")||url.startsWith("http://")))return;
+        Bitmap previous=cache.get(url);
+        if(previous!=null){display(view,previous);return;}
+        jobs.execute(()->{
+            HttpURLConnection conn=null;
+            try{
+                conn=(HttpURLConnection)new URL(url).openConnection();
+                conn.setConnectTimeout(2500);conn.setReadTimeout(3000);
+                try(InputStream in=conn.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream()){
+                    byte[] block=new byte[8192];int n;
+                    while((n=in.read(block))!=-1){if(buf.size()+n>LIMIT)return;buf.write(block,0,n);}
+                    byte[] bytes=buf.toByteArray();BitmapFactory.Options opt=new BitmapFactory.Options();
+                    opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
+                    if(opt.outWidth<=0||opt.outHeight<=0)return;
+                    opt.inSampleSize=1;
+                    while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>320)opt.inSampleSize*=2;
+                    opt.inJustDecodeBounds=false;Bitmap art=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
+                    if(art!=null){cache.put(url,art);view.post(()->{if(url.equals(view.getTag()))display(view,art);});}
+                }
+            }catch(IOException ignored){}finally{if(conn!=null)conn.disconnect();}
+        });
+    }
+    private static void display(ImageView view,Bitmap art){view.setImageBitmap(art);view.setVisibility(View.VISIBLE);}
+}

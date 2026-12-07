@@ -1,51 +1,68 @@
 package net.streamnova.tv;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
 import java.util.List;
+import java.util.Locale;
 
 final class PreviewHome extends TvDesign {
+    interface ShelfWatch {void play(Models.Channel channel,List<Models.Channel> list);}
     interface Watch { void play(Models.Channel channel); }
     PreviewHome(Activity activity){super(activity);}
-    View build(List<Models.Channel> favourites,List<Models.Channel> recent,GuideRepository guide,
-               Runnable live,Runnable grid,Watch watch){
-        ScrollView scroll=new ScrollView(context);scroll.setFillViewport(true);scroll.setBackgroundColor(INK);
+    View build(List<Models.Channel> favourites,List<Models.Channel> recent,List<Models.Channel> sample,
+               List<Models.Channel> sports,GuideRepository guide,Runnable live,Runnable grid,Runnable sport,ShelfWatch watch){
+        LinearLayout root=column();root.setBackgroundColor(INK);
+        int width=context.getResources().getConfiguration().screenWidthDp;
+        int height=context.getResources().getConfiguration().screenHeightDp;
+        int gutter=Math.max(22,width/30);
+        ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);root.addView(scroll);
         LinearLayout page=column();scroll.addView(page);
-        FrameLayout hero=new FrameLayout(context);
-        ImageView art=new ImageView(context);art.setImageResource(R.drawable.aurora);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);hero.addView(art,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout hero=new FrameLayout(context);page.addView(hero,-1,dp(Math.max(210,height*55/100)));
+        ImageView art=new ImageView(context);art.setImageResource(R.drawable.stadium);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);hero.addView(art,-1,-1);
         View fade=new View(context);fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xed081421,0x77081421,0x11081421}));hero.addView(fade,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout content=column();content.setPadding(dp(28),dp(14),dp(24),dp(18));
-        hero.addView(content,new FrameLayout.LayoutParams(-1,-1));page.addView(hero,-1,dp(222));
-        TextView brand=label("STREAMNOVA  TV",17,ICE,true);brand.setLetterSpacing(.11f);content.addView(brand);
-        content.addView(new View(context),new LinearLayout.LayoutParams(1,0,1));
-        content.addView(label("Home",42,WHITE,true));
-        LinearLayout nav=new LinearLayout(context);content.addView(nav);
-        TextView liveButton=action("Live TV",live);item(nav,liveButton,120,42);item(nav,action("TV guide",grid),120,42);
-        LinearLayout shelves=column();shelves.setPadding(dp(28),dp(10),dp(18),dp(14));page.addView(shelves);
-        View first=shelf(shelves,"Favourite channels",favourites,guide,watch);
-        if(first==null)shelves.addView(label("Select ☆ beside a channel in Live TV to add it here.",15,MIST,false));
-        if(!recent.isEmpty())shelf(shelves,"Recently watched",recent,guide,watch);
-        View initial=first==null?liveButton:first;
-        scroll.post(initial::requestFocus);
-        return scroll;
+                new int[]{0xf2040914,0x98040914,0x05040914}));hero.addView(fade,-1,-1);
+        LinearLayout content=column();content.setGravity(Gravity.CENTER_VERTICAL);
+        content.setPadding(dp(gutter),0,dp(16),0);hero.addView(content,dp(width*6/10),-1);
+        Models.Channel pick=null;
+        for(Models.Channel c:sports)if(!"Schedule unavailable".equals(guide.nowText(c))){pick=c;break;}
+        final Models.Channel featured=pick;
+        TextView kicker=label(featured==null?"STREAMNOVA SPORTS":"ON NOW  •  "+featured.name.toUpperCase(Locale.ROOT),14,ICE,true);
+        kicker.setSingleLine();kicker.setLetterSpacing(.08f);content.addView(kicker);
+        TextView title=label(featured==null?"Match centre":guide.nowText(featured),Math.min(56,Math.max(36,width/23)),WHITE,true);
+        title.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));title.setMaxLines(2);content.addView(title);
+        TextView detail=label(featured==null?"Explore the live TV schedule":"Live on "+featured.name,17,WHITE,false);
+        content.addView(detail);content.addView(new View(context),1,dp(14));
+        TextView cta=action(featured==null?"Explore guide":"Match details",featured==null?grid:()->sport.run());
+        content.addView(cta,dp(140),dp(40));
+        LinearLayout shelves=column();shelves.setPadding(dp(gutter),dp(8),0,dp(20));page.addView(shelves);
+        if(!favourites.isEmpty())shelf(shelves,"Favourite channels",favourites,guide,watch,width);
+        else{
+            shelf(shelves,"Live channels",sample,guide,watch,width);
+            shelves.addView(label("Favourite channels",19,WHITE,true));
+            shelves.addView(label("Choose ☆ beside a channel in Live TV to save it here.",14,MIST,false));
+        }
+        if(!recent.isEmpty())shelf(shelves,"Recently watched",recent,guide,watch,width);
+        root.post(cta::requestFocus);return root;
     }
-    private View shelf(LinearLayout page,String name,List<Models.Channel> channels,GuideRepository guide,Watch watch){
-        TextView title=label(name,20,WHITE,true);page.addView(title,-1,dp(40));
-        if(channels.isEmpty())return null;
+    private void shelf(LinearLayout page,String name,List<Models.Channel> channels,GuideRepository guide,ShelfWatch watch,int width){
+        page.addView(label(name,21,WHITE,true),-1,dp(40));
         HorizontalScrollView scroller=new HorizontalScrollView(context);scroller.setHorizontalScrollBarEnabled(false);
         LinearLayout row=new LinearLayout(context);scroller.addView(row);page.addView(scroller);
-        View first=null;
+        int[] colours={0xff722335,0xff153966,0xff343455,0xff18474b,0xff2e4165};
         for(Models.Channel ch:channels){
-            LinearLayout tile=column();tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(12),0,dp(12),0);
-            focus(tile,TILE);TextView station=label(ch.name,18,WHITE,true);station.setMaxLines(2);tile.addView(station);
-            String show=guide.nowText(ch);TextView subtitle=label(show,13,MIST,false);subtitle.setSingleLine(true);tile.addView(subtitle);
-            tile.setOnClickListener(v->watch.play(ch));tile.setContentDescription(ch.name+", "+show);
-            item(row,tile,178,74);if(first==null)first=tile;
+            LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(8),dp(4),dp(8),dp(4));
+            focus(tile,colours[(ch.name.hashCode() & 0x7fffffff)%colours.length]);
+            ImageView logo=new ImageView(context);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setVisibility(View.GONE);
+            tile.addView(logo,-1,dp(33));ChannelArt.load(ch.logo,logo);
+            TextView station=label(ch.name,17,WHITE,true);station.setGravity(Gravity.CENTER);station.setSingleLine();tile.addView(station);
+            String show=guide.nowText(ch);
+            if(!"Schedule unavailable".equals(show)){TextView sub=label(show,12,MIST,false);sub.setSingleLine();tile.addView(sub);}
+            tile.setOnClickListener(v->watch.play(ch,channels));tile.setContentDescription(ch.name+", "+show);
+            item(row,tile,Math.max(125,width/6-12),Math.max(68,width/12));
         }
-        return first;
     }
 }
