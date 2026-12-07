@@ -39,11 +39,10 @@ public final class MainActivity extends Activity {
     private Models.Lineup lineup;
     private String selectedCategory="ALL";
     private TextView status, channelHeading;
-    private LinearLayout categoryColumn, channelColumn;
+    private LinearLayout categoryColumn;
     private boolean busy=false;
 
     private int connectAttempt=0;
-    private int channelPage=0;
     private CategorySettings categorySettings;
     private String categorySettingsIdentity="";
     private CategorySettings categories() {
@@ -69,8 +68,8 @@ public final class MainActivity extends Activity {
             refreshTimer.postDelayed(this,15*60*1000L);
         }
     };
-    private static final int CHANNELS_PER_PAGE=35;
-    private ScrollView channelScroll;
+    private androidx.recyclerview.widget.RecyclerView channelList;
+    private ChannelRows channelRows;
     private final Map<String,Button> categoryButtons=new HashMap<>();
     private final Map<String,String> categoryNames=new HashMap<>();
 
@@ -285,7 +284,7 @@ public final class MainActivity extends Activity {
         }
         for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
-        mount(home.build(fav,recent,sports.channels,guide,this::showGrid,()->{selectedCategory="ALL";channelPage=0;showLive();},this::openSports,
+        mount(home.build(fav,recent,sports.channels,guide,this::showGrid,()->{selectedCategory="ALL";showLive();},this::openSports,
                 (ch,list)->playFrom(ch,list)));
         status=home.progress;setStatus(guideStatus);
     }
@@ -498,9 +497,11 @@ public final class MainActivity extends Activity {
         LinearLayout channelArea=vertical();
         channelHeading=text("ALL CHANNELS",21,WHITE,true);
         channelArea.addView(channelHeading,margins(-1,42,8));
-        channelScroll=new ScrollView(this);
-        channelColumn=vertical();channelScroll.addView(channelColumn);
-        channelArea.addView(channelScroll,new LinearLayout.LayoutParams(-1,0,1));
+        channelList=new androidx.recyclerview.widget.RecyclerView(this);
+        channelList.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this));
+        channelList.setItemAnimator(null);
+        channelRows=new ChannelRows();channelList.setAdapter(channelRows);
+        channelArea.addView(channelList,new LinearLayout.LayoutParams(-1,0,1));
         content.addView(channelArea,new LinearLayout.LayoutParams(0,-1,1));
         main.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         mount(main);renderCategories();renderChannels();setStatus(guideStatus);
@@ -526,7 +527,7 @@ public final class MainActivity extends Activity {
         Button button=button(name,()->{
             String previous=selectedCategory;
             if(id.equals(previous))return;
-            selectedCategory=id;channelPage=0;
+            selectedCategory=id;
             updateCategoryMark(previous);updateCategoryMark(id);renderChannels();
         });
         button.setTextSize(16);button.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
@@ -569,12 +570,13 @@ public final class MainActivity extends Activity {
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
                 .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
         }else if(tab==5){
-            String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates"};
+            String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates","Movies, series and search"};
             String[] instructions={
                 "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Hide multiple and Restore multiple support selection across searches. Select one category to rename, star or move it.",
-                "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates."
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Hide multiple and Restore multiple support selection across searches. Press Right in the list to apply your selections. Choose Sort categories for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
+                "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
+                "Open a title to favourite it. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };
             for(int i=0;i<topics.length;i++){final int n=i;options.addView(ui.action(topics[i],()->new android.app.AlertDialog.Builder(this)
                 .setTitle(topics[n]).setMessage(instructions[n]).setPositiveButton("Close",null).show()),margins(-1,46,4));}
@@ -631,6 +633,12 @@ public final class MainActivity extends Activity {
         TextView hide=ui.action("Hide multiple",()->{dialog.dismiss();bulkCategories(false);});
         ui.item(actions,hide,135,42);
         ui.item(actions,ui.action("Restore multiple",()->{dialog.dismiss();bulkCategories(true);}),145,42);
+        ui.item(actions,ui.action("Sort categories",()->{
+            dialog.dismiss();String[] modes={"Custom","Alphabetical","Playlist order"};
+            new android.app.AlertDialog.Builder(this).setTitle("Category order")
+                .setSingleChoiceItems(modes,prefs.sortMode(),(d,i)->{d.dismiss();prefs.sortMode(i);changedCategories();})
+                .setNegativeButton("Back",(d,w)->showManageCategories()).show();
+        }),128,42);
         ui.item(actions,ui.action("Close",dialog::dismiss),90,42);
         header.setPadding(dp(16),dp(8),dp(8),dp(4));dialog.show();hide.setFocusableInTouchMode(true);hide.requestFocus();
     }
@@ -647,7 +655,8 @@ public final class MainActivity extends Activity {
             prefs.hidden(category.id)?"Show category":"Hide category",
             "Move up",
             "Move down",
-            "Restore original name"
+            "Restore original name",
+            "Move to position…"
         };
         new android.app.AlertDialog.Builder(this)
             .setTitle(prefs.name(category))
@@ -670,6 +679,20 @@ public final class MainActivity extends Activity {
                     else if(action==3)prefs.move(category.id,-1,managed);
                     else if(action==4)prefs.move(category.id,1,managed);
                     else if(action==5)prefs.resetName(category.id);
+                    else if(action==6){
+                        List<Models.Category> targets=prefs.customSection(category.id,managed);
+                        String[] labels=new String[targets.size()];
+                        int current=0;
+                        for(int i=0;i<labels.length;i++){
+                            Models.Category c=targets.get(i);labels[i]=(i+1)+". "+prefs.name(c);
+                            if(c.id.equals(category.id))current=i;
+                        }
+                        new android.app.AlertDialog.Builder(this).setTitle("Move "+prefs.name(category)+" to position")
+                            .setSingleChoiceItems(labels,current,(d,i)->{
+                                d.dismiss();prefs.place(category.id,targets.get(i).id,managed);changedCategories();
+                            }).setNegativeButton("Back",(d,w)->showManageCategories()).show();
+                        return;
+                    }
                     changedCategories();
                 }
             }).setNegativeButton("Back",(dialog,which)->showManageCategories()).show();
@@ -679,7 +702,7 @@ public final class MainActivity extends Activity {
         if(managementPrefs==categories()){invalidateSports();prepareSports(true);}
         if(!"ALL".equals(selectedCategory) && !"FAV".equals(selectedCategory)
             && categories().hidden(selectedCategory))selectedCategory="ALL";
-        channelPage=0;
+
 
         showManageCategories();
     }
@@ -689,60 +712,43 @@ public final class MainActivity extends Activity {
     }
 
     private void renderChannels() {
-        if(channelColumn==null || lineup==null)return;
-        channelColumn.removeAllViews();
-        final Set<String> favourites=favourites();
-        List<Models.Channel> selected=new ArrayList<>();
-        for(Models.Channel ch:lineup.channels) {
-            if(categories().hidden(ch.categoryId))continue;
-            if("ALL".equals(selectedCategory) ||
-                    ("FAV".equals(selectedCategory)&&favourites.contains(ch.id)) ||
-                    ch.categoryId.equals(selectedCategory)) selected.add(ch);
-        }
-        liveSelection=selected;
-
-        String heading=("ALL".equals(selectedCategory)?"ALL CHANNELS":
-                "FAV".equals(selectedCategory)?"FAVOURITES":selectedCategoryName());
-        if(selected.isEmpty()) {
-            channelPage=0;
-            channelHeading.setText(heading+" (0)");
-            TextView empty=text("No channels in this category. Try Reload events.",20,MUTED,false);
-            empty.setPadding(dp(15),dp(25),0,0);
-            channelColumn.addView(empty);
-            return;
-        }
-        int pages=(selected.size()+CHANNELS_PER_PAGE-1)/CHANNELS_PER_PAGE;
-        channelPage=Math.max(0,Math.min(channelPage,pages-1));
-        int first=channelPage*CHANNELS_PER_PAGE;
-        int last=Math.min(first+CHANNELS_PER_PAGE,selected.size());
-        channelHeading.setText(heading+"  ("+(first+1)+"–"+last+" of "+selected.size()+")");
-        if(pages>1) addPageNavigation(pages);
-        for(int i=first;i<last;i++) {
-            Models.Channel ch=selected.get(i);
-            addChannel(ch,favourites.contains(ch.id));
-        }
-        if(pages>1) addPageNavigation(pages);
-        if(channelScroll!=null) channelScroll.scrollTo(0,0);
+        if(channelList==null||lineup==null)return;
+        liveSelection=multiChannels(selectedCategory);
+        String heading="ALL".equals(selectedCategory)?"ALL CHANNELS":
+                "FAV".equals(selectedCategory)?"FAVOURITES":selectedCategoryName();
+        channelHeading.setText(heading+"  ("+liveSelection.size()+")");
+        channelRows.stars=favourites();
+        channelRows.notifyDataSetChanged();
+        channelList.scrollToPosition(0);
     }
 
-    private void addPageNavigation(int totalPages) {
-        LinearLayout row=new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        Button previous=button("◀ Previous",()->{
-            if(channelPage>0){channelPage--;renderChannels();}
-        });
-        previous.setEnabled(channelPage>0);
-        row.addView(previous,new LinearLayout.LayoutParams(0,dp(50),1));
-        TextView number=text("Page "+(channelPage+1)+" / "+totalPages,16,MUTED,true);
-        number.setGravity(Gravity.CENTER);
-        row.addView(number,new LinearLayout.LayoutParams(0,dp(50),1));
-        Button next=button("Next ▶",()->{
-            if(channelPage+1<totalPages){channelPage++;renderChannels();}
-        });
-        next.setEnabled(channelPage+1<totalPages);
-        row.addView(next,new LinearLayout.LayoutParams(0,dp(50),1));
-        channelColumn.addView(row,margins(-1,54,12));
+    boolean isFavourite(String id){return favourites().contains(id);}
+    void toggleFavourite(String id){
+        Set<String> saved=favourites();
+        if(!saved.add(id))saved.remove(id);
+        preferences.edit().putStringSet("favourites",saved).apply();
+        if(screen==Screen.HOME){showHome();return;}
+        if(screen!=Screen.LIVE||channelRows==null)return;
+        channelRows.stars=saved;
+        for(int i=0;i<liveSelection.size();i++)if(id.equals(liveSelection.get(i).id)){
+            if("FAV".equals(selectedCategory)&&!saved.contains(id)){
+                liveSelection=new ArrayList<>(liveSelection);
+                liveSelection.remove(i);channelRows.notifyItemRemoved(i);
+                channelHeading.setText("FAVOURITES  ("+liveSelection.size()+")");
+            }else channelRows.notifyItemChanged(i);
+            break;
+        }
     }
+    String favouriteLabel(String id){return isFavourite(id)?"Remove from favourites":"Add to favourites";}
+    void channelOptions(Models.Channel channel,Runnable play){
+        new android.app.AlertDialog.Builder(this).setTitle(channel.name)
+                .setItems(new String[]{"Play",favouriteLabel(channel.id),"View in TV guide"},(d,i)->{
+                    if(i==0)play.run();
+                    else if(i==1)toggleFavourite(channel.id);
+                    else{lastChannel=channel.id;navigate(Screen.GUIDE);}
+                }).show();
+    }
+    String watchAccount(){return cacheIdentity;}
 
     private String selectedCategoryName() {
         for(Models.Category category:lineup.categories)
@@ -751,27 +757,48 @@ public final class MainActivity extends Activity {
         return "CHANNELS";
     }
 
-    private void addChannel(Models.Channel channel,boolean starred){
-        TvDesign ui=new TvDesign(this);
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        channelColumn.addView(row,margins(-1,53,4));
-        LinearLayout info=new LinearLayout(this);info.setGravity(Gravity.CENTER_VERTICAL);
-        info.setPadding(dp(10),0,dp(12),0);ui.focus(info,PANEL);
-        info.setTag(channel.id);info.setContentDescription(channel.name);
-        info.setOnClickListener(v->playFrom(channel,liveSelection));
-        android.widget.ImageView logo=new android.widget.ImageView(this);logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        info.addView(logo,dp(50),dp(35));ChannelArt.load(channel.logo,logo);
-        TextView name=ui.label(channel.name,17,WHITE,true);name.setSingleLine(true);
-        name.setPadding(dp(10),0,dp(8),0);info.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-        View divider=new View(this);divider.setBackgroundColor(0xffd63446);info.addView(divider,dp(2),dp(20));
-        String current=guide.nowText(channel);
-        TextView now=ui.label(guideLoading&&current.equals("Schedule unavailable")?"":current,15,MUTED,false);now.setSingleLine(true);now.setPadding(dp(15),0,0,0);
-        info.addView(now,new LinearLayout.LayoutParams(0,-1,1));row.addView(info,new LinearLayout.LayoutParams(0,-1,1));
-        Button star=button(starred?"★":"☆",()->{
-            Set<String> saved=favourites();boolean added=saved.add(channel.id);if(!added)saved.remove(channel.id);
-            preferences.edit().putStringSet("favourites",saved).apply();renderChannels();
-            View target=channelColumn.findViewWithTag("star:"+channel.id);if(target!=null)target.requestFocus();
-        });star.setTag("star:"+channel.id);row.addView(star,margins(55,50,0));
+    private final class ChannelRow extends androidx.recyclerview.widget.RecyclerView.ViewHolder {
+        final LinearLayout info;
+        final android.widget.ImageView logo;
+        final TextView name,now;
+        final Button star;
+        Models.Channel channel;
+        ChannelRow(LinearLayout row){
+            super(row);
+            TvDesign ui=new TvDesign(MainActivity.this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(-1,dp(57)));
+            info=new LinearLayout(MainActivity.this);info.setGravity(Gravity.CENTER_VERTICAL);
+            info.setPadding(dp(10),0,dp(12),0);ui.focus(info,PANEL);
+            row.addView(info,new LinearLayout.LayoutParams(0,dp(53),1));
+            logo=new android.widget.ImageView(MainActivity.this);logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            info.addView(logo,dp(50),dp(35));
+            name=ui.label("",17,WHITE,true);name.setSingleLine();name.setPadding(dp(10),0,dp(8),0);
+            now=ui.label("",15,MUTED,false);now.setSingleLine();
+            info.addView(name,new LinearLayout.LayoutParams(0,-1,1));
+            info.addView(now,new LinearLayout.LayoutParams(0,-1,1));
+            info.setOnClickListener(v->playFrom(channel,liveSelection));
+            info.setOnLongClickListener(v->{channelOptions(channel,()->playFrom(channel,liveSelection));return true;});
+            star=button("",()->toggleFavourite(channel.id));row.addView(star,margins(55,50,0));
+        }
+        void bind(Models.Channel next,boolean saved){
+            channel=next;info.setContentDescription(next.name);name.setText(next.name);
+            String current=guide.nowText(next);
+            now.setText(guideLoading&&current.equals("Schedule unavailable")?"":current);
+            logo.setImageDrawable(null);ChannelArt.load(next.logo,logo);
+            star.setText(saved?"★":"☆");star.setContentDescription(favouriteLabelForRow(saved,next.name));
+        }
+        private String favouriteLabelForRow(boolean saved,String name){
+            return (saved?"Remove from favourites: ":"Add to favourites: ")+name;
+        }
+    }
+    private final class ChannelRows extends androidx.recyclerview.widget.RecyclerView.Adapter<ChannelRow>{
+        Set<String> stars=Collections.emptySet();
+        public int getItemCount(){return liveSelection.size();}
+        public ChannelRow onCreateViewHolder(android.view.ViewGroup parent,int type){return new ChannelRow(new LinearLayout(MainActivity.this));}
+        public void onBindViewHolder(ChannelRow row,int pos){
+            Models.Channel ch=liveSelection.get(pos);row.bind(ch,stars.contains(ch.id));
+        }
     }
 
     private void play(Models.Channel channel) {
@@ -802,7 +829,7 @@ public final class MainActivity extends Activity {
                 try{LineupCache.save(getApplicationContext(),cacheIdentity,updated);}
                 catch(Exception ignored){}
                 runOnUiThread(()->{
-                    invalidateSports();lineup=updated;prepareSports(false);busy=false;selectedCategory=old;channelPage=0;
+                    invalidateSports();lineup=updated;prepareSports(false);busy=false;selectedCategory=old;
                     nextRefreshAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
                     repaintScreen();
                     setStatus(updated.channels.size()+" channels refreshed • saved for next launch.");
@@ -831,8 +858,7 @@ public final class MainActivity extends Activity {
                     if(lineup!=null){
                         prepareSports(true);
                         if(screen==Screen.LIVE){
-                            View focused=getCurrentFocus();Object tag=focused==null?null:focused.getTag();int offset=channelScroll.getScrollY();
-                            renderChannels();if(tag!=null){View target=channelColumn.findViewWithTag(tag);if(target!=null)target.requestFocus();}channelScroll.scrollTo(0,offset);
+                            channelRows.notifyItemRangeChanged(0,channelRows.getItemCount());
                         }
                         else if(grid!=null)grid.render();
                         else if(screen==Screen.HOME)showHome();
@@ -867,6 +893,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStop(){updateGeneration++;super.onStop();}
     @Override protected void onResume(){
         super.onResume();
+        if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
         refreshTimer.postDelayed(refreshTick,15*60*1000L);
     }

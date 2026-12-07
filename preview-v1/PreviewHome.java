@@ -67,6 +67,7 @@ final class PreviewHome extends TvDesign {
             TextView station=label(ch.name,17,WHITE,true);station.setGravity(Gravity.CENTER);station.setSingleLine();tile.addView(station);
             String show=guide.nowText(ch);
             if(!"Schedule unavailable".equals(show)){TextView sub=label(show,12,MIST,false);sub.setSingleLine();tile.addView(sub);}
+            tile.setOnLongClickListener(v->{((MainActivity)context).channelOptions(ch,()->watch.play(ch,channels));return true;});
             tile.setOnClickListener(v->watch.play(ch,channels));tile.setContentDescription(ch.name+", "+show);
             item(row,tile,Math.max(125,width/6-12),Math.max(68,width/12));
         }

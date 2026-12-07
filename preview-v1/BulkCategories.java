@@ -41,14 +41,35 @@ final class BulkCategories {
         };
         list.setAdapter(adapter);
         String verb=restore?"Restore":"Hide";
-        AlertDialog dialog=new AlertDialog.Builder(owner).setTitle(verb+" categories").setView(body)
-                .setPositiveButton(verb,(d,w)->{prefs.setHidden(checked,!restore);saved.run();})
-                .setNegativeButton("Back",(d,w)->back.run()).create();
-        dialog.setOnCancelListener(d->back.run());
+        LinearLayout actions=new LinearLayout(owner);
+        Button apply=new Button(owner);apply.setText(verb);apply.setEnabled(false);
+        Button backButton=new Button(owner);backButton.setText("Back");
+        actions.addView(apply);actions.addView(backButton);body.addView(actions,0);
+        AlertDialog dialog=new AlertDialog.Builder(owner).setTitle(verb+" categories").setView(body).create();
+        dialog.setCanceledOnTouchOutside(false);
+        Runnable leave=()->{dialog.dismiss();back.run();};
+        Runnable cancel=()->{
+            if(checked.isEmpty()){leave.run();return;}
+            new AlertDialog.Builder(owner).setTitle("Discard selected categories?")
+                .setMessage(checked.size()+" selected").setNegativeButton("Keep selecting",null)
+                .setPositiveButton("Discard",(d,w)->leave.run()).show();
+        };
+        backButton.setOnClickListener(v->cancel.run());
+        apply.setOnClickListener(v->{prefs.setHidden(checked,!restore);dialog.dismiss();saved.run();});
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key!=android.view.KeyEvent.KEYCODE_BACK)return false;
+            if(event.getAction()==android.view.KeyEvent.ACTION_UP)cancel.run();return true;
+        });
+        list.setOnKeyListener((v,key,event)->{
+            if(key==android.view.KeyEvent.KEYCODE_DPAD_DOWN&&list.getSelectedItemPosition()==shown.size()-1)return true;
+            if(key==android.view.KeyEvent.KEYCODE_DPAD_RIGHT){
+                if(event.getAction()==android.view.KeyEvent.ACTION_DOWN)(checked.isEmpty()?backButton:apply).requestFocus();
+                return true;
+            }
+            return false;
+        });
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.show();
-        Button apply=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        apply.setEnabled(false);
         TextView empty=ui.label(restore?"No hidden categories":"No categories to hide",16,TvDesign.MIST,false);
         body.addView(empty);list.setEmptyView(empty);
         list.setOnItemClickListener((parent,row,pos,id)->{

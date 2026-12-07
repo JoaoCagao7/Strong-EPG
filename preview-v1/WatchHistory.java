@@ -1,0 +1,37 @@
+package net.streamnova.tv;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import java.util.Locale;
+
+/** Positions belong to individual movies/episodes. Series recency belongs to the series. */
+final class WatchHistory {
+    final SharedPreferences store;
+    WatchHistory(Context context,String account){
+        store=context.getSharedPreferences("watch_"+account,Context.MODE_PRIVATE);
+    }
+    boolean favourite(String title){return store.getBoolean("fav/"+title,false);}
+    void toggle(String title){store.edit().putBoolean("fav/"+title,!favourite(title)).apply();}
+    long recent(String title){return store.getLong("recent/"+title,0);}
+    void forget(String title){store.edit().remove("recent/"+title).apply();}
+    long position(String media){return store.getLong("position/"+media,0);}
+    String lastEpisode(String title){return store.getString("last/"+title,"");}
+    String episodeLabel(String title){return store.getString("label/"+title,"");}
+    void record(Intent source,long position,boolean completed){
+        String title=source.getStringExtra("watch_title"),media=source.getStringExtra("watch_media");
+        if(title==null||media==null)return;
+        SharedPreferences.Editor edits=store.edit().putLong("recent/"+title,System.currentTimeMillis());
+        if(completed)edits.remove("position/"+media);else edits.putLong("position/"+media,Math.max(0,position));
+        if(media.startsWith("Episode/")){
+            edits.putString("last/"+title,media);
+            edits.putString("label/"+title,source.getStringExtra("watch_episode"));
+        }
+        edits.apply();
+    }
+    static String time(long millis){
+        long s=millis/1000;
+        return s>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",s/3600,s/60%60,s%60):
+                String.format(Locale.ROOT,"%d:%02d",s/60,s%60);
+    }
+}

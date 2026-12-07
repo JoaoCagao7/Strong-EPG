@@ -35,6 +35,16 @@ public final class PlayerActivity extends Activity {
     private String lastError="";
     private final Handler mainHandler=new Handler(Looper.getMainLooper());
     private boolean playbackStarted=false;
+    private WatchHistory history;
+    private boolean played,ended;
+    private final Runnable checkpoint=new Runnable(){public void run(){
+        saveProgress();if(player!=null&&player.isPlaying())mainHandler.postDelayed(this,5000);
+    }};
+    private void saveProgress(){
+        if(history==null||player==null||!played||ended)return;
+        long position=player.getCurrentPosition();
+        history.record(getIntent(),position,false);getIntent().putExtra("watch_position",position);
+    }
     private final Runnable slowBufferNotice=()->{
         if(player!=null && playbackStarted &&
                 player.getPlaybackState()==Player.STATE_BUFFERING){
@@ -98,6 +108,7 @@ public final class PlayerActivity extends Activity {
         root.addView(info,lp);
         setContentView(root);
 
+        if(vod()&&getIntent().hasExtra("watch_account"))history=new WatchHistory(this,getIntent().getStringExtra("watch_account"));
         channelName=getIntent().getStringExtra("channel");
         if(channelName==null)channelName="Live TV";
         label.setText(channelName);
@@ -127,6 +138,11 @@ public final class PlayerActivity extends Activity {
             .build();
         playerView.setPlayer(player);
         player.addListener(new Player.Listener(){
+            @Override public void onIsPlayingChanged(boolean playing){
+                if(history==null)return;
+                mainHandler.removeCallbacks(checkpoint);
+                if(playing){played=true;checkpoint.run();}else saveProgress();
+            }
             @Override public void onPlaybackStateChanged(int state) {
                 if(state==Player.STATE_READY){
                     playbackStarted=true;
@@ -137,7 +153,7 @@ public final class PlayerActivity extends Activity {
                     mainHandler.removeCallbacks(slowBufferNotice);
                     mainHandler.postDelayed(slowBufferNotice,3000);
                 }else if(state==Player.STATE_ENDED && playbackStarted){
-                    if(vod()){finish();return;}
+                    if(vod()){ended=true;if(history!=null&&played)history.record(getIntent(),0,true);finish();return;}
                     mainHandler.removeCallbacks(slowBufferNotice);
                     info.setVisibility(View.VISIBLE);
                     label.setText(channelName);
@@ -201,7 +217,9 @@ public final class PlayerActivity extends Activity {
     private void direct(String url){
         MediaItem.Builder builder=new MediaItem.Builder().setUri(url);
         if(isHls(url))builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-        player.setMediaItem(builder.build());player.prepare();player.play();
+        if(history!=null)player.setMediaItem(builder.build(),getIntent().getLongExtra("watch_position",0));
+        else player.setMediaItem(builder.build());
+        player.prepare();player.play();
     }
     private void playOption(){
         if(player==null)return;
@@ -318,6 +336,9 @@ public final class PlayerActivity extends Activity {
         LinearLayout row=new LinearLayout(this);box.addView(row);
         TextView open=ui.action("TV guide",()->{banner.dismiss();guide(host);});ui.item(row,open,120,41);
         ui.item(row,ui.action("Multiview",()->enterMulti(host)),110,41);
+        TextView star=ui.action(host.favouriteLabel(id),()->{});
+        star.setOnClickListener(v->{host.toggleFavourite(id);star.setText(host.favouriteLabel(id));});
+        ui.item(row,star,180,41);
         if(host.broadcasts(id).size()>1)ui.item(row,ui.action("Change broadcast",()->{
             banner.dismiss();java.util.List<Models.Channel> feeds=host.broadcasts(id);
             String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).name;
@@ -348,6 +369,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}
 
     @Override protected void onStop(){
+        saveProgress();mainHandler.removeCallbacks(checkpoint);played=false;
         super.onStop();
         stopRecording();
         mainHandler.removeCallbacks(slowBufferNotice);

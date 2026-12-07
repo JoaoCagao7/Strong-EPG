@@ -85,6 +85,8 @@ final class PreviewGuide extends TvDesign {
             station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
             TextView stationName=label(ch.name,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
             station.setContentDescription(ch.name);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
+            if(activity instanceof MainActivity)station.setOnLongClickListener(v->{
+                ((MainActivity)activity).channelOptions(ch,()->watch.play(ch));return true;});
             station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;detail.setText(ch.name+"   ·   "+guide.nowText(ch));}});
             long cursor=start;List<Models.Programme> shows=guide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){

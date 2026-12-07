@@ -14,6 +14,10 @@ import java.util.concurrent.*;
 final class LibraryPage extends TvDesign {
     private final MainActivity owner;
     private final XtreamClient api;
+    private final WatchHistory history;
+    private String filter="All";
+    private boolean launched;
+    private final List<TextView> filters=new ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Map<String,List<Entry>> cache=new HashMap<>();
     private final Map<String,List<Models.Category>> groups=new HashMap<>();
@@ -42,6 +46,9 @@ final class LibraryPage extends TvDesign {
         private static final java.util.regex.Pattern HD=java.util.regex.Pattern.compile("(?i)\\b(fhd|hd|1080p|720p)\\b");
         private static final java.util.regex.Pattern PREFIX=java.util.regex.Pattern.compile("(?i)^\\s*(?:4K(?:[-:](?:TOP|NF))?|FHD|HD|1080P|720P|UHD)\\s*[-|:]\\s*");
         Models.Channel channel;
+        Entry series;
+        String season="",episode="";
+        String key(){return type+"/"+id;}
         Entry(String title,String key,String kind,String image,String extension,String info){
             this(title,key,kind,image,extension,info,"");
         }
@@ -51,7 +58,7 @@ final class LibraryPage extends TvDesign {
         }
     }
     LibraryPage(MainActivity host,XtreamClient api,List<Models.Channel> live,GuideRepository guide,PreviewHome.Watch watch){
-        super(host);owner=host;
+        super(host);owner=host;history=new WatchHistory(host,host.watchAccount());
         prefs.put("Movie",host.mediaPrefs(true));prefs.put("Series",host.mediaPrefs(false));this.api=api;channels=live;this.guide=guide;this.watch=watch;
     }
     void close(){closed=true;generation++;worker.shutdownNow();}
@@ -61,7 +68,15 @@ final class LibraryPage extends TvDesign {
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
         input.setTextSize(18);
-        if(mode.equals("Search"))root.addView(input,-1,dp(48));
+        if(mode.equals("Search")){
+            root.addView(input,-1,dp(48));
+            LinearLayout tabs=new LinearLayout(context);root.addView(tabs);
+            for(String choice:new String[]{"All","Live TV","Series","Movies"}){
+                TextView chip=action(choice,()->{filter=choice;page=0;styleFilters();search();});
+                chip.setContentDescription("Filter: "+choice);filters.add(chip);item(tabs,chip,95,35);
+            }
+            styleFilters();
+        }
         if(!mode.equals("Search")){
             featured=new FrameLayout(context);
             root.addView(featured,-1,dp(Math.min(154,context.getResources().getConfiguration().screenHeightDp/3)));
@@ -109,22 +124,40 @@ final class LibraryPage extends TvDesign {
         }
         groups.put(type,categories);cache.put(type,list);return list;
     }
+    private void styleFilters(){
+        for(TextView chip:filters){boolean active=filter.contentEquals(chip.getText());
+            chip.setSelected(active);focus(chip,active?0xff862435:TILE);}
+    }
     private void search(){
-        final int task=++generation;final String term=query,group=selectedGroup;
+        final int task=++generation;final String term=query,group=selectedGroup,scope=filter;
         if(section.equals("Search")&&term.isEmpty()){results.removeAllViews();status.setText("Enter a title, team or channel");return;}
         status.setText("Loading…");
         worker.execute(()->{
             if(task!=generation||closed)return;
             List<Entry> found=new ArrayList<>();List<String> missing=new ArrayList<>();
-            if(section.equals("Search")){
+            if(section.equals("Search")&&(scope.equals("All")||scope.equals("Live TV"))){
+                long now=System.currentTimeMillis();
+                java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(owner);
+                java.text.DateFormat day=new java.text.SimpleDateFormat("EEE",Locale.getDefault());
                 for(Models.Channel ch:channels){
-                    String programme=guide.nowText(ch);
-                    if((ch.name+" "+programme).toLowerCase(Locale.ROOT).contains(term)){
-                        Entry entry=new Entry(ch.name,ch.id,"Live TV",ch.logo,"",programme);entry.channel=ch;found.add(entry);
+                    if(task!=generation||closed)return;
+                    boolean channelMatch=ch.name.toLowerCase(Locale.ROOT).contains(term);
+                    if(channelMatch){
+                        Entry e=new Entry(ch.name,ch.id,"Live TV",ch.logo,"",guide.nowText(ch));e.channel=ch;found.add(e);
+                    }
+                    List<Models.Programme> schedule=guide.forChannel(ch);
+                    if(schedule==null)continue;
+                    for(Models.Programme show:schedule){
+                        if(show.end<=now||!show.title.toLowerCase(Locale.ROOT).contains(term))continue;
+                        Date start=new Date(show.start);
+                        String when=(show.start<=now?"On now":day.format(start))+"  "+clock.format(start);
+                        Entry e=new Entry(show.title,ch.id,"Live TV",ch.logo,"",ch.name+"  •  "+when);
+                        e.channel=ch;found.add(e);
                     }
                 }
             }
             for(String type:new String[]{"Movie","Series"}){
+                if(section.equals("Search")&&!scope.equals("All")&&!scope.equals(type.equals("Movie")?"Movies":"Series"))continue;
                 if(type.equals("Movie")&&section.equals("Series")||type.equals("Series")&&section.equals("Movies"))continue;
                 try{for(Entry entry:library(type)){
                     if(closed||generation!=task)return;
@@ -157,7 +190,17 @@ final class LibraryPage extends TvDesign {
             hero.addView(copy,dp(context.getResources().getConfiguration().screenWidthDp*3/5),-1);copy.addView(label(section.toUpperCase(Locale.ROOT),14,ICE,true));
             TextView name=label(feature.name,36,WHITE,true);name.setMaxLines(1);name.setTypeface(Typeface.create("sans-serif",Typeface.BOLD_ITALIC));copy.addView(name);
             TextView synopsis=label(feature.summary,15,MIST,false);synopsis.setMaxLines(1);if(!feature.summary.isEmpty())copy.addView(synopsis);
-            copy.addView(action(section.equals("Series")?"Choose season":"Movie details",()->select(feature)),dp(150),dp(38));featured.addView(hero,-1,-1);
+            TextView details=action(section.equals("Series")?"Choose season":"Movie details",()->select(feature));
+            attachMenu(details,feature,false);copy.addView(details,dp(150),dp(38));featured.addView(hero,-1,-1);
+        }
+        if(featured!=null&&page==0&&selectedGroup.isEmpty()&&query.isEmpty()){
+            List<Entry> fav=new ArrayList<>(),recent=new ArrayList<>();
+            for(Entry e:matches){
+                if(history.favourite(e.key()))fav.add(e);
+                if(history.recent(e.key())>0)recent.add(e);
+            }
+            Collections.sort(recent,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
+            shelf("Favourites",fav,false);shelf("Recently watched",recent,true);
         }
         LinearLayout nav=new LinearLayout(context);results.addView(nav);
         if(page>0)item(nav,action("Previous",()->{page--;render();}),100,34);
@@ -170,11 +213,68 @@ final class LibraryPage extends TvDesign {
             FrameLayout poster=new FrameLayout(context);poster.setBackgroundColor(0xff28272c);tile.addView(poster,-1,dp(128));poster.addView(art,-1,-1);ChannelArt.load(e.art,art);
             if(e.ultraHD){TextView badge=label(" 4K ",12,0xffffd568,true);badge.setBackgroundColor(0xdd111114);poster.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));}
             TextView name=label(e.name,17,WHITE,true);name.setMaxLines(2);tile.addView(name);
-            tile.setContentDescription(e.name);tile.setOnClickListener(v->select(e));
-            item(row,tile,(context.getResources().getConfiguration().screenWidthDp-77)/5,178);
+            if(section.equals("Search")){
+                TextView kind=label(e.channel==null?e.type:"Live TV  •  "+e.summary,13,MIST,false);kind.setMaxLines(2);tile.addView(kind);
+            }
+            attachMenu(tile,e,false);tile.setContentDescription(e.name);tile.setOnClickListener(v->select(e));
+            item(row,tile,(context.getResources().getConfiguration().screenWidthDp-77)/5,section.equals("Search")?213:178);
         }
     }
-    private void select(Entry e){
+    void returnFromPlayback(){if(launched){launched=false;refreshShelves();}}
+    private void refreshShelves(){
+        if(featured==null||results==null)return;
+        View focused=owner.getCurrentFocus();
+        CharSequence label=focused==null?null:focused.getContentDescription();
+        render();
+        if(label!=null){
+            ArrayList<View> found=new ArrayList<>();root.findViewsWithText(found,label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            for(View v:found)if(v.isFocusable()&&label.equals(v.getContentDescription())){v.requestFocus();break;}
+        }
+    }
+    private String favouriteText(Entry e){return history.favourite(e.key())?"Remove from favourites":"Add to favourites";}
+    private void toggle(Entry e){history.toggle(e.key());refreshShelves();}
+    private void shelf(String title,List<Entry> items,boolean recent){
+        if(items.isEmpty())return;
+        results.addView(label(title,18,WHITE,true));
+        androidx.recyclerview.widget.RecyclerView strip=new androidx.recyclerview.widget.RecyclerView(context);
+        strip.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(context,LinearLayout.HORIZONTAL,false));
+        results.addView(strip,-1,dp(56));
+        class Card extends androidx.recyclerview.widget.RecyclerView.ViewHolder{
+            final TextView text;
+            Card(TextView text){super(text);this.text=text;}
+        }
+        strip.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<Card>(){
+            public int getItemCount(){return items.size();}
+            public Card onCreateViewHolder(ViewGroup parent,int type){
+                TextView text=action("",()->{});androidx.recyclerview.widget.RecyclerView.LayoutParams lp=
+                        new androidx.recyclerview.widget.RecyclerView.LayoutParams(dp(185),dp(52));
+                lp.rightMargin=dp(6);text.setLayoutParams(lp);return new Card(text);
+            }
+            public void onBindViewHolder(Card card,int i){
+                Entry e=items.get(i);
+                String sub=recent&&e.type.equals("Series")?history.episodeLabel(e.key()):"";
+                card.text.setText(e.name+(sub.isEmpty()?"":"  •  "+sub));card.text.setContentDescription(title+", "+e.name);
+                card.text.setOnClickListener(v->select(e));attachMenu(card.text,e,recent);
+            }
+        });
+    }
+    private void attachMenu(View view,Entry e,boolean recent){
+        view.setOnLongClickListener(v->{
+            if(e.channel!=null){owner.channelOptions(e.channel,()->watch.play(e.channel));return true;}
+            String media=e.type.equals("Series")?history.lastEpisode(e.key()):e.key();
+            long pos=history.position(media);
+            List<String> actions=new ArrayList<>();actions.add("Open");actions.add(favouriteText(e));
+            if(pos>0)actions.add("Resume from "+WatchHistory.time(pos));
+            if(recent)actions.add("Remove from recently watched");
+            new AlertDialog.Builder(owner).setTitle(e.name).setItems(actions.toArray(new String[0]),(d,i)->{
+                if(i==0)select(e);else if(i==1)toggle(e);
+                else if(actions.get(i).startsWith("Resume"))select(e,true);
+                else{history.forget(e.key());refreshShelves();}
+            }).show();return true;
+        });
+    }
+    private void select(Entry e){select(e,false);}
+    private void select(Entry e,boolean resume){
         if(e.channel!=null){watch.play(e.channel);return;}
         final int task=++generation;status.setText("Loading "+e.name+"…");
         worker.execute(()->{
@@ -185,38 +285,68 @@ final class LibraryPage extends TvDesign {
                     status.setText(e.name);
                     if(movie){
                         JSONObject info=data.optJSONObject("info");
-                        DetailSheet sheet=new DetailSheet(owner,"Movie",e.name,info==null?e.summary:info.optString("plot",e.summary),e.art,0);
-                        sheet.option("Play movie",()->play(e,alternate));
-                        if(alternate!=null)sheet.option("Play HD version",()->play(alternate));sheet.show();
-                    }else seasons(e,data.optJSONObject("episodes"),alternate);
+                        if(resume)play(e,alternate,history.position(e.key()));
+                        else movieDetails(e,alternate,info==null?e.summary:info.optString("plot",e.summary));
+                    }else seasons(e,data.optJSONObject("episodes"),alternate,resume);
                 }});
             }catch(Exception ex){owner.runOnUiThread(()->{if(!closed&&task==generation){
-                status.setText("Details unavailable");if(e.type.equals("Movie"))new AlertDialog.Builder(owner).setTitle(e.name)
-                    .setPositiveButton("Play movie",(d,w)->play(e)).setNegativeButton("Back",null).show();
+                status.setText("Details unavailable");if(e.type.equals("Movie"))movieDetails(e,null,e.summary);
             }});}
         });
     }
-    private void seasons(Entry e,JSONObject episodes,Entry alternate){
+    private void movieDetails(Entry e,Entry alternate,String summary){
+        DetailSheet sheet=new DetailSheet(owner,"Movie",e.name,summary,e.art,0);
+        long pos=history.position(e.key());
+        if(pos>0)sheet.option("Resume from "+WatchHistory.time(pos),()->play(e,alternate,pos));
+        sheet.option(pos>0?"Start over":"Play movie",()->play(e,alternate,0));
+        if(alternate!=null)sheet.option("Play HD version",()->start(e,alternate,null,pos));
+        sheet.option(favouriteText(e),()->toggle(e));sheet.show();
+    }
+    private Entry episode(Entry series,String season,JSONObject row,int index){
+        if(row==null||!row.optString("id").matches("[0-9]+"))return null;
+        Entry ep=new Entry(row.optString("title","Episode "+(index+1)),row.optString("id"),"Episode","",row.optString("container_extension","mp4"),"");
+        ep.series=series;ep.season=season;ep.episode=row.optString("episode_num",String.valueOf(index+1));return ep;
+    }
+    private void episodeOptions(Entry ep,Entry alternate){
+        long pos=history.position(ep.key());
+        if(pos<=0){playEpisode(ep,alternate,0);return;}
+        DetailSheet sheet=new DetailSheet(owner,"Season "+ep.season,ep.name,"Episode "+ep.episode,ep.series.art,0);
+        sheet.option("Resume from "+WatchHistory.time(pos),()->playEpisode(ep,alternate,pos));
+        sheet.option("Start over",()->playEpisode(ep,alternate,0));sheet.show();
+    }
+    private void seasons(Entry e,JSONObject episodes,Entry alternate,boolean resume){
         if(episodes==null||episodes.length()==0){status.setText("No episodes listed");return;}
         List<String> keys=new ArrayList<>();for(Iterator<String> it=episodes.keys();it.hasNext();)keys.add(it.next());
         Collections.sort(keys,(a,b)->Integer.compare(number(a),number(b)));
         String[] labels=new String[keys.size()];for(int i=0;i<labels.length;i++)labels[i]="Season "+keys.get(i);
         DetailSheet sheet=new DetailSheet(owner,"Series",e.name,e.summary,e.art,0);
+        String last=history.lastEpisode(e.key());
+        long pos=history.position(last);
+        if(pos>0){
+            for(String season:keys){
+                JSONArray rows=episodes.optJSONArray(season);
+                for(int i=0;rows!=null&&i<rows.length();i++){
+                    Entry ep=episode(e,season,rows.optJSONObject(i),i);
+                    if(ep==null||!ep.key().equals(last))continue;
+                    if(resume){playEpisode(ep,alternate,pos);return;}
+                    sheet.option("Resume S"+season+" E"+ep.episode+" from "+WatchHistory.time(pos),()->playEpisode(ep,alternate,pos));
+                    sheet.option("Start episode over",()->playEpisode(ep,alternate,0));break;
+                }
+            }
+        }
         for(int i=0;i<keys.size();i++){
             final String season=keys.get(i);
             sheet.option(labels[i],()->{
                 JSONArray episodesInSeason=episodes.optJSONArray(season);if(episodesInSeason==null)return;
                 DetailSheet detail=new DetailSheet(owner,"Season "+season,e.name,"Choose an episode",e.art,0);
                 for(int n=0;n<episodesInSeason.length();n++){
-                    JSONObject ep=episodesInSeason.optJSONObject(n);if(ep==null||!ep.optString("id").matches("[0-9]+"))continue;
-                    Entry episode=new Entry(ep.optString("title","Episode "+(n+1)),ep.optString("id"),"Episode","",ep.optString("container_extension","mp4"),"");
-                    String number=ep.optString("episode_num","");
-                    detail.option(episode.name,()->playEpisode(episode,season,number,alternate));
+                    Entry ep=episode(e,season,episodesInSeason.optJSONObject(n),n);
+                    if(ep!=null)detail.option(ep.name,()->episodeOptions(ep,alternate));
                 }
                 detail.show();
             });
         }
-        sheet.show();
+        sheet.option(favouriteText(e),()->toggle(e));sheet.show();
     }
     private int number(String s){try{return Integer.parseInt(s);}catch(NumberFormatException ex){return Integer.MAX_VALUE;}}
     private Entry hdVersion(Entry title){
@@ -230,8 +360,9 @@ final class LibraryPage extends TvDesign {
         }
         return found;
     }
-    private void playEpisode(Entry episode,String season,String number,Entry alternate){
-        if(alternate==null||!number.matches("[0-9]+")){play(episode);return;}
+    private void playEpisode(Entry episode,Entry alternate,long position){
+        String season=episode.season,number=episode.episode;
+        if(alternate==null||!number.matches("[0-9]+")){play(episode,null,position);return;}
         int task=++generation;
         worker.execute(()->{
             Entry match=null;
@@ -247,13 +378,17 @@ final class LibraryPage extends TvDesign {
                 }
             }catch(Exception ignored){}
             final Entry hd=match;
-            owner.runOnUiThread(()->{if(!closed&&task==generation)play(episode,hd);});
+            owner.runOnUiThread(()->{if(!closed&&task==generation)play(episode,hd,position);});
         });
     }
-    private void play(Entry e){play(e,null);}
-    private void play(Entry e,Entry alternate){
+    private void play(Entry e,Entry alternate,long position){start(e,e,alternate,position);}
+    private void start(Entry e,Entry source,Entry alternate,long position){
         Intent intent=new Intent(owner,PlayerActivity.class);intent.putExtra("vod",true);intent.putExtra("channel",e.name);
+        intent.putExtra("watch_account",owner.watchAccount());intent.putExtra("watch_media",e.key());
+        intent.putExtra("watch_title",e.series==null?e.key():e.series.key());
+        intent.putExtra("watch_episode",e.series==null?"":"S"+e.season+" E"+e.episode);
+        intent.putExtra("watch_position",position);
         if(alternate!=null)intent.putExtra("hd_url",api.media(e.type.equals("Movie"),alternate.id,alternate.ext));
-        intent.putExtra("url",api.media(e.type.equals("Movie"),e.id,e.ext));owner.startActivity(intent);
+        intent.putExtra("url",api.media(e.type.equals("Movie"),source.id,source.ext));launched=true;owner.startActivity(intent);
     }
 }

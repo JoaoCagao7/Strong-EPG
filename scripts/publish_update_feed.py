@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Programme-time rewind, your Live TV categories in Multiview, adjustable remote rewind steps and a Help section in Settings."
+    "notes":"Scroll continuously through live channels, hold OK for favourites and options, filter search by type, and resume movies and episodes. Choose a category sort order in Settings."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

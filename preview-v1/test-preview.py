@@ -192,6 +192,7 @@ visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "32.mp4" in TV.vod and blue_frame(12),"No rendered 720p movie frame"
+time.sleep(3)
 key("BACK")
 visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
 end=time.monotonic()+25
@@ -201,6 +202,7 @@ visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
+time.sleep(3)
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
@@ -232,12 +234,44 @@ visible("QA Sports",click=True);visible("Restore (1)",click=True);visible("Close
 visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
 visible("Movies",click=True)
 TV.real_uhd=True
-visible("Movie details",click=True);visible("Play movie",click=True)
+visible("Movie details",click=True);visible("Start over");assert "Resume from" in adb("exec-out","uiautomator","dump","/dev/tty")
+visible("Start over",click=True)
 if blue_frame(7):print("Rendered a 3840 × 2160 HEVC Main fixture on Android TV emulator.")
 else:
     visible("Play HD version",timeout=10)
     print("Emulator could not render the 2160p fixture and displayed the matching HD option.")
 key("BACK")
+# The source EPG, media and credentials are all disposable fixtures.
+visible("Series",click=True);visible("Recently watched");visible("Choose season",click=True)
+visible("Start episode over")
+assert "Resume S1 E1 from" in adb("exec-out","uiautomator","dump","/dev/tty")
+visible("Add to favourites",click=True);visible("Favourites, Harbour Street")
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine")
+visible("Filter: Live TV",click=True);visible("No matches")
+visible("Filter: Movies",click=True);visible("Alpine Journey")
+visible("Filter: Series",click=True);visible("No matches")
+visible("Settings",click=True);visible("Live TV categories",click=True)
+visible("Sort categories",click=True);visible("Playlist order",click=True);visible("Hide multiple",click=True)
+visible("Regional",click=True);visible("Hide (1)");key("BACK");visible("Keep selecting",click=True)
+visible("Hide (1)");key("BACK");visible("Discard",click=True);visible("Close",click=True)
+visible("Live TV",click=True);visible("QA Channel")
+# Open channel actions, then scroll beyond the old 35-row boundary.
+import re
+def hold(label):
+    dump=adb("exec-out","uiautomator","dump","/dev/tty")
+    tree=ET.fromstring(dump[dump.index("<hierarchy"):dump.index("</hierarchy>")+len("</hierarchy>")])
+    node=next(n for n in tree.iter("node") if label in (n.get("text"),n.get("content-desc")))
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds")))
+    x,y=str((x1+x2)//2),str((y1+y2)//2)
+    adb("shell","input","swipe",x,y,x,y,"900")
+hold("QA Channel");visible("View in TV guide");visible("Remove from favourites");key("BACK")
+visible("Regional",click=True)
+# Exercise the recycled list with repeated gestures on the channel column.
+for _ in range(5):
+    adb("shell","input","swipe","1280","850","1280","260","160")
+dump=adb("exec-out","uiautomator","dump","/dev/tty")
+assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Channel list failed to scroll past the old boundary"
+print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
 assert "open memory ms=" in logs and "StreamNovaSports: restore ms=" in logs,logs
 assert "match and parse ms=" in logs and "save ms=" in logs,logs

@@ -22,12 +22,17 @@ final class CategorySettings {
     private final Set<String> starred=new HashSet<>();
     private final List<String> order=new ArrayList<>();
 
+    private int sortMode;
+    int sortMode(){return sortMode;}
+    void sortMode(int next){sortMode=next;save();}
+
     CategorySettings(Context context,String accountKey) {
         store=context.getSharedPreferences("category_customizations",Context.MODE_PRIVATE);
         // AccountKey is the SHA-256 hash already used for the channel cache.
         key="account_"+accountKey;
         try {
             JSONObject json=new JSONObject(store.getString(key,"{}"));
+            sortMode=json.optInt("sortMode",0);
             JSONObject renames=json.optJSONObject("names");
             if(renames!=null){
                 java.util.Iterator<String> iter=renames.keys();
@@ -59,6 +64,7 @@ final class CategorySettings {
             json.put("names",new JSONObject(names));
             json.put("hidden",new JSONArray(new ArrayList<>(hidden)));
             json.put("starred",new JSONArray(new ArrayList<>(starred)));
+            json.put("sortMode",sortMode);
             json.put("order",new JSONArray(order));
             store.edit().putString(key,json.toString()).apply();
         }catch(Exception ignored){}
@@ -96,6 +102,8 @@ final class CategorySettings {
         List<Models.Category> result=new ArrayList<>();
         for(Models.Category c:providerCategories)
             if(showHidden || !hidden(c.id))result.add(c);
+        if(sortMode==2)return result;
+        if(sortMode==1){Collections.sort(result,(a,b)->name(a).compareToIgnoreCase(name(b)));return result;}
         Collections.sort(result,(a,b)->{
             if(starred(a.id)!=starred(b.id))return starred(a.id)?-1:1;
             return Integer.compare(positions.get(a.id),positions.get(b.id));
@@ -103,8 +111,26 @@ final class CategorySettings {
         return result;
     }
 
+    List<Models.Category> customSection(String id,List<Models.Category> available){
+        int previous=sortMode;sortMode=0;
+        List<Models.Category> result=ordered(available,true);sortMode=previous;
+        for(int i=result.size()-1;i>=0;i--)if(starred(result.get(i).id)!=starred(id))result.remove(i);
+        return result;
+    }
+    void place(String id,String target,List<Models.Category> available){
+        sortMode=0;List<Models.Category> list=ordered(available,true);
+        int from=-1,to=-1;
+        for(int i=0;i<list.size();i++){
+            if(list.get(i).id.equals(id))from=i;
+            if(list.get(i).id.equals(target))to=i;
+        }
+        if(from>=0&&to>=0){list.add(to,list.remove(from));order.clear();for(Models.Category c:list)order.add(c.id);}
+        save();
+    }
+
     /** Move inside the starred or normal section. Star/unstar to change sections. */
     boolean move(String id,int direction,List<Models.Category> available){
+        sortMode=0;
         List<Models.Category> ordered=ordered(available,true);
         int current=-1;
         for(int i=0;i<ordered.size();i++)if(ordered.get(i).id.equals(id)){current=i;break;}
