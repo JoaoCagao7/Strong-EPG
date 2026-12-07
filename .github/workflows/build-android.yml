@@ -132,3 +132,22 @@ jobs:
         if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true'
         timeout-minutes: 22
         run: bash scripts/test-signed-upgrade.sh
+
+      - name: Build isolated v1 preview
+        if: env.PUBLISH != 'true' && env.VERIFY_PUBLISHED != 'true'
+        run: |
+          python3 preview-v1/apply.py StreamNovaTV
+          gradle --no-daemon -p StreamNovaTV :app:assembleRelease
+          apk=StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/preview-badging"
+          grep -F "package: name='net.streamnova.tv.preview' versionCode='10' versionName='1.0.0-preview.1'" "$RUNNER_TEMP/preview-badging"
+          grep '^leanback-launchable-activity:' "$RUNNER_TEMP/preview-badging"
+          openssl cms -encrypt -aes-256-cbc -binary -in "$apk" -outform DER -out "$RUNNER_TEMP/preview.cms" preview-v1/delivery.pem
+      - name: Retain encrypted preview for private delivery
+        if: env.PUBLISH != 'true' && env.VERIFY_PUBLISHED != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamNova-v1-private-preview
+          path: ${{ runner.temp }}/preview.cms
+          retention-days: 3
+          if-no-files-found: error
