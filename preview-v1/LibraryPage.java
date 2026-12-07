@@ -35,7 +35,7 @@ final class LibraryPage extends TvDesign {
     private volatile boolean closed;
     private String query="",section="";
     private LinearLayout root;
-    private TextView status;
+    private TextView status,findTitle;
     private List<Entry> matches=Collections.emptyList();
     private final List<Models.Channel> channels;
     private final GuideRepository guide;
@@ -85,7 +85,7 @@ final class LibraryPage extends TvDesign {
             featured=new FrameLayout(context);
             root.addView(featured,-1,dp(Math.min(154,context.getResources().getConfiguration().screenHeightDp/3)));
             boolean movies=mode.equals("Movies");
-            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;search();});
+            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;search();},this::focusPosters);
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
@@ -96,7 +96,7 @@ final class LibraryPage extends TvDesign {
                 if(input.getParent()!=null)((ViewGroup)input.getParent()).removeView(input);
                 new AlertDialog.Builder(owner).setTitle("Search "+mode.toLowerCase(Locale.ROOT)).setView(input)
                     .setPositiveButton("Done",null).setNeutralButton("Clear",(d,w)->input.setText("")).show();
-            });summary.addView(find,dp(112),-1);
+            });findTitle=find;summary.addView(find,dp(112),-1);
         }
         grid=new RecyclerView(context);
         GridLayoutManager layout=new GridLayoutManager(context,5);
@@ -115,6 +115,15 @@ final class LibraryPage extends TvDesign {
             public void afterTextChanged(Editable e){}
         });
         search();if(rail!=null)root.post(rail::initialFocus);return root;
+    }
+    private void focusPosters(){
+        if(matches.isEmpty()){findTitle.requestFocus();return;}
+        RecyclerView.ViewHolder first=grid.findViewHolderForAdapterPosition(1);
+        if(first!=null){first.itemView.requestFocus();return;}
+        grid.scrollToPosition(1);grid.postOnAnimation(()->{
+            RecyclerView.ViewHolder poster=grid.findViewHolderForAdapterPosition(1);
+            if(poster!=null&&rail.root.hasFocus())poster.itemView.requestFocus();
+        });
     }
     private List<Entry> library(String type)throws Exception{
         if(cache.containsKey(type))return cache.get(type);

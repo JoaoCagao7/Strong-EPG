@@ -30,7 +30,7 @@ final class SportsCache {
     }
     SportPage.Index read(){
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(file.openRead())))){
-            if(in.readInt()!=1||in.readLong()!=fingerprint)return null;
+            if(in.readInt()!=2||in.readLong()!=fingerprint)return null;
             long age=System.currentTimeMillis()-in.readLong();
             if(age<0||age>86400000L)return null;
             Set<String> previous=new HashSet<>();
@@ -53,7 +53,12 @@ final class SportsCache {
                 }
                 if(e.end>now&&!e.feeds.isEmpty()){index.events.add(e);used.addAll(e.feeds);}
             }
-            for(Models.Channel ch:lineup.channels)if(used.contains(ch))index.channels.add(ch);
+            for(Models.Channel ch:lineup.channels){
+                if(hidden.contains(ch.categoryId))continue;
+                boolean pt=index.isPortugueseChannel(ch);
+                if(pt)index.portugueseChannels.add(ch);
+                if(pt||used.contains(ch))index.channels.add(ch);
+            }
             return index;
         }catch(IOException|IllegalArgumentException ignored){return null;}
     }
@@ -62,7 +67,7 @@ final class SportsCache {
         try{
             raw=file.startWrite();
             try(GZIPOutputStream zip=new GZIPOutputStream(raw);DataOutputStream out=new DataOutputStream(new BufferedOutputStream(zip))){
-                out.writeInt(1);out.writeLong(fingerprint);out.writeLong(System.currentTimeMillis());
+                out.writeInt(2);out.writeLong(fingerprint);out.writeLong(System.currentTimeMillis());
                 out.writeInt(hidden.size());for(String id:hidden)out.writeUTF(id);
                 out.writeInt(index.events.size());
                 for(SportPage.Event e:index.events){

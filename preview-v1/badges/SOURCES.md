@@ -15,3 +15,4 @@ StreamNova uses the following artwork to identify competitions in the programme 
 - **uefa** · [UEFA logo.svg](https://commons.wikimedia.org/wiki/File:UEFA_logo.svg)
 - **uel** · [UEFA Europa League logo (2024 version).svg](https://commons.wikimedia.org/wiki/File:UEFA_Europa_League_logo_%282024_version%29.svg)
 - **ufc** · [UFC Logo.svg](https://commons.wikimedia.org/wiki/File:UFC_Logo.svg)
+- **portugal** · [Liga Portugal competition artwork supplied by ESPN](https://a.espncdn.com/i/leaguelogos/soccer/500/14.png)

@@ -284,6 +284,8 @@ public final class MainActivity extends Activity {
     private SportPage sportsPage;
     private List<Models.Channel> tuneList=java.util.Collections.emptyList(), liveSelection=tuneList;
     private static final String[] sections={"Home","Live TV","TV guide","Sports","Movies","Series","Search","⚙"};
+    private View activeTab;
+    void focusActiveTab(){if(activeTab!=null)activeTab.requestFocus();}
     private void mount(View body){
         TvDesign ui=new TvDesign(this);
         LinearLayout shell=ui.column();shell.setBackgroundColor(TvDesign.INK);
@@ -296,7 +298,7 @@ public final class MainActivity extends Activity {
             android.graphics.drawable.StateListDrawable tabState=new android.graphics.drawable.StateListDrawable();
             tabState.addState(new int[]{android.R.attr.state_focused},ui.shape(TvDesign.FOCUS,WHITE));
             tabState.addState(new int[]{},background(TvDesign.INK,0));link.setBackground(tabState);tab.addView(link,new LinearLayout.LayoutParams(-1,0,1));
-            View line=new View(this);if(screen==dst)line.setBackgroundColor(0xffec303b);tab.addView(line,-1,dp(3));
+            View line=new View(this);if(screen==dst){activeTab=link;line.setBackgroundColor(0xffec303b);}tab.addView(line,-1,dp(3));
         }
         if(screen==Screen.SPORTS){
             android.widget.TextClock clock=new android.widget.TextClock(this);clock.setTextSize(14);clock.setTextColor(WHITE);
@@ -566,7 +568,7 @@ public final class MainActivity extends Activity {
             String[] instructions={
                 "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right to move, hide or restore the selected categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right for actions. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
                 "Open a title to favourite it. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };

@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Red remote focus, continuous poster browsing in Movies and Series, and a redesigned category manager. Select multiple categories to move, hide or restore them together."
+    "notes":"Browse every Movies and Series category with the remote. Restore hidden categories from their own list. Find Liga Portugal fixtures and Portuguese channels under Sports > Soccer."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

@@ -39,8 +39,8 @@ change(src/"CategorySettings.java","    void setHidden(String id", """    void s
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 21")
-change(gradle,"versionName '0.9.0'","versionName '1.2.1'" if production else "versionName '1.2.1-preview.1'")
+change(gradle,"versionCode 9","versionCode 22")
+change(gradle,"versionName '0.9.0'","versionName '1.2.2'" if production else "versionName '1.2.2-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

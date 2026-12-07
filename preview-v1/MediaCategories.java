@@ -13,7 +13,8 @@ import java.util.*;
 final class MediaCategories extends TvDesign {
     interface Selection { void choose(String id); }
     final LinearLayout root;
-    private final Activity activity;
+    private final MainActivity activity;
+    private final Runnable enterPosters;
     private final CategorySettings prefs;
     private final Selection selection;
     private final RecyclerView strip;
@@ -21,10 +22,15 @@ final class MediaCategories extends TvDesign {
     private final List<Models.Category> categories=new ArrayList<>();
     private final Chips chips=new Chips();
     private String selected="";
-    MediaCategories(Activity activity,boolean movies,CategorySettings prefs,Selection callback){
-        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;
+    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters){
+        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
-        root=new LinearLayout(activity);
+        root=new LinearLayout(activity){
+            @Override public boolean dispatchKeyEvent(KeyEvent e){
+                if(handleRemote(e))return true;
+                return super.dispatchKeyEvent(e);
+            }
+        };
         browseButton=action("Browse all",this::browse);
         browseButton.setId(View.generateViewId());browseButton.setFocusableInTouchMode(true);
         root.addView(browseButton,dp(105),-1);
@@ -32,6 +38,39 @@ final class MediaCategories extends TvDesign {
         strip.setLayoutManager(new LinearLayoutManager(activity,LinearLayoutManager.HORIZONTAL,false));
         strip.setAdapter(chips);strip.setItemAnimator(null);
         root.addView(strip,new LinearLayout.LayoutParams(0,-1,1));
+    }
+    // RecyclerView's geometric focus search can escape into the global TV navigation
+    // when the adjacent chip has not been laid out. Choose its adapter position first.
+    private boolean handleRemote(KeyEvent e){
+        int key=e.getKeyCode();
+        if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT
+                &&key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;
+        if(e.getAction()!=KeyEvent.ACTION_DOWN)return true;
+        if(key==KeyEvent.KEYCODE_DPAD_UP){activity.focusActiveTab();return true;}
+        if(key==KeyEvent.KEYCODE_DPAD_DOWN){enterPosters.run();return true;}
+        View focused=root.findFocus();
+        RecyclerView.ViewHolder current=focused==browseButton||focused==null?null:strip.findContainingViewHolder(focused);
+        int pos=current==null?-1:current.getBindingAdapterPosition();
+        int dest=Math.min(categories.size()-1,pos+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1));
+        if(dest<0){browseButton.requestFocus();return true;}
+        focusChip(dest,pos);
+        return true;
+    }
+    private void focusChip(int dest,int from){
+        RecyclerView.ViewHolder target=strip.findViewHolderForAdapterPosition(dest);
+        if(target==null){
+            // Sync scroll lays out/recycles the next screenful before this key returns.
+            strip.scrollBy((dest>=from?1:-1)*Math.max(1,strip.getWidth()/2),0);
+            target=strip.findViewHolderForAdapterPosition(dest);
+        }
+        if(target!=null)target.itemView.requestFocus();
+        else{
+            strip.scrollToPosition(dest);
+            strip.postOnAnimation(()->{
+                RecyclerView.ViewHolder laidOut=strip.findViewHolderForAdapterPosition(dest);
+                if(laidOut!=null&&root.hasFocus())laidOut.itemView.requestFocus();
+            });
+        }
     }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
@@ -88,7 +127,8 @@ final class MediaCategories extends TvDesign {
         list.setAdapter(adapter);
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Browse all categories").setView(panel).setNegativeButton("Close",null).create();
         list.setOnItemClickListener((parent,view,pos,id)->{
-            Models.Category found=filtered.get(pos);dialog.dismiss();choose(found);strip.scrollToPosition(categories.indexOf(found));
+            Models.Category found=filtered.get(pos);dialog.dismiss();choose(found);int dest=categories.indexOf(found);strip.scrollToPosition(dest);
+            strip.post(()->focusChip(dest,dest));
         });
         filter.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int n,int after){}

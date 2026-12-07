@@ -45,12 +45,13 @@ final class SportPage extends TvDesign {
         word("(?:uefa )?europa league|uel|liga europa"),
         word("(?:uefa )?champions league|ucl|liga dos campeões|ligue des champions"),
         word("uefa"),word("premier league|epl"),word("la liga|laliga"),word("serie a"),
+        word("primeira liga|liga portugal(?!\\s*(?:2|ii)\\b)|liga betclic|liga nos|liga bwin"),
         word("nfl|super bowl"),word("nhl|stanley cup"),word("mlb|major league baseball"),
         word("nba"),word("ufc"),word("f1|formula (?:one|1)")
     };
-    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","NFL","NHL","MLB","NBA","UFC","F1"};
+    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","Liga Portugal","NFL","NHL","MLB","NBA","UFC","F1"};
     private static final int[] BADGES={R.drawable.badge_uecl,R.drawable.badge_uel,R.drawable.badge_ucl,R.drawable.badge_uefa,
-        R.drawable.badge_epl,R.drawable.badge_laliga,R.drawable.badge_seriea,R.drawable.badge_nfl,
+        R.drawable.badge_epl,R.drawable.badge_laliga,R.drawable.badge_seriea,R.drawable.badge_portugal,R.drawable.badge_nfl,
         R.drawable.badge_nhl,R.drawable.badge_mlb,R.drawable.badge_nba,R.drawable.badge_ufc,R.drawable.badge_f1};
     private static String competition(String text){
         if(CRICKET.matcher(text).find())return "";
@@ -94,8 +95,13 @@ final class SportPage extends TvDesign {
     }
     static final class Index {
         final List<Event> events=new ArrayList<>();
-        final List<Models.Channel> channels=new ArrayList<>();
+        final List<Models.Channel> channels=new ArrayList<>(),portugueseChannels=new ArrayList<>();
         final Map<String,String> category=new HashMap<>();
+        boolean isPortugueseChannel(Models.Channel ch){
+            String station=ch.name+" "+ch.epgId;
+            return PT_UNIQUE.matcher(ch.name).find()||
+                (PORTUGAL.matcher(station+" "+category.get(ch.categoryId)).find()&&PT_CHANNEL.matcher(station).find());
+        }
         Index(){}
         Index(Models.Lineup lineup,Set<String> hidden,GuideRepository guide){
             for(Models.Category c:lineup.categories)category.put(c.id,c.name);
@@ -106,7 +112,8 @@ final class SportPage extends TvDesign {
                 if(hidden.contains(ch.categoryId))continue;
                 List<Models.Programme> list=guide.forChannel(ch);if(list==null)list=Collections.emptyList();
                 String source=ch.name+" "+category.get(ch.categoryId)+" "+ch.epgId;
-                boolean pt=PT_UNIQUE.matcher(ch.name).find()||(PORTUGAL.matcher(source).find()&&PT_CHANNEL.matcher(ch.name+" "+ch.epgId).find());
+                boolean pt=isPortugueseChannel(ch);
+                if(pt)portugueseChannels.add(ch);
                 boolean general=GENERAL.matcher(ch.name+" "+ch.epgId).find();
                 EnumSet<Sport> base=classify(source);
                 boolean sportsSource=pt||!base.isEmpty()||SPORTS.matcher(source).find();
@@ -118,7 +125,7 @@ final class SportPage extends TvDesign {
                     if(!match&&!EVENT.matcher(p.title).find()&&!(sportsSource&&p.title.contains(" - ")&&!general&&p.description!=null&&SPORTS.matcher(p.description).find()))continue;
                     EnumSet<Sport> tags=classify(p.title);
                     String league=competition(p.title);
-                    if(european(league))tags.add(Sport.SOCCER);
+                    if(european(league)||league.equals("Liga Portugal"))tags.add(Sport.SOCCER);
                     if((general||!sportsSource)&&tags.isEmpty()&&!SPORTS.matcher(p.title+" "+p.description).find()){
                         continue;
                     }
@@ -132,7 +139,7 @@ final class SportPage extends TvDesign {
                     if(league.isEmpty()&&(tags.isEmpty()||base.containsAll(tags)||tags.equals(EnumSet.of(Sport.PT))))league=sourceCompetition;
                     if(!league.isEmpty()){
                         e.leagues.add(league);
-                        if(european(league)||league.equals("Premier League")||league.equals("La Liga")||league.equals("Serie A"))tags.add(Sport.SOCCER);
+                        if(european(league)||league.equals("Premier League")||league.equals("La Liga")||league.equals("Serie A")||league.equals("Liga Portugal"))tags.add(Sport.SOCCER);
                     }
                     e.sports.addAll(tags);if(!e.feeds.contains(ch))e.feeds.add(ch);used=true;
                 }
@@ -147,7 +154,7 @@ final class SportPage extends TvDesign {
                         used=true;break;
                     }
                 }
-                if(used)channels.add(ch);
+                if(used||pt)channels.add(ch);
             }
             for(Map.Entry<String,Event> entry:unconfirmed.entrySet())if(!scheduledNames.contains(entry.getKey()))events.add(entry.getValue());
             events.addAll(merged.values());Collections.sort(events,(a,b)->Long.compare(a.start,b.start));
@@ -174,13 +181,18 @@ final class SportPage extends TvDesign {
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
         filters=new LinearLayout(owner);filters.setPadding(dp(16),dp(3),dp(8),dp(3));strip.addView(filters);root.addView(strip,-1,dp(37));
         for(Sport sport:Sport.values()){
+            if(sport==Sport.PT)continue;
             TextView btn=action(sport.title,()->{selected=sport;subleague="All soccer";scrollTop();render();});
             btn.setSingleLine();btn.setPadding(dp(11),0,dp(11),0);buttons.put(sport,btn);filters.addView(btn,-2,-1);
         }
         soccerBar=new LinearLayout(owner);soccerBar.setPadding(dp(16),0,0,0);leaguesStrip=new HorizontalScrollView(owner);leaguesStrip.setHorizontalScrollBarEnabled(false);
         leaguesStrip.addView(soccerBar);root.addView(leaguesStrip,-1,dp(39));
-        for(String name:new String[]{"All soccer","Premier League","La Liga","Serie A","UEFA"}){
+        for(String name:new String[]{"All soccer","Premier League","La Liga","Serie A","Liga Portugal","UEFA"}){
             TextView button=action(name,()->{subleague=name;scrollTop();render();});button.setSingleLine();button.setPadding(dp(15),0,dp(15),0);
+            if(name.equals("Liga Portugal")){
+                android.graphics.drawable.Drawable logo=owner.getDrawable(R.drawable.badge_portugal).mutate();
+                logo.setBounds(0,0,dp(23),dp(23));button.setCompoundDrawables(logo,null,null,null);button.setCompoundDrawablePadding(dp(5));
+            }
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(36));lp.rightMargin=dp(6);soccerBar.addView(button,lp);
         }
         scroll=new ScrollView(owner);scroll.setVerticalScrollBarEnabled(false);body=column();scroll.addView(body);root.addView(scroll);
@@ -217,6 +229,7 @@ final class SportPage extends TvDesign {
         Event feature=onAir?live.remove(0):!later.isEmpty()?later.remove(0):!tomorrow.isEmpty()?tomorrow.remove(0):!unscheduled.isEmpty()?unscheduled.remove(0):null;
         hero(feature,onAir);
         shelf("On now",live,true);shelf("Later today",later,false);shelf("Tomorrow",tomorrow,false);shelf("Time unconfirmed",unscheduled,false);
+        if(selected==Sport.SOCCER&&subleague.equals("Liga Portugal"))portugueseShelf();
         if(next!=Long.MAX_VALUE&&root.isAttachedToWindow()){
             Calendar midnight=Calendar.getInstance();midnight.add(Calendar.DATE,1);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);midnight.set(Calendar.SECOND,0);
             root.postDelayed(tick,Math.max(1000,Math.min(next,midnight.getTimeInMillis())-now+50));
@@ -238,7 +251,9 @@ final class SportPage extends TvDesign {
         if(e==null){
             copy.addView(label(selected.title,15,ICE,true));
             copy.addView(label("No scheduled events",31,WHITE,true));
-            copy.addView(label("Choose another sport or explore the TV guide.",16,MIST,false));return;
+            String hint=selected==Sport.SOCCER&&subleague.equals("Liga Portugal")&&!index.portugueseChannels.isEmpty()
+                ?"Choose a Portuguese channel below.":"Choose another sport or explore the TV guide.";
+            copy.addView(label(hint,16,MIST,false));return;
         }
         LinearLayout brand=new LinearLayout(owner);brand.setGravity(Gravity.CENTER_VERTICAL);
         if(e.badge()!=0){
@@ -260,6 +275,25 @@ final class SportPage extends TvDesign {
         RecyclerView row=new RecyclerView(owner);row.setPadding(dp(16),0,dp(16),0);row.setClipToPadding(false);
         row.setLayoutManager(new LinearLayoutManager(owner,LinearLayoutManager.HORIZONTAL,false));row.setItemAnimator(null);
         row.setAdapter(new Cards(entries,live));body.addView(row,-1,dp(110));
+    }
+    private void portugueseShelf(){
+        if(index.portugueseChannels.isEmpty())return;
+        TextView title=label("Portuguese channels",21,WHITE,true);title.setPadding(dp(20),0,0,0);body.addView(title,-1,dp(34));
+        RecyclerView row=new RecyclerView(owner);row.setPadding(dp(16),0,dp(16),0);row.setClipToPadding(false);
+        row.setLayoutManager(new LinearLayoutManager(owner,LinearLayoutManager.HORIZONTAL,false));
+        row.setAdapter(new RecyclerView.Adapter<ChannelTile>(){
+            public int getItemCount(){return index.portugueseChannels.size();}
+            public ChannelTile onCreateViewHolder(ViewGroup parent,int type){return new ChannelTile();}
+            public void onBindViewHolder(ChannelTile tile,int i){
+                Models.Channel ch=index.portugueseChannels.get(i);tile.text.setText(ch.name);tile.text.setOnClickListener(v->watch.play(ch));
+            }
+        });
+        body.addView(row,-1,dp(50));
+    }
+    private final class ChannelTile extends RecyclerView.ViewHolder{
+        final TextView text;
+        ChannelTile(){super(action("",()->{}));text=(TextView)itemView;text.setMaxLines(2);
+            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(dp(168),-1);lp.rightMargin=dp(8);text.setLayoutParams(lp);}
     }
     private void setBadge(ImageView view,int badge){
         view.setImageResource(badge);view.clearColorFilter();

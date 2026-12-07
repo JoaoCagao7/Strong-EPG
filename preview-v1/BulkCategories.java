@@ -19,7 +19,9 @@ final class BulkCategories extends TvDesign {
     private final Dialog dialog;
     private Mode mode=Mode.BROWSE;
     private LinearLayout header,panel;
-    private TextView primary;
+    private TextView primary,title;
+    private boolean hiddenOnly;
+    private final int hiddenCount;
     private EditText query;
     private ListView list;
     private final Rows rows=new Rows();
@@ -28,11 +30,13 @@ final class BulkCategories extends TvDesign {
 
     BulkCategories(Activity owner,CategorySettings prefs,List<Models.Category> groups,Open open,Runnable saved){
         super(owner);this.owner=owner;this.prefs=prefs;this.groups=prefs.ordered(groups,true);this.open=open;this.saved=saved;
+        int count=0;for(Models.Category c:this.groups)if(prefs.hidden(c.id))count++;
+        hiddenCount=count;
         dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
     }
     void show(){
         LinearLayout body=column();body.setBackgroundColor(INK);body.setPadding(dp(32),dp(16),dp(32),dp(12));
-        body.addView(wordmark(18));body.addView(label("Manage categories",28,WHITE,true));
+        body.addView(wordmark(18));title=label("Manage categories",28,WHITE,true);body.addView(title);
         header=new LinearLayout(context);body.addView(header,-1,dp(44));
         LinearLayout area=new LinearLayout(context);body.addView(area,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout left=column();area.addView(left,new LinearLayout.LayoutParams(0,-1,3));
@@ -62,7 +66,7 @@ final class BulkCategories extends TvDesign {
         dialog.show();bar();filter();primary.setFocusableInTouchMode(true);primary.requestFocus();
     }
     private void bar(){
-        header.removeAllViews();
+        header.removeAllViews();title.setText(hiddenOnly?"Hidden categories":"Manage categories");
         if(mode==Mode.PLACE){
             header.addView(label("Move above a category",18,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
             primary=action("Move to end",()->place(null));
@@ -72,18 +76,23 @@ final class BulkCategories extends TvDesign {
             mode=Mode.SELECT;bar();rows.notifyDataSetChanged();list.requestFocus();list.setSelection(0);
         });
         item(header,primary,150,40);
-        if(mode==Mode.BROWSE)item(header,action("Sort",()->{
+        if(mode==Mode.BROWSE&&!hiddenOnly&&hiddenCount>0)
+            item(header,action("Hidden categories ("+hiddenCount+")",()->scope(true)),195,40);
+        if(mode==Mode.BROWSE&&!hiddenOnly)item(header,action("Sort",()->{
             new AlertDialog.Builder(owner).setTitle("Category order")
                 .setSingleChoiceItems(new String[]{"Custom","Alphabetical","Playlist order"},prefs.sortMode(),(d,i)->{
                     d.dismiss();prefs.sortMode(i);finish();
                 }).setNegativeButton("Back",null).show();
         }),85,40);
     }
+    private void scope(boolean hidden){
+        hiddenOnly=hidden;selected.clear();query.setText("");bar();filter();list.setSelection(0);primary.requestFocus();
+    }
     private void filter(){
         String term=query.getText().toString().trim().toLowerCase(Locale.ROOT);
         shown.clear();
         for(Models.Category c:groups){
-            if(mode==Mode.PLACE&&selected.contains(c.id))continue;
+            if(prefs.hidden(c.id)!=hiddenOnly||(mode==Mode.PLACE&&selected.contains(c.id)))continue;
             if((prefs.name(c)+" "+c.name).toLowerCase(Locale.ROOT).contains(term))shown.add(c);
         }
         rows.notifyDataSetChanged();
@@ -115,7 +124,7 @@ final class BulkCategories extends TvDesign {
         previousRow=Math.max(0,list.getSelectedItemPosition());selectionQuery=query.getText().toString();
         panel.removeAllViews();panel.setVisibility(View.VISIBLE);
         panel.addView(label(selected.size()+" selected",19,WHITE,true));
-        option("Move together",()->{
+        if(!hiddenOnly)option("Move together",()->{
             if(prefs.sortMode()==0){destinations();return;}
             new AlertDialog.Builder(owner).setTitle("Switch to custom order?")
                 .setMessage("The new order will be saved when you place the selected categories.")
@@ -137,7 +146,7 @@ final class BulkCategories extends TvDesign {
     private void back(){
         if(panel.getVisibility()==View.VISIBLE){closePanel();return;}
         if(mode==Mode.PLACE){mode=Mode.SELECT;query.setText(selectionQuery);bar();filter();closePanel();return;}
-        if(mode==Mode.BROWSE){dialog.dismiss();return;}
+        if(mode==Mode.BROWSE){if(hiddenOnly)scope(false);else dialog.dismiss();return;}
         Runnable leave=()->{mode=Mode.BROWSE;selected.clear();query.setText("");bar();filter();primary.requestFocus();};
         if(selected.isEmpty()){leave.run();return;}
         new AlertDialog.Builder(owner).setTitle("Discard selected categories?")
