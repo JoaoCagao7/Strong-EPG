@@ -12,8 +12,8 @@ final class PreviewHome extends TvDesign {
     interface ShelfWatch {void play(Models.Channel channel,List<Models.Channel> list);}
     interface Watch { void play(Models.Channel channel); }
     PreviewHome(Activity activity){super(activity);}
-    View build(List<Models.Channel> favourites,List<Models.Channel> recent,List<Models.Channel> sample,
-               List<Models.Channel> sports,GuideRepository guide,Runnable live,Runnable grid,Watch match,ShelfWatch watch){
+    View build(List<Models.Channel> favourites,List<Models.Channel> recent,
+               List<Models.Channel> sports,GuideRepository guide,Runnable grid,Watch match,ShelfWatch watch){
         LinearLayout root=column();root.setBackgroundColor(INK);
         int width=context.getResources().getConfiguration().screenWidthDp;
         int height=context.getResources().getConfiguration().screenHeightDp;
@@ -37,15 +37,12 @@ final class PreviewHome extends TvDesign {
         title.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));title.setMaxLines(2);content.addView(title);
         TextView detail=label(featured==null?"Explore the live TV schedule":"Live on "+featured.name,17,WHITE,false);
         content.addView(detail);content.addView(new View(context),1,dp(14));
-        TextView cta=action(featured==null?"Explore guide":"Match details",featured==null?grid:()->match.play(featured));
+        TextView cta=action(featured==null?"Open TV guide":"Match details",featured==null?grid:()->match.play(featured));
         content.addView(cta,dp(140),dp(40));
         LinearLayout shelves=column();shelves.setPadding(dp(gutter),dp(8),0,dp(20));page.addView(shelves);
         if(!favourites.isEmpty())shelf(shelves,"Favourite channels",favourites,guide,watch,width);
-        else{
-            shelf(shelves,"Live channels",sample,guide,watch,width);
-            shelves.addView(label("Favourite channels",19,WHITE,true));
-            shelves.addView(label("Choose ☆ beside a channel in Live TV to save it here.",14,MIST,false));
-        }
+        if(favourites.isEmpty()&&recent.isEmpty()&&featured!=null)
+            shelves.addView(action("Open TV guide",grid),dp(150),dp(42));
         if(!recent.isEmpty())shelf(shelves,"Recently watched",recent,guide,watch,width);
         root.post(cta::requestFocus);return root;
     }

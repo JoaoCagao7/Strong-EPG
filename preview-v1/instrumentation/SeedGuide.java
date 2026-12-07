@@ -41,7 +41,8 @@ public final class SeedGuide extends Instrumentation {
                         if(n==7&&t==2)title="Practice at Monza";
                         if(n==8&&t==0)title="Celtics vs Knicks";
                         if(n==9&&t==2)title="Roma vs Sporting";
-                        if(n==10&&t==0)title="Premier League - United vs Arsenal";
+                        if(n==10&&t==0)title="United vs Arsenal (MW14) - Premier League 2026/27";
+                        if(n==12&&t==0)title="TATA Indian Premier League: Rajasthan Royals vs Super Kings";
                         if(n==11&&t==2)title="Benfica vs Braga";
                         out.write("<programme channel=\""+id+"\" start=\""+times[t]+"\" stop=\""+times[t+2]+"\"><title>"+title+"</title><desc>Coverage from the rink.</desc></programme>");
                     }

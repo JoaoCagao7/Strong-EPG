@@ -263,7 +263,6 @@ public final class MainActivity extends Activity {
     private void showHome(){
         screen=Screen.HOME;grid=null;
         List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
-        List<Models.Channel> sample=new ArrayList<>();
         Models.Lineup sports=new Models.Lineup();
         Set<String> sportIds=new HashSet<>();
         CategorySettings prefs=categories();
@@ -280,14 +279,13 @@ public final class MainActivity extends Activity {
         Set<String> ids=new HashSet<>(java.util.Arrays.asList(history));
         for(Models.Channel c:lineup.channels){
             if(prefs.hidden(c.categoryId))continue;
-            if(sample.size()<12)sample.add(c);
             if(sports.channels.size()<96&&(sportIds.contains(c.categoryId)||SportPage.SPORTS.matcher(c.name).find()))sports.channels.add(c);
             if(saved.contains(c.id)&&fav.size()<24)fav.add(c);
             if(ids.contains(c.id))remembered.put(c.id,c);
         }
         for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
-        mount(home.build(fav,recent,sample,sports.channels,guide,this::showLive,this::showGrid,this::openSports,
+        mount(home.build(fav,recent,sports.channels,guide,this::showGrid,this::openSports,
                 (ch,list)->playFrom(ch,list)));
     }
     private LibraryPage library;
@@ -315,7 +313,7 @@ public final class MainActivity extends Activity {
         shell.addView(body,new LinearLayout.LayoutParams(-1,0,1));setContentView(shell);
     }
     private void navigate(Screen to){
-        if(sportsTask!=null)sportsTask.cancel(true);sportsGeneration++;
+        pendingMatch=null;
         if(to!=Screen.SPORTS)sportsPage=null;
         if(library!=null){library.close();library=null;}grid=null;
         switch(to){
@@ -333,32 +331,76 @@ public final class MainActivity extends Activity {
     }
     private final java.util.concurrent.ExecutorService sportsWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private java.util.concurrent.Future<?> sportsTask;
-    private long sportsGeneration;
+    private long sportsGeneration,openStarted;
+    private SportPage.Index sportsIndex;
+    private Models.Channel pendingMatch;
+    private boolean rebuildRequested;
+    private void invalidateSports(){
+        sportsGeneration++;
+        if(sportsTask!=null)sportsTask.cancel(true);
+        sportsTask=null;sportsIndex=null;sportsPage=null;pendingMatch=null;rebuildRequested=false;
+    }
     private void showSports(){openSports(null);}
     private void openSports(Models.Channel selected){
-        screen=Screen.SPORTS;grid=null;
-        if(sportsTask!=null)sportsTask.cancel(true);
-        long generation=++sportsGeneration;
+        screen=Screen.SPORTS;grid=null;pendingMatch=selected;
+        openStarted=android.os.SystemClock.elapsedRealtime();
+        if(sportsIndex!=null){displaySports(sportsIndex,"memory");return;}
+        mount(new TvDesign(this).label("   Loading sports…",19,WHITE,true));
+        prepareSports(false);
+    }
+    private void displaySports(SportPage.Index index,String source){
+        SportPage.Sport sport=sportsPage==null?SportPage.Sport.ALL:sportsPage.selected;
+        String league=sportsPage==null?"All soccer":sportsPage.subleague;
+        if(sportsPage==null||sportsPage.index!=index||!sportsPage.root.isAttachedToWindow()){
+            sportsPage=new SportPage(this,index,ch->playFrom(ch,index.channels),sport,league);
+            mount(sportsPage.root);
+        }
+        if(openStarted!=0){
+            long start=openStarted;openStarted=0;
+            sportsPage.root.post(()->android.util.Log.i("StreamNovaSports","open "+source+" ms="+(android.os.SystemClock.elapsedRealtime()-start)));
+        }
+        if(pendingMatch!=null){
+            long now=System.currentTimeMillis();
+            for(SportPage.Event event:index.events)if(event.start<=now&&event.end>now&&event.feeds.contains(pendingMatch)){
+                sportsPage.choose(event);pendingMatch=null;break;
+            }
+        }
+    }
+    private void prepareSports(boolean refresh){
+        if(lineup==null||isDestroyed())return;
+        if(sportsTask!=null){if(refresh)rebuildRequested=true;return;}
+        if(!refresh&&sportsIndex!=null)return;
         Models.Lineup source=lineup;
+        String account=cacheIdentity;
+        long generation=sportsGeneration;
         Set<String> hidden=new HashSet<>();
         for(Models.Category cat:source.categories)if(categories().hidden(cat.id))hidden.add(cat.id);
-        TvDesign ui=new TvDesign(this);
-        if(sportsPage==null||!sportsPage.root.isAttachedToWindow())mount(ui.label("   Loading sports…",19,WHITE,true));
         sportsTask=sportsWorker.submit(()->{
             try{
-                SportPage.Index index=new SportPage.Index(source,hidden,guide);
+                long began=android.os.SystemClock.elapsedRealtime();
+                SportsCache disk=new SportsCache(getApplicationContext(),account,source,hidden);
+                SportPage.Index restored=refresh?null:disk.read();
+                boolean guideReady=guide.hasSchedule();
+                SportPage.Index index=restored!=null?restored:new SportPage.Index(source,hidden,guide);
+                if(Thread.currentThread().isInterrupted())return;
+                String path=restored!=null?"restore":"build";
+                android.util.Log.i("StreamNovaSports",path+" ms="+(android.os.SystemClock.elapsedRealtime()-began));
                 runOnUiThread(()->{
-                    if(isDestroyed()||generation!=sportsGeneration||screen!=Screen.SPORTS||lineup!=source)return;
-                    sportsPage=new SportPage(this,index,ch->playFrom(ch,index.channels));mount(sportsPage.root);
-                    if(selected!=null)for(SportPage.Event e:index.events){
-                        long now=System.currentTimeMillis();
-                        if(e.start<=now&&e.end>now&&e.feeds.contains(selected)){sportsPage.choose(e);break;}
-                    }
+                    if(isDestroyed()||generation!=sportsGeneration||lineup!=source)return;
+                    sportsIndex=index;sportsTask=null;
+                    if(screen==Screen.SPORTS)displaySports(index,path);
+                    if(rebuildRequested){rebuildRequested=false;prepareSports(true);}
                 });
+                if(restored==null&&guideReady)disk.write(index);
             }catch(RuntimeException ex){
                 Diagnostics.record(MainActivity.this,"Sports",ex);
-                runOnUiThread(()->{if(!isDestroyed()&&screen==Screen.SPORTS&&generation==sportsGeneration)
-                    mount(ui.action("Sports unavailable  •  Retry",this::showSports));});
+                runOnUiThread(()->{
+                    if(isDestroyed()||generation!=sportsGeneration)return;
+                    sportsTask=null;
+                    if(rebuildRequested){rebuildRequested=false;prepareSports(true);}
+                    else if(screen==Screen.SPORTS&&sportsIndex==null)
+                        mount(new TvDesign(this).action("Sports unavailable  •  Retry",this::showSports));
+                });
             }
         });
     }
@@ -513,7 +555,7 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);menu.getChildAt(tab).requestFocus();
     }
@@ -542,13 +584,19 @@ public final class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this)
             .setTitle("Manage categories")
             .setItems(options,(dialog,which)->manageCategory(all.get(which)))
+            .setNeutralButton("Hide multiple",(d,w)->bulkCategories(false))
+            .setPositiveButton("Restore multiple",(d,w)->bulkCategories(true))
             .setNegativeButton("Close",null).show();
+    }
+
+    private void bulkCategories(boolean restore){
+        BulkCategories.show(this,managementPrefs,managed,restore,this::changedCategories,this::showManageCategories);
     }
 
     private void manageCategory(Models.Category category) {
         CategorySettings prefs=managementPrefs;
         String[] actions={
-            "Rename",
+            "Rename category",
             prefs.starred(category.id)?"Remove from favourite categories":"★ Add to favourite categories",
             prefs.hidden(category.id)?"Show category":"Hide category",
             "Move up",
@@ -582,6 +630,7 @@ public final class MainActivity extends Activity {
     }
 
     private void changedCategories(){
+        if(managementPrefs==categories()){invalidateSports();prepareSports(true);}
         if(!"ALL".equals(selectedCategory) && !"FAV".equals(selectedCategory)
             && categories().hidden(selectedCategory))selectedCategory="ALL";
         channelPage=0;
@@ -707,7 +756,7 @@ public final class MainActivity extends Activity {
                 try{LineupCache.save(getApplicationContext(),cacheIdentity,updated);}
                 catch(Exception ignored){}
                 runOnUiThread(()->{
-                    lineup=updated;busy=false;selectedCategory=old;channelPage=0;
+                    invalidateSports();lineup=updated;prepareSports(false);busy=false;selectedCategory=old;channelPage=0;
                     nextRefreshAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
                     repaintScreen();
                     setStatus(updated.channels.size()+" channels refreshed • saved for next launch.");
@@ -722,7 +771,7 @@ public final class MainActivity extends Activity {
 
     private void loadGuide(boolean force) {
         if(client==null || lineup==null||guideLoading)return;
-        guideLoading=true;
+        prepareSports(false);guideLoading=true;
         final List<Models.Channel> snapshot=new ArrayList<>(lineup.channels);
         nextGuideAttempt=System.currentTimeMillis()+30*60*1000L;
         setStatus("EPG loading 0%");
@@ -734,12 +783,13 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     guideLoading=false;
                     if(lineup!=null){
+                        prepareSports(true);
                         if(screen==Screen.LIVE){
                             View focused=getCurrentFocus();Object tag=focused==null?null:focused.getTag();int offset=channelScroll.getScrollY();
                             renderChannels();if(tag!=null){View target=channelColumn.findViewWithTag(tag);if(target!=null)target.requestFocus();}channelScroll.scrollTo(0,offset);
                         }
                         else if(grid!=null)grid.render();
-                        else if(screen==Screen.HOME)showHome();else if(screen==Screen.SPORTS)showSports();
+                        else if(screen==Screen.HOME)showHome();
                     }
                     nextGuideAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
                     setStatus("EPG ready");

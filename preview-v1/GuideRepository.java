@@ -21,6 +21,9 @@ final class GuideRepository {
     private volatile Map<String,String> idByName=Collections.emptyMap();
     private volatile boolean ready=false;
 
+    boolean hasSchedule(){return ready;}
+    void clearMemory(){ready=false;byId=Collections.emptyMap();idByName=Collections.emptyMap();}
+
     interface ProgressListener { void onProgress(int percent); }
     private static void progress(ProgressListener listener,int percent) {
         if(listener!=null)listener.onProgress(Math.max(0,Math.min(100,percent)));

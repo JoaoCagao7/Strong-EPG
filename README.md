@@ -29,3 +29,11 @@ The RC5 test uses 15,004 synthetic channels, 120,032 programme records, and 150 
 #### RC6 Sports preview
 
 Sports features a currently airing event, or the next scheduled event on a quiet day. On now, Later today and Tomorrow use horizontal event cards. Select a current event to choose a broadcast. Upcoming events show local airtime. Named provider event channels without a reliable time are marked separately. Filters include Portuguese Sports and competition filters within Soccer. The artwork represents the sport. Event titles and airtimes come from the guide. Grouping uses normalized matchup titles and equal start times. The stable customer feed continues to serve v0.9.
+
+#### RC7 customer-release preview
+
+Home opens with the match centre and the TV guide. Personal shelves appear after customers favourite or watch a channel. Settings → Manage categories offers bulk hide and restore for each catalogue. Selections survive filtering. Individual categories support Rename category and Restore original name.
+
+Sports shows competition marks and matchups, with matchweek and the provider’s original listing in event details. Soccer includes the UEFA competitions. The app prepares the schedule in the background, reuses it when returning to Sports and restores it on restart. The private cache binds stream IDs to the active account, lineup and hidden categories. Timings in the emulator log distinguish rebuilding, disk restoration and opening an already prepared page.
+
+Install RC7 over StreamNova Preview. Customer release approval follows remote and startup checks on the physical TV. The production package upgrade test installs over the signed 0.9 release and checks the saved account and category preference.

@@ -18,18 +18,25 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 resources=app/"src/main/res/drawable-nodpi"
 resources.mkdir(exist_ok=True)
 shutil.copy(overlay/"stadium.webp",resources/"stadium.webp")
 for image in overlay.glob("sport_*.webp"):
     shutil.copy(image,resources/image.name)
+for image in (overlay/"badges").glob("*.webp"):
+    shutil.copy(image,resources/("badge_"+image.name))
+change(src/"CategorySettings.java","    void setHidden(String id", """    void setHidden(java.util.Collection<String> ids,boolean value){
+        if(value)hidden.addAll(ids);else hidden.removeAll(ids);
+        save();
+    }
+    void setHidden(String id""")
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 16")
-change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.6'")
+change(gradle,"versionCode 9","versionCode 17")
+change(gradle,"versionName '0.9.0'","versionName '1.0.0'" if production else "versionName '1.0.0-rc.7'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

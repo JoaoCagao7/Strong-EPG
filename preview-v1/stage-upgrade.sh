@@ -9,7 +9,7 @@ unset KEYSTORE_B64
 "$sdk/zipalign" -f 4 "$RUNNER_TEMP/production-unsigned.apk" "$RUNNER_TEMP/aligned-production.apk"
 "$sdk/apksigner" sign --ks "$key" --ks-key-alias streamnova --ks-pass env:KEYSTORE_PASSWORD --out "$RUNNER_TEMP/production-v1.apk" "$RUNNER_TEMP/aligned-production.apk"
 unset KEYSTORE_PASSWORD
-bash scripts/verify-release.sh "$RUNNER_TEMP/production-v1.apk" 16 1.0.0
+bash scripts/verify-release.sh "$RUNNER_TEMP/production-v1.apk" 17 1.0.0
 jq -e '.versionCode == 9' updates/stable.json >/dev/null
 curl -fsSL --retry 3 "$(jq -r .apkUrl updates/stable.json)" -o "$RUNNER_TEMP/foundation.apk"
 echo "$(jq -r .sha256 updates/stable.json)  $RUNNER_TEMP/foundation.apk" | sha256sum -c -
