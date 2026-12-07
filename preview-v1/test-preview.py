@@ -26,10 +26,10 @@ class TV(Fixture):
         for channel,epg in zip(replies["get_live_streams"],["one","two","three","four"]):
             channel["epg_channel_id"]=epg
             channel["stream_icon"]=base+epg+".webp"
-        replies["get_vod_streams"][0]["stream_icon"]=base+"ice.webp"
+        replies["get_vod_streams"][0]["stream_icon"]=base+"mountains.webp"
         replies["get_series"][0]["cover"]=base+"stadium.webp"
         if path.startswith("/art/"):
-            art="stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
+            art="aurora.webp" if path.endswith("mountains.webp") else "stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
             payload=(Path("preview-v1")/art).read_bytes();mime="image/webp"
         elif path=="/player_api.php" and action in replies:
             payload=json.dumps(replies[action]).encode();mime="application/json"
@@ -64,8 +64,9 @@ type_in("Password","fixture")
 visible("I understand this HTTP server is unencrypted.",click=True)
 visible("Sign in",click=True)
 visible("Favourite channels")
-visible("Explore guide","Match details")
+visible("Match details")
 visible("Live channels")
+visible("Toronto vs Boston")
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
@@ -110,7 +111,7 @@ while time.monotonic()<end:
 time.sleep(.5)
 key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
-visible("Match details",click=True);visible("Choose broadcast");shot("broadcast");key("BACK")
+visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
 visible("Movies",click=True);visible("Movie details");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)

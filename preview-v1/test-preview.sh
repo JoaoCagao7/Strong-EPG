@@ -12,7 +12,7 @@ if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get 
 ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=320x180:r=24 -t 4 -c:v libx264 \
   -pix_fmt yuv420p -f mpegts "$RUNNER_TEMP/fixture.ts"
 ffmpeg -hide_banner -loglevel error -stream_loop 5 -i "$RUNNER_TEMP/fixture.ts" -t 24 -c copy -movflags faststart "$RUNNER_TEMP/fixture.mp4"
-python3 preview-v1/fixture-guide.py
+bash preview-v1/instrumentation/install.sh
 adb reverse tcp:18889 tcp:18889
 if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -4 || true
