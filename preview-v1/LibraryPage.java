@@ -89,7 +89,7 @@ final class LibraryPage extends TvDesign {
             }
             public void afterTextChanged(Editable e){}
         });
-        search();return root;
+        search();if(rail!=null)root.post(rail::initialFocus);return root;
     }
     private List<Entry> library(String type)throws Exception{
         if(cache.containsKey(type))return cache.get(type);

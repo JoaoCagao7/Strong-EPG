@@ -138,11 +138,24 @@ key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("Match details",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
 visible("Movies",click=True);visible("Movie details")
-visible("All movies",click=True)
-# Touch selects a chip, then a real D-pad moves focus and OK applies the next category.
-visible("All movies",click=True)
-adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_CENTER")
-visible("Browse all",click=True);type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
+# The initial remote target is the pinned shortcut. Verify each focus transition
+# before sending OK, so activating an adjacent top navigation item cannot pass.
+import xml.etree.ElementTree as ET
+def focused(label):
+    end=time.monotonic()+10
+    actual=""
+    while time.monotonic()<end:
+        tree=adb("exec-out","uiautomator","dump","/dev/tty")
+        if "<hierarchy" in tree and "</hierarchy>" in tree:
+            root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
+            actual=next((n.get("text") for n in root.iter("node") if n.get("focused")=="true"),"")
+            if actual==label:return
+        time.sleep(.25)
+    raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
+focused("Browse all");key("DPAD_RIGHT");focused("All movies");key("DPAD_RIGHT");focused("Collection 1")
+key("DPAD_CENTER");visible("1 title  •  Page 1 of 1");focused("Collection 1")
+key("DPAD_LEFT");focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
+type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
 visible("1 title  •  Page 1 of 1");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)

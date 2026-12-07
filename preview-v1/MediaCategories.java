@@ -17,6 +17,7 @@ final class MediaCategories extends TvDesign {
     private final CategorySettings prefs;
     private final Selection selection;
     private final RecyclerView strip;
+    private final TextView browseButton;
     private final List<Models.Category> categories=new ArrayList<>();
     private final Chips chips=new Chips();
     private String selected="";
@@ -24,12 +25,15 @@ final class MediaCategories extends TvDesign {
         super(activity);this.activity=activity;this.prefs=prefs;selection=callback;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
         root=new LinearLayout(activity);
-        root.addView(action("Browse all",this::browse),dp(105),-1);
+        browseButton=action("Browse all",this::browse);
+        browseButton.setId(View.generateViewId());browseButton.setFocusableInTouchMode(true);
+        root.addView(browseButton,dp(105),-1);
         strip=new RecyclerView(activity);
         strip.setLayoutManager(new LinearLayoutManager(activity,LinearLayoutManager.HORIZONTAL,false));
         strip.setAdapter(chips);strip.setItemAnimator(null);
         root.addView(strip,new LinearLayout.LayoutParams(0,-1,1));
     }
+    void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
         categories.subList(1,categories.size()).clear();
         categories.addAll(prefs.ordered(source,false));chips.notifyDataSetChanged();
@@ -39,9 +43,15 @@ final class MediaCategories extends TvDesign {
         String previous=selected;selected=cat.id;
         for(int i=0;i<categories.size();i++){
             String id=categories.get(i).id;
-            if(id.equals(previous)||id.equals(selected))chips.notifyItemChanged(i);
+            if(id.equals(previous)||id.equals(selected)){
+                RecyclerView.ViewHolder holder=strip.findViewHolderForAdapterPosition(i);
+                if(holder instanceof Chip)style(((Chip)holder).text,id);
+            }
         }
         selection.choose(selected);
+    }
+    private void style(TextView text,String id){
+        text.setSelected(selected.equals(id));focus(text,selected.equals(id)?0xff862435:TILE);
     }
     private final class Chip extends RecyclerView.ViewHolder{
         final TextView text;
@@ -50,15 +60,15 @@ final class MediaCategories extends TvDesign {
     private final class Chips extends RecyclerView.Adapter<Chip>{
         public int getItemCount(){return categories.size();}
         public Chip onCreateViewHolder(ViewGroup parent,int type){
-            TextView text=label("",15,WHITE,true);text.setSingleLine();text.setGravity(Gravity.CENTER);
+            TextView text=label("",15,WHITE,true);text.setFocusableInTouchMode(true);text.setSingleLine();text.setGravity(Gravity.CENTER);
             text.setPadding(dp(14),0,dp(14),0);text.setMaxWidth(dp(230));
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-2,-1);lp.leftMargin=dp(5);text.setLayoutParams(lp);
             return new Chip(text);
         }
         public void onBindViewHolder(Chip h,int position){
             Models.Category cat=categories.get(position);h.text.setText(name(cat));
-            focus(h.text,selected.equals(cat.id)?0xff862435:TILE);
-            h.text.setOnClickListener(v->choose(cat));
+            style(h.text,cat.id);
+            h.text.setOnClickListener(v->{h.text.requestFocus();choose(cat);});
         }
     }
     private void browse(){
