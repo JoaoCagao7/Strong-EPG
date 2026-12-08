@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 23,
-  "version": "1.3.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.3.0/StreamNovaTV-v1.3.0.apk",
-  "sha256": "f6e3749f063f2e8e6e03212da78298c0558c0086793740dc2a457ee119ae867d",
-  "notes": "See sports matchups in Live TV when guide details are available. Merge categories into a named A\u2013Z list in Settings, edit its sources, or unmerge to restore them."
+  "versionCode": 24,
+  "version": "1.4.0",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.4.0/StreamNovaTV-v1.4.0.apk",
+  "sha256": "03a5fc349b293c35764c48565c732e9428afed745c8a72fbe64557a81b0c5b39",
+  "notes": "Cleaner channel names, a country-filtered category picker with review and undo, and video quality inside live, movie and series controls. Hold OK on a Live TV category for quick actions."
 }
