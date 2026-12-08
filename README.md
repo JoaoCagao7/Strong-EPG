@@ -76,6 +76,12 @@ Settings → Manage categories lists the visible categories for each library. Op
 
 Sports → Soccer → **Liga Portugal** groups Portuguese league fixtures by airtime. The Portuguese channels row includes available Benfica TV, RTP 1 and 2, Portuguese DAZN and Sport TV feeds even when the guide has no match listed. Hiding a source category also hides its channels here.
 
+#### 1.3.0 customer update
+
+Live TV reads sports matchup or session details from the tuned station’s XMLTV listing while browsing. Programme titles, subtitles and clear descriptions can identify the event. Focus a channel to give its listing two lines. Listings with no identifiable competitors or session retain their guide title.
+
+Under Settings → Manage categories, open Live TV, Movie or Series categories. Choose Select multiple, mark at least two visible source categories, then select Actions → Merge selected and enter a name. The merged list sorts its contents alphabetically using natural number order. Repeated provider IDs appear once and distinct feeds stay selectable. Select the merged category to rename it, edit its sources or unmerge it. The group belongs to this account and library on this device. Folding source categories into a group keeps their channels eligible for Sports. Hiding the group hides its sources until restored.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
