@@ -31,7 +31,7 @@ public final class PlayerActivity extends Activity {
     private String resolution="";
     private void updateQuality(int width,int height){
         resolution=VideoQuality.label(width,height);
-        if(vodQuality!=null)showQuality(vodQuality,playerView.isControllerFullyVisible());
+        if(vodQuality!=null)showQuality(vodQuality,true);
         if(liveQuality!=null)showQuality(liveQuality,true);
     }
     private void showQuality(TextView badge,boolean controlsVisible){
@@ -94,16 +94,15 @@ public final class PlayerActivity extends Activity {
         playerView=new PlayerView(this);
         playerView.setUseController(vod());
         playerView.setControllerAutoShow(false);
-        playerView.setControllerShowTimeoutMs(2500);
+        playerView.setControllerShowTimeoutMs(4500);
         playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
         root.addView(playerView,new FrameLayout.LayoutParams(-1,-1));
 
         if(vod()){
             TvDesign ui=new TvDesign(this);vodQuality=qualityBadge(ui);
-            FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-            corner.setMargins(ui.dp(24),ui.dp(20),ui.dp(24),0);root.addView(vodQuality,corner);
-            playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener)
-                visibility->showQuality(vodQuality,visibility==View.VISIBLE));
+            LinearLayout top=playerView.findViewById(androidx.media3.ui.R.id.exo_top_controls);
+            LinearLayout.LayoutParams corner=new LinearLayout.LayoutParams(-2,-2);
+            corner.setMargins(ui.dp(16),ui.dp(16),ui.dp(16),0);top.addView(vodQuality,corner);
         }
         info=new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
@@ -381,7 +380,9 @@ public final class PlayerActivity extends Activity {
         if(vod()&&player!=null&&player.getPlaybackState()==Player.STATE_READY&&(key==23||key==66)){
             if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&!playerView.isControllerFullyVisible())openingVodControls=true;
             if(openingVodControls){
-                if(event.getAction()==android.view.KeyEvent.ACTION_UP){openingVodControls=false;playerView.showController();}
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP){openingVodControls=false;
+                    androidx.media3.common.VideoSize size=player.getVideoSize();updateQuality(size.width,size.height);
+                    playerView.showController();}
                 return true;
             }
         }

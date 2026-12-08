@@ -131,10 +131,8 @@ def blue_frame(seconds,red=False):
         time.sleep(.25)
     return False
 def check_vod_badge():
-    key("DPAD_CENTER")
-    visible("1280×720 · HD",timeout=6)
-    time.sleep(3)
-    assert "1280×720 · HD" not in adb("exec-out","uiautomator","dump","/dev/tty"),"Badge stayed on screen"
+    result=adb("shell","am","instrument","-w","net.streamnova.fixture/.QualityProbe")
+    assert "quality=passed" in result,result
 def wait_tune(name):
     end=time.monotonic()+30
     while name not in TV.tuned:

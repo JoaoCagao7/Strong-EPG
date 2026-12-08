@@ -5,8 +5,8 @@ android="$ANDROID_HOME/platforms/android-36/android.jar"
 source=preview-v1/instrumentation
 out="$RUNNER_TEMP/guide-fixture"
 mkdir -p "$out/classes"
-javac -source 8 -target 8 -encoding UTF-8 -classpath "$android" -d "$out/classes" "$source/SeedGuide.java"
-"$sdk/d8" --lib "$android" --min-api 23 --output "$out" "$out/classes/net/streamnova/fixture/SeedGuide.class"
+javac -source 8 -target 8 -encoding UTF-8 -classpath "$android" -d "$out/classes" "$source/SeedGuide.java" "$source/QualityProbe.java"
+"$sdk/d8" --lib "$android" --min-api 23 --output "$out" "$out"/classes/net/streamnova/fixture/*.class
 "$sdk/aapt2" link --manifest "$source/AndroidManifest.xml" -I "$android" -o "$out/fixture.apk"
 (cd "$out" && zip -q fixture.apk classes.dex)
 "$sdk/zipalign" -f 4 "$out/fixture.apk" "$out/aligned.apk"
