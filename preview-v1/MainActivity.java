@@ -626,20 +626,23 @@ public final class MainActivity extends Activity {
             "Restore original name",
             "Move to position…"
         };
-        if(prefs.isMerged(category.id)){
-            actions=java.util.Arrays.copyOf(actions,9);
-            actions[7]="Edit merged category";actions[8]="Unmerge category";
+        boolean merged=prefs.isMerged(category.id);
+        List<String> choices=new ArrayList<>();
+        if(merged){
+            choices.add("Edit merged category");choices.add("Unmerge category");
         }
+        Collections.addAll(choices,actions);
         new android.app.AlertDialog.Builder(this)
             .setTitle(prefs.name(category))
-            .setItems(actions,(dialog,action)->{
-                if(action==7){editMerge(prefs,category);return;}
-                if(action==8){
+            .setItems(choices.toArray(new String[0]),(dialog,index)->{
+                if(merged&&index==0){editMerge(prefs,category);return;}
+                if(merged&&index==1){
                     new android.app.AlertDialog.Builder(this).setTitle("Unmerge category?")
                         .setMessage("The source categories will return with their saved names and preferences.")
                         .setPositiveButton("Unmerge",(d,w)->{prefs.unmerge(category.id);changedCategories();})
                         .setNegativeButton("Cancel",(d,w)->showManageCategories()).show();return;
                 }
+                int action=merged?index-2:index;
                 if(action==0){
                     EditText input=edit("Category name",false);
                     input.setText(prefs.name(category));
