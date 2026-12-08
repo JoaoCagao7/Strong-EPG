@@ -265,13 +265,21 @@ final class GuideRepository {
         return matched==null?null:byId.get(matched);
     }
 
-    String nowText(Models.Channel channel){
+    private Models.Programme airing(Models.Channel channel){
         List<Models.Programme> shows=forChannel(channel);
         if(shows!=null){
             long now=System.currentTimeMillis();
-            for(Models.Programme p:shows)if(p.start<=now&&p.end>now)return SportsListing.label(p.title,p.subtitle,p.description);
+            for(Models.Programme p:shows)if(p.start<=now&&p.end>now)return p;
         }
-        return "Schedule unavailable";
+        return null;
+    }
+    String nowText(Models.Channel channel){
+        Models.Programme p=airing(channel);
+        return p==null?"Schedule unavailable":p.title;
+    }
+    String liveListing(Models.Channel channel){
+        Models.Programme p=airing(channel);
+        return p==null?"Schedule unavailable":SportsListing.label(p.title,p.subtitle,p.description);
     }
     String nextText(Models.Channel channel){
         List<Models.Programme> shows=forChannel(channel);

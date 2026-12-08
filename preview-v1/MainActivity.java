@@ -792,7 +792,7 @@ public final class MainActivity extends Activity {
         }
         void bind(Models.Channel next,boolean saved){
             channel=next;info.setContentDescription(next.name);name.setText(next.name);
-            String current=guide.nowText(next);
+            String current=guide.liveListing(next);
             now.setText(guideLoading&&current.equals("Schedule unavailable")?"":current);
             logo.setImageDrawable(null);ChannelArt.load(next.logo,logo);
             star.setText(saved?"★":"☆");star.setContentDescription(favouriteLabelForRow(saved,next.name));
