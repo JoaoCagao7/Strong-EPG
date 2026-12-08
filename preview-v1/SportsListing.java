@@ -29,21 +29,27 @@ final class SportsListing {
         String league=sport.split(" ")[0].toUpperCase(Locale.ROOT);
         if(sport.toLowerCase(Locale.ROOT).startsWith("formula "))league="F1";
         else if(!league.matches("NBA|WNBA|NFL|NHL|PWHL|MLB|UFC|F1"))league=sport;
+        boolean motorsport=league.equals("F1")||league.equalsIgnoreCase("MotoGP")||league.equalsIgnoreCase("NASCAR");
         for(String raw:new String[]{detail,subtitle}){
             String candidate=raw.trim();
             if(candidate.isEmpty()||candidate.length()>140||PLACEHOLDER.matcher(candidate).find())continue;
-            if(VERSUS.matcher(candidate).find()&&!VENUE.matcher(candidate).lookingAt())
-                return league+" · "+VERSUS.matcher(candidate).replaceFirst(" vs ");
             if(SESSION.matcher(candidate).find())return league+" · "+candidate;
+            if(!motorsport&&VERSUS.matcher(candidate).find()&&!VENUE.matcher(candidate).lookingAt())
+                return league+" · "+VERSUS.matcher(candidate).replaceFirst(" vs ");
+            // A subtitle is the guide's explicit event label, including individual sports
+            // such as golf where the tournament has no pair of opposing teams.
+            if(raw==subtitle&&!candidate.equalsIgnoreCase(sport)&&!candidate.equalsIgnoreCase(title)
+                    &&!candidate.matches("(?i)^(?:live|sports?|episode \\d+|coverage|new)$")
+                    &&!candidate.toLowerCase(Locale.ROOT).startsWith("from "))return league+" · "+candidate;
         }
         if(!detail.isEmpty()&&!PLACEHOLDER.matcher(detail).find())return title;
         String desc=description.trim();
-        if((league.equals("F1")||league.equals("UFC")||league.equalsIgnoreCase("MotoGP"))&&!desc.isEmpty()){
+        if((motorsport||league.equals("UFC"))&&!desc.isEmpty()){
             String event=desc.split("[.!?]\\s+|\\s+from\\s+",2)[0].replaceFirst("[.!?]$","").trim();
             if(event.length()<=85&&SESSION.matcher(event).find()&&!event.toLowerCase(Locale.ROOT).startsWith("from "))
                 return league+" · "+event;
         }
-        if(!VENUE.matcher(desc).lookingAt()){
+        if(!motorsport&&!VENUE.matcher(desc).lookingAt()){
             String sentence=desc.split("[.!?]\\s+",2)[0];
             Matcher pair=PAIR.matcher(sentence);
             if(pair.find()){

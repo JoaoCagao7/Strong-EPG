@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+mkdir -p "$RUNNER_TEMP/sports-label-test"
+javac -d "$RUNNER_TEMP/sports-label-test" preview-v1/SportsListing.java preview-v1/tests/SportsListingTest.java
+java -cp "$RUNNER_TEMP/sports-label-test" net.streamnova.tv.SportsListingTest
 bash preview-v1/test-live-buffer.sh
 sdk="$ANDROID_HOME/build-tools/35.0.0"
 # The isolated emulator copy uses its own disposable signing identity.
