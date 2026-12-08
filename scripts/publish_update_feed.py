@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Browse every Movies and Series category with the remote. Restore hidden categories from their own list. Find Liga Portugal fixtures and Portuguese channels under Sports > Soccer."
+    "notes":"See sports matchups in Live TV when guide details are available. Merge categories into a named A–Z list in Settings, edit its sources, or unmerge to restore them."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

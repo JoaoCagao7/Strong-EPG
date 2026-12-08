@@ -12,7 +12,7 @@ final class BulkCategories extends TvDesign {
     private enum Mode {BROWSE,SELECT,PLACE}
     private final Activity owner;
     private final CategorySettings prefs;
-    private final List<Models.Category> groups,shown=new ArrayList<>();
+    private final List<Models.Category> sources,groups,shown=new ArrayList<>();
     private final Set<String> selected=new HashSet<>();
     private final Open open;
     private final Runnable saved;
@@ -29,7 +29,7 @@ final class BulkCategories extends TvDesign {
     private String selectionQuery="";
 
     BulkCategories(Activity owner,CategorySettings prefs,List<Models.Category> groups,Open open,Runnable saved){
-        super(owner);this.owner=owner;this.prefs=prefs;this.groups=prefs.ordered(groups,true);this.open=open;this.saved=saved;
+        super(owner);this.owner=owner;this.prefs=prefs;this.sources=groups;this.groups=prefs.ordered(groups,true);this.open=open;this.saved=saved;
         int count=0;for(Models.Category c:this.groups)if(prefs.hidden(c.id))count++;
         hiddenCount=count;
         dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
@@ -132,16 +132,32 @@ final class BulkCategories extends TvDesign {
         });
         boolean hidden=false,visible=false;
         for(String id:selected){if(prefs.hidden(id))hidden=true;else visible=true;}
+        if(!hiddenOnly&&selected.size()>=2&&canMerge())
+            option("Merge selected",this::nameMerge);
         if(visible)option("Hide selected",()->{prefs.setHidden(selected,true);finish();});
         if(hidden)option("Restore selected",()->{prefs.setHidden(selected,false);finish();});
         option("Cancel",this::closePanel);panel.getChildAt(1).setFocusableInTouchMode(true);panel.getChildAt(1).requestFocus();
+    }
+    private boolean canMerge(){
+        for(String id:selected)if(prefs.isMerged(id))return false;
+        return true;
+    }
+    private void nameMerge(){
+        EditText name=new EditText(owner);name.setSingleLine();name.setHint("Category name");
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(48)});
+        AlertDialog prompt=new AlertDialog.Builder(owner).setTitle("Name merged category").setView(name)
+            .setNegativeButton("Cancel",null).setPositiveButton("Merge",null).create();
+        prompt.show();prompt.getButton(-1).setOnClickListener(v->{
+            if(name.getText().toString().trim().isEmpty()){name.setError("Enter a name");return;}
+            prefs.merge(name.getText().toString(),selected,sources);prompt.dismiss();finish();
+        });
     }
     private void closePanel(){panel.setVisibility(View.GONE);list.requestFocus();list.setSelection(previousRow);}
     private void destinations(){
         mode=Mode.PLACE;panel.setVisibility(View.GONE);query.setText("");bar();filter();
         if(shown.isEmpty())primary.requestFocus();else{list.requestFocus();list.setSelection(0);}
     }
-    private void place(String before){prefs.moveTogether(selected,before,groups);finish();}
+    private void place(String before){prefs.moveTogether(selected,before,sources);finish();}
     private void finish(){dialog.dismiss();saved.run();}
     private void back(){
         if(panel.getVisibility()==View.VISIBLE){closePanel();return;}

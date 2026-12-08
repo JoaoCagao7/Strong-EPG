@@ -45,8 +45,8 @@ final class PreviewGuide extends TvDesign {
         new AlertDialog.Builder(activity).setTitle("Guide categories").setItems(labels.toArray(new String[0]),(d,i)->{
             filter=i==0?null:i==1?"":groups.get(i-2).id;
             channels=new ArrayList<>();
-            for(Models.Channel ch:visible)if(filter==null || (filter.isEmpty()?favourites.contains(ch.id):filter.equals(ch.categoryId)))channels.add(ch);
-            page=0;channelFocus="";render();
+            for(Models.Channel ch:visible)if(filter==null || (filter.isEmpty()?favourites.contains(ch.id):prefs.contains(filter,ch.categoryId)))channels.add(ch);
+            prefs.sortMergedChannels(filter,channels);page=0;channelFocus="";render();
         }).show();
     }
     void tool(LinearLayout bar,String name,int width,Runnable run,boolean enabled){

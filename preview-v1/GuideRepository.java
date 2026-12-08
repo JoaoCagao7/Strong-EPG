@@ -108,8 +108,9 @@ final class GuideRepository {
                         in.beginArray();while(in.hasNext()){
                             in.beginArray();String title=in.nextString();long start=in.nextLong(),end=in.nextLong();
                             String desc=in.hasNext()?in.nextString():"";
+                            String subtitle=in.hasNext()?in.nextString():"";
                             while(in.hasNext())in.skipValue();in.endArray();
-                            rows.add(new Models.Programme(title,start,end,desc));
+                            rows.add(new Models.Programme(title,start,end,desc,subtitle));
                         }in.endArray();shows.put(id,rows);
                     }in.endObject();
                 }else in.skipValue();
@@ -208,10 +209,12 @@ final class GuideRepository {
                     long start=keep?times.parse(xml.getAttributeValue(null,"start")):0;
                     long end=keep?times.parse(xml.getAttributeValue(null,"stop")):0;
                     boolean inWindow=keep&&end>now&&start<cutoff&&start<end;
-                    String title="",description="";
+                    String title="",description="",subtitle="";
                     while(xml.next()!=XmlPullParser.END_DOCUMENT){
                         if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"title".equals(xml.getName())){
                             title=xml.nextText();
+                        }else if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"sub-title".equals(xml.getName())){
+                            String value=xml.nextText();if(subtitle.isEmpty())subtitle=value.substring(0,Math.min(160,value.length()));
                         }else if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"desc".equals(xml.getName())){
                             String value=xml.nextText();description=value.substring(0,Math.min(420,value.length()));
                         }else if(xml.getEventType()==XmlPullParser.END_TAG&&"programme".equals(xml.getName()))break;
@@ -219,7 +222,7 @@ final class GuideRepository {
                     if(!inWindow||title.trim().isEmpty())continue;
                     List<Models.Programme> list=programmes.get(key);
                     if(list==null){list=new ArrayList<>();programmes.put(key,list);}
-                    list.add(new Models.Programme(title.trim(),start,end,description));
+                    list.add(new Models.Programme(title.trim(),start,end,description,subtitle));
                 }
             }
         }
@@ -242,7 +245,11 @@ final class GuideRepository {
             out.endObject().name("shows").beginObject();
             for(Map.Entry<String,List<Models.Programme>> e:shows.entrySet()){
                 out.name(e.getKey()).beginArray();
-                for(Models.Programme p:e.getValue())out.beginArray().value(p.title).value(p.start).value(p.end).value(p.description).endArray();
+                for(Models.Programme p:e.getValue()){
+                    out.beginArray().value(p.title).value(p.start).value(p.end).value(p.description);
+                    if(!p.subtitle.isEmpty())out.value(p.subtitle);
+                    out.endArray();
+                }
                 out.endArray();
             }out.endObject().endObject();
         }
@@ -262,7 +269,7 @@ final class GuideRepository {
         List<Models.Programme> shows=forChannel(channel);
         if(shows!=null){
             long now=System.currentTimeMillis();
-            for(Models.Programme p:shows)if(p.start<=now&&p.end>now)return p.title;
+            for(Models.Programme p:shows)if(p.start<=now&&p.end>now)return SportsListing.label(p.title,p.subtitle,p.description);
         }
         return "Schedule unavailable";
     }

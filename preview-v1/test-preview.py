@@ -102,7 +102,7 @@ visible("Manage categories",click=True);visible("Movie categories")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 visible("Live TV",click=True)
-visible("☆")
+visible("☆");visible("NBA · Toronto Raptors vs Boston Celtics")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-live.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 visible("☆",click=True)
@@ -282,6 +282,22 @@ visible("Move together",click=True);visible("Move to end");visible("Collection 1
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
 key("BACK")
+# Merge sources in the manager, reopen the app, tune the merged list and undo the projection.
+visible("Live TV categories",click=True);visible("Select multiple",click=True)
+visible("Regional",click=True);visible("QA Sports",click=True);visible("Actions (2)",click=True)
+visible("Merge selected",click=True);type_in("Category name","Combined");visible("Merge",click=True)
+visible("Combined");key("BACK")
+adb("shell","am","force-stop","net.streamnova.tv.preview")
+adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
+visible("Live TV",click=True);visible("Combined",click=True);visible("COMBINED  (15004)")
+tree=adb("exec-out","uiautomator","dump","/dev/tty")
+assert tree.index('text="Formula 1"')<tree.index('text="NBA TV"'),"Merged channels are not sorted"
+visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
+visible("Settings",click=True);visible("Live TV categories",click=True);visible("Combined",click=True)
+visible("Edit merged category",click=True);visible("Regional");visible("Cancel",click=True)
+visible("Combined",click=True);visible("Unmerge category",click=True);visible("Unmerge",click=True)
+visible("QA Sports");visible("Regional");key("BACK")
+print("Live category merge survived restart, sorted channels A–Z and kept sports listings; unmerge restored sources.")
 # A hidden source must disappear even after a warm return or process restart.
 visible("Live TV categories",click=True);visible("Select multiple",click=True)
 visible("QA Sports",click=True);visible("Actions (1)",click=True);visible("Hide selected",click=True);visible("Select multiple");visible("Hidden categories (1)");key("BACK")

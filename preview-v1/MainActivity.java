@@ -423,7 +423,8 @@ public final class MainActivity extends Activity {
     List<Models.Channel> multiChannels(String id){
         List<Models.Channel> out=new ArrayList<>();Set<String> fav=favourites();
         for(Models.Channel ch:lineup.channels)if(!categories().hidden(ch.categoryId)&&
-            (id.equals("ALL")||id.equals("FAV")&&fav.contains(ch.id)||id.equals(ch.categoryId)))out.add(ch);
+            (id.equals("ALL")||id.equals("FAV")&&fav.contains(ch.id)||categories().contains(id,ch.categoryId)))out.add(ch);
+        categories().sortMergedChannels(id,out);
         return out;
     }
     String schedule(String id){
@@ -568,7 +569,7 @@ public final class MainActivity extends Activity {
             String[] instructions={
                 "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right for actions. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
                 "Open a title to favourite it. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };
@@ -625,9 +626,20 @@ public final class MainActivity extends Activity {
             "Restore original name",
             "Move to position…"
         };
+        if(prefs.isMerged(category.id)){
+            actions=java.util.Arrays.copyOf(actions,9);
+            actions[7]="Edit merged category";actions[8]="Unmerge category";
+        }
         new android.app.AlertDialog.Builder(this)
             .setTitle(prefs.name(category))
             .setItems(actions,(dialog,action)->{
+                if(action==7){editMerge(prefs,category);return;}
+                if(action==8){
+                    new android.app.AlertDialog.Builder(this).setTitle("Unmerge category?")
+                        .setMessage("The source categories will return with their saved names and preferences.")
+                        .setPositiveButton("Unmerge",(d,w)->{prefs.unmerge(category.id);changedCategories();})
+                        .setNegativeButton("Cancel",(d,w)->showManageCategories()).show();return;
+                }
                 if(action==0){
                     EditText input=edit("Category name",false);
                     input.setText(prefs.name(category));
@@ -665,8 +677,27 @@ public final class MainActivity extends Activity {
             }).setNegativeButton("Back",(dialog,which)->showManageCategories()).show();
     }
 
+    private void editMerge(CategorySettings prefs,Models.Category group){
+        Set<String> members=prefs.members(group.id);
+        List<Models.Category> choices=new ArrayList<>();
+        for(Models.Category c:managed)if(members.contains(c.id)||(!prefs.hidden(c.id)&&prefs.groupFor(c.id).equals(c.id)))choices.add(c);
+        String[] labels=new String[choices.size()];boolean[] checked=new boolean[choices.size()];
+        for(int i=0;i<labels.length;i++){Models.Category c=choices.get(i);labels[i]=prefs.name(c);checked[i]=members.contains(c.id);}
+        android.app.AlertDialog picker=new android.app.AlertDialog.Builder(this)
+            .setTitle("Edit merged category").setMultiChoiceItems(labels,checked,(d,i,on)->{
+                String id=choices.get(i).id;if(on)members.add(id);else members.remove(id);
+                ((android.app.AlertDialog)d).getButton(-1).setEnabled(members.size()>=2);
+            }).setPositiveButton("Save",(d,w)->{prefs.changeMembers(group.id,members);changedCategories();})
+            .setNegativeButton("Cancel",(d,w)->showManageCategories()).create();
+        picker.show();
+    }
+
     private void changedCategories(){
-        if(managementPrefs==categories()){invalidateSports();prepareSports(true);}
+        if(managementPrefs==categories()){
+            selectedCategory=categories().groupFor(selectedCategory);
+            if(selectedCategory.startsWith("merged:")&&!categories().isMerged(selectedCategory))selectedCategory="ALL";
+            invalidateSports();prepareSports(true);
+        }
         if(!"ALL".equals(selectedCategory) && !"FAV".equals(selectedCategory)
             && categories().hidden(selectedCategory))selectedCategory="ALL";
 
@@ -728,7 +759,7 @@ public final class MainActivity extends Activity {
     String watchAccount(){return cacheIdentity;}
 
     private String selectedCategoryName() {
-        for(Models.Category category:lineup.categories)
+        for(Models.Category category:categories().ordered(lineup.categories,false))
             if(category.id.equals(selectedCategory))
                 return categories().name(category).toUpperCase(Locale.US);
         return "CHANNELS";
@@ -751,7 +782,8 @@ public final class MainActivity extends Activity {
             logo=new android.widget.ImageView(MainActivity.this);logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             info.addView(logo,dp(50),dp(35));
             name=ui.label("",17,WHITE,true);name.setSingleLine();name.setPadding(dp(10),0,dp(8),0);
-            now=ui.label("",15,MUTED,false);now.setSingleLine();
+            now=ui.label("",15,MUTED,false);now.setMaxLines(1);
+            info.setOnFocusChangeListener((v,focused)->now.setMaxLines(focused?2:1));
             info.addView(name,new LinearLayout.LayoutParams(0,-1,1));
             info.addView(now,new LinearLayout.LayoutParams(0,-1,1));
             info.setOnClickListener(v->playFrom(channel,liveSelection));

@@ -46,7 +46,7 @@ public final class SeedGuide extends Instrumentation {
             // including a run started just before a half-hour boundary.
             long now=System.currentTimeMillis();
             JSONObject shows=new JSONObject();
-            String[][] rows={{"one","Hockey Central"},{"two","Sports Desk"},{"three","Toronto vs Boston"},{"four","Toronto vs Boston"}};
+            String[][] rows={{"one","Hockey Central"},{"two","Live: NBA Basketball"},{"three","Toronto vs Boston"},{"four","Toronto vs Boston"}};
             File file=new File(getTargetContext().getFilesDir(),"streamnova-guide-parsed-v2.json.gz");
             File xml=new File(getTargetContext().getCacheDir(),"streamnova-guide.xml.gz");
             java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("yyyyMMddHHmmss Z",Locale.US);
@@ -55,7 +55,7 @@ public final class SeedGuide extends Instrumentation {
                 out.write("<tv>");
                 for(String[] row:rows){
                     JSONArray list=new JSONArray();
-                    list.put(new JSONArray().put(row[1]).put(now-1800000L).put(now+1800000L).put("Coverage from the rink."));
+                    list.put(new JSONArray().put(row[1]).put(now-1800000L).put(now+1800000L).put("two".equals(row[0])?"The Raptors host the Celtics in NBA regular-season play.":"Coverage from the rink."));
                     list.put(new JSONArray().put("Evening highlights").put(now+1800000L).put(now+7200000L).put("Tonight’s games and interviews."));
                     shows.put(row[0],list);
                 }
@@ -73,7 +73,8 @@ public final class SeedGuide extends Instrumentation {
                         if(n==10&&t==0)title="United vs Arsenal (MW14) - Premier League 2026/27";
                         if(n==12&&t==0)title="TATA Indian Premier League: Rajasthan Royals vs Super Kings";
                         if(n==11&&t==2)title="Benfica vs Braga";
-                        out.write("<programme channel=\""+id+"\" start=\""+times[t]+"\" stop=\""+times[t+2]+"\"><title>"+title+"</title><desc>Coverage from the rink.</desc></programme>");
+                        String extra=n==1&&t==0?"<sub-title>Toronto Raptors vs Boston Celtics</sub-title>":"";
+                        out.write("<programme channel=\""+id+"\" start=\""+times[t]+"\" stop=\""+times[t+2]+"\"><title>"+title+"</title>"+extra+"<desc>Coverage from the rink.</desc></programme>");
                     }
                 }
                 out.write("</tv>");

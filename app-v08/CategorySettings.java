@@ -6,7 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.UUID;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +22,8 @@ final class CategorySettings {
     private final Set<String> starred=new HashSet<>();
     private final List<String> order=new ArrayList<>();
 
+    private final Map<String,String> mergedInto=new HashMap<>();
+    private final Map<String,String> groupNames=new HashMap<>();
     private int sortMode;
     private boolean explicitOrder;
     int sortMode(){return sortMode;}
@@ -44,6 +46,14 @@ final class CategorySettings {
                     if(!value.isEmpty())names.put(id,value);
                 }
             }
+            JSONObject groups=json.optJSONObject("mergedCategories");
+            if(groups!=null)for(java.util.Iterator<String> it=groups.keys();it.hasNext();){
+                String id=it.next();JSONObject group=groups.optJSONObject(id);
+                if(group==null)continue;
+                Set<String> members=new HashSet<>();readIds(group.optJSONArray("sources"),members);
+                groupNames.put(id,group.optString("label","Merged category"));
+                for(String member:members)mergedInto.put(member,id);
+            }
             readIds(json.optJSONArray("hidden"),hidden);
             readIds(json.optJSONArray("starred"),starred);
             JSONArray savedOrder=json.optJSONArray("order");
@@ -63,6 +73,10 @@ final class CategorySettings {
     private void save() {
         try {
             JSONObject json=new JSONObject();
+            JSONObject groups=new JSONObject();
+            for(String id:groupNames.keySet())groups.put(id,new JSONObject()
+                .put("label",groupNames.get(id)).put("sources",new JSONArray(members(id))));
+            json.put("mergedCategories",groups);
             json.put("names",new JSONObject(names));
             json.put("hidden",new JSONArray(new ArrayList<>(hidden)));
             json.put("starred",new JSONArray(new ArrayList<>(starred)));
@@ -77,7 +91,48 @@ final class CategorySettings {
         String renamed=names.get(category.id);
         return renamed==null?category.name:renamed;
     }
-    boolean hidden(String id){return hidden.contains(id);}
+    boolean hidden(String id){return hidden.contains(id)||hidden.contains(mergedInto.get(id));}
+    boolean isMerged(String id){return groupNames.containsKey(id);}
+    String groupFor(String source){String group=mergedInto.get(source);return group==null?source:group;}
+    boolean contains(String group,String source){return group.equals(groupFor(source));}
+    Set<String> members(String group){
+        Set<String> ids=new HashSet<>();
+        for(Map.Entry<String,String> e:mergedInto.entrySet())if(group.equals(e.getValue()))ids.add(e.getKey());
+        return ids;
+    }
+    void merge(String label,Set<String> sources,List<Models.Category> available){
+        String clean=label.trim();if(clean.isEmpty()||sources.size()<2)return;
+        List<Models.Category> visible=ordered(available,false);
+        Models.Category first=null;
+        for(Models.Category c:visible)if(sources.contains(c.id)){first=c;break;}
+        if(first==null)return;
+        for(String source:sources)if(isMerged(source)||mergedInto.containsKey(source)||hidden(source))return;
+        String id="merged:"+UUID.randomUUID();
+        groupNames.put(id,clean.substring(0,Math.min(48,clean.length())));
+        order.add(Math.max(0,order.indexOf(first.id)),id);
+        if(starred(first.id))starred.add(id);
+        for(String source:sources)mergedInto.put(source,id);
+        save();
+    }
+    void changeMembers(String id,Set<String> next){
+        if(!isMerged(id)||next.size()<2)return;
+        for(String source:next)if(isMerged(source)||(mergedInto.containsKey(source)&&!id.equals(mergedInto.get(source))))return;
+        mergedInto.values().removeAll(Collections.singleton(id));
+        for(String source:next)mergedInto.put(source,id);
+        save();
+    }
+    void unmerge(String id){
+        if(!isMerged(id))return;
+        mergedInto.values().removeAll(Collections.singleton(id));
+        groupNames.remove(id);names.remove(id);hidden.remove(id);starred.remove(id);order.remove(id);save();
+    }
+    void sortMergedChannels(String group,List<Models.Channel> channels){
+        if(!isMerged(group))return;
+        Set<String> seen=new HashSet<>();
+        java.util.Iterator<Models.Channel> it=channels.iterator();
+        while(it.hasNext())if(!seen.add(it.next().id))it.remove();
+        Collections.sort(channels,(a,b)->compareNames(a.name,b.name));
+    }
     boolean starred(String id){return starred.contains(id);}
     void rename(String id,String value){
         String clean=value==null?"":value.trim();
@@ -103,8 +158,15 @@ final class CategorySettings {
         Map<String,Integer> positions=new HashMap<>();
         for(int i=0;i<order.size();i++)positions.put(order.get(i),i);
         List<Models.Category> result=new ArrayList<>();
-        for(Models.Category c:providerCategories)
-            if(showHidden || !hidden(c.id))result.add(c);
+        Set<String> emitted=new HashSet<>();
+        for(Models.Category c:providerCategories){
+            String id=groupFor(c.id);
+            if(!emitted.add(id)||(!showHidden&&hidden(id)))continue;
+            result.add(isMerged(id)?new Models.Category(id,groupNames.get(id)):c);
+        }
+        // Keep a group editable if all of its sources temporarily disappear.
+        for(Map.Entry<String,String> g:groupNames.entrySet())if(showHidden&&emitted.add(g.getKey()))
+            result.add(new Models.Category(g.getKey(),g.getValue()));
         if(sortMode==2)return result;
         if(sortMode==1){Collections.sort(result,(a,b)->name(a).compareToIgnoreCase(name(b)));return result;}
         Collections.sort(result,(a,b)->{
@@ -120,13 +182,19 @@ final class CategorySettings {
         for(int i=result.size()-1;i>=0;i--)if(!explicitOrder&&starred(result.get(i).id)!=starred(id))result.remove(i);
         return result;
     }
+    // Reorder visible slots without erasing the original positions of folded sources.
+    private void updateOrder(List<String> displayed){
+        Set<String> moving=new HashSet<>(displayed);int next=0;
+        for(int i=0;i<order.size();i++)if(moving.contains(order.get(i)))order.set(i,displayed.get(next++));
+        while(next<displayed.size())order.add(displayed.get(next++));
+    }
     void moveTogether(Set<String> selected,String before,List<Models.Category> available){
         List<String> moved=new ArrayList<>(),remaining=new ArrayList<>();
         for(Models.Category category:ordered(available,true))
             (selected.contains(category.id)?moved:remaining).add(category.id);
         int index=before==null?remaining.size():remaining.indexOf(before);
         if(moved.isEmpty()||index<0)return;
-        remaining.addAll(index,moved);order.clear();order.addAll(remaining);
+        remaining.addAll(index,moved);updateOrder(remaining);
         sortMode=0;explicitOrder=true;save();
     }
 
@@ -137,7 +205,7 @@ final class CategorySettings {
             if(list.get(i).id.equals(id))from=i;
             if(list.get(i).id.equals(target))to=i;
         }
-        if(from>=0&&to>=0){list.add(to,list.remove(from));order.clear();for(Models.Category c:list)order.add(c.id);}
+        if(from>=0&&to>=0){list.add(to,list.remove(from));List<String> ids=new ArrayList<>();for(Models.Category c:list)ids.add(c.id);updateOrder(ids);}
         save();
     }
 
@@ -152,9 +220,29 @@ final class CategorySettings {
         if(target<0||target>=ordered.size()||
             !explicitOrder&&starred(ordered.get(target).id)!=starred(id))return false;
         Collections.swap(ordered,current,target);
-        order.clear();
-        for(Models.Category c:ordered)order.add(c.id);
+        List<String> ids=new ArrayList<>();for(Models.Category c:ordered)ids.add(c.id);updateOrder(ids);
         save();
         return true;
+    }
+    /** Compare numeric runs without parsing potentially unbounded provider numbers. */
+    private static boolean digit(char c){return c>='0'&&c<='9';}
+    static int compareNames(String a,String b){
+        int i=0,j=0;
+        while(i<a.length()&&j<b.length()){
+            char x=a.charAt(i),y=b.charAt(j);
+            if(digit(x)&&digit(y)){
+                int endA=i+1,endB=j+1;
+                while(endA<a.length()&&digit(a.charAt(endA)))endA++;
+                while(endB<b.length()&&digit(b.charAt(endB)))endB++;
+                while(i+1<endA&&a.charAt(i)=='0')i++;
+                while(j+1<endB&&b.charAt(j)=='0')j++;
+                int length=(endA-i)-(endB-j);if(length!=0)return length;
+                while(i<endA){int cmp=a.charAt(i++)-b.charAt(j++);if(cmp!=0)return cmp;}
+            }else{
+                int cmp=Character.toLowerCase(x)-Character.toLowerCase(y);if(cmp!=0)return cmp;
+                i++;j++;
+            }
+        }
+        return (a.length()-i)-(b.length()-j);
     }
 }

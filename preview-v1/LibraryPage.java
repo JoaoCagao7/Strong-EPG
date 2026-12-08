@@ -182,10 +182,15 @@ final class LibraryPage extends TvDesign {
                 if(type.equals("Movie")&&section.equals("Series")||type.equals("Series")&&section.equals("Movies"))continue;
                 try{for(Entry entry:library(type)){
                     if(closed||generation!=task)return;
-                    if(!prefs.get(type).hidden(entry.category)&&(group.isEmpty()||group.equals(entry.category))
+                    if(!prefs.get(type).hidden(entry.category)&&(group.isEmpty()||prefs.get(type).contains(group,entry.category))
                             &&(term.isEmpty()||entry.name.toLowerCase(Locale.ROOT).contains(term)))found.add(entry);
                 }}
                 catch(Exception e){missing.add(type);}
+            }
+            if(!section.equals("Search")&&prefs.get(section.equals("Movies")?"Movie":"Series").isMerged(group)){
+                Set<String> seen=new HashSet<>();
+                java.util.Iterator<Entry> it=found.iterator();while(it.hasNext())if(!seen.add(it.next().id))it.remove();
+                Collections.sort(found,(a,b)->CategorySettings.compareNames(a.name,b.name));
             }
             owner.runOnUiThread(()->{if(!closed&&task==generation){
                 if(rail!=null&&!categoriesLoaded){

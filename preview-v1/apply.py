@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 values=app/"src/main/res/values"
 values.mkdir(exist_ok=True)
@@ -39,15 +39,15 @@ change(src/"CategorySettings.java","    void setHidden(String id", """    void s
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 22")
-change(gradle,"versionName '0.9.0'","versionName '1.2.2'" if production else "versionName '1.2.2-preview.1'")
+change(gradle,"versionCode 9","versionCode 23")
+change(gradle,"versionName '0.9.0'","versionName '1.3.0'" if production else "versionName '1.3.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
 change(src/"XtreamClient.java","    interface StageListener", (overlay/"CatalogApi.inc").read_text()+"\n    interface StageListener")
 models=src/"Models.java"
-change(models,'final String title;','final String title;\n        final String description;')
-change(models,'Programme(String title, long start, long end) {','Programme(String title,long start,long end){this(title,start,end,"");}\n        Programme(String title, long start, long end,String description) {\n            this.description=description;')
+change(models,'final String title;','final String title;\n        final String description,subtitle;')
+change(models,'Programme(String title, long start, long end) {','Programme(String title,long start,long end){this(title,start,end,"");}\n        Programme(String title, long start, long end,String description){this(title,start,end,description,\"\");}\n        Programme(String title,long start,long end,String description,String subtitle){\n            this.subtitle=subtitle;this.description=description;')
 shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")
 shutil.copy(overlay/("official-banner.webp" if production else "banner.webp"),resources/"streamnova_banner.webp")
 change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"','android:banner="@drawable/streamnova_banner"')
