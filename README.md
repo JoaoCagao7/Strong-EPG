@@ -82,6 +82,14 @@ Live TV reads sports matchup or session details from the tuned station’s XMLTV
 
 Under Settings → Manage categories, open Live TV, Movie or Series categories. Choose Select multiple, mark at least two visible source categories, then select Actions → Merge selected and enter a name. The merged list sorts its contents alphabetically using natural number order. Repeated provider IDs appear once and distinct feeds stay selectable. Select the merged category to rename it, edit its sources or unmerge it. The group belongs to this account and library on this device. Folding source categories into a group keeps their channels eligible for Sports. Hiding the group hides its sources until restored.
 
+#### 1.4.0 customer update
+
+Live channel labels omit recognized country and language prefixes such as `CA EN:` and `PT |`. The app keeps the full provider name for text search, EPG matching and classifying sports channels. City, station number and feed details remain visible.
+
+Open **Settings → Manage categories**, choose a library and select **Choose what I see**. Start with the current selection or choose **Start empty**. Use a country filter or search, then tick individual categories or select the whole filtered list. **Other** includes unrecognized prefixes and mixed-country merged groups. Press Right from a category to review the full set and the number hidden. Save applies the selection to that library on this device. **Undo visibility** restores the previous selection. In the Live TV sidebar, hold OK on a provider or merged category to move it to the top or hide it.
+
+Press OK during live, movie or episode playback to see the current video resolution alongside the controls. The badge uses the player's measured video dimensions and a quality label, including after switching to a lower-resolution feed. It disappears with the controls and stays hidden while dimensions are unknown.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
