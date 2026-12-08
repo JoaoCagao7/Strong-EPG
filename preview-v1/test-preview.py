@@ -9,7 +9,7 @@ import subprocess
 from tv_fixture import Fixture, ThreadingHTTPServer, adb, visible, type_in
 
 class TV(Fixture):
-    groups=[{"category_id":str(i),"category_name":("4K-TOP" if i==150 else "Collection "+str(i))} for i in range(1,151)]
+    groups=[{"category_id":str(i),"category_name":("4K-TOP" if i==150 else "PT | Cinema" if i==77 else "Collection "+str(i))} for i in range(1,151)]
     large=[{"stream_id":1000+i,"category_id":"8","name":"Regional "+str(i),"epg_channel_id":"regional"+str(i)} for i in range(4,15004)]
     for pos,name in enumerate(["PT | Sport TV 1","PT | DAZN 2","PT | RTP 1","Formula 1","NBA TV","UEFA Champions League","Premier League","PT | Benfica TV"]):
         large[pos]["name"]=name
@@ -23,7 +23,7 @@ class TV(Fixture):
         replies={
             "get_live_categories":[{"category_id":"7","category_name":"QA Sports"},{"category_id":"8","category_name":"Regional"}],
             "get_vod_categories":self.groups,"get_series_categories":self.groups,
-            "get_live_streams":[{"stream_id":11,"category_id":"7","name":"QA Channel"},{"stream_id":12,"category_id":"7","name":"QA Sports Two"},{"stream_id":13,"category_id":"7","name":"NHL | Toronto vs Boston | Canada"},{"stream_id":14,"category_id":"7","name":"NHL | Toronto vs Boston | US"}],
+            "get_live_streams":[{"stream_id":11,"category_id":"7","name":"CA EN: QA Channel"},{"stream_id":12,"category_id":"7","name":"QA Sports Two"},{"stream_id":13,"category_id":"7","name":"NHL | Toronto vs Boston | Canada"},{"stream_id":14,"category_id":"7","name":"NHL | Toronto vs Boston | US"}],
             "get_vod_streams":[{"stream_id":31,"name":"4K:TOP - Alpine Journey","category_id":"150","container_extension":"mp4"},{"stream_id":32,"name":"HD - Alpine Journey","category_id":"1","container_extension":"mp4"}],
             "get_vod_info":{"info":{"plot":"A winter journey."}},
             "get_series":[{"series_id":41,"name":"4K-NF - Harbour Street","category_id":"150"},{"series_id":43,"name":"HD - Harbour Street","category_id":"1"}],
@@ -130,6 +130,11 @@ def blue_frame(seconds,red=False):
             if not red and colour[2]>160 and max(colour[:2])<80:return True
         time.sleep(.25)
     return False
+def check_vod_badge():
+    key("DPAD_CENTER")
+    visible("1280×720 · HD",timeout=6)
+    time.sleep(3)
+    assert "1280×720 · HD" not in adb("exec-out","uiautomator","dump","/dev/tty"),"Badge stayed on screen"
 def wait_tune(name):
     end=time.monotonic()+30
     while name not in TV.tuned:
@@ -140,7 +145,7 @@ def shot(name):
         subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
 key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
-time.sleep(1);key("DPAD_CENTER");visible("TV guide");shot("player")
+time.sleep(1);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
 visible("Pause",click=True);visible("Resume")
 count=TV.segments
 deadline=time.monotonic()+16
@@ -171,9 +176,9 @@ visible("Sports",click=True);visible("NFL");shot("sports")
 visible("On now");visible("Watch event")
 assert 'text="Portuguese Sports"' not in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("Soccer",click=True);visible("Liga Portugal",click=True);visible("Portuguese channels")
-visible("PT | RTP 1");visible("PT | Sport TV 1")
+visible("RTP 1");visible("Sport TV 1")
 visible("Benfica vs Porto");shot("sports-portuguese")
-visible("Watch event",click=True);visible("PT | Sport TV 1   ·   Regional");visible("PT | DAZN 2   ·   Regional");key("BACK")
+visible("Watch event",click=True);visible("Sport TV 1   ·   Regional");visible("DAZN 2   ·   Regional");key("BACK")
 visible("NHL",click=True);visible("Watch event",click=True);visible("Choose broadcast");visible("NHL | Toronto vs Boston | Canada   ·   QA Sports");shot("broadcast");key("BACK")
 visible("F1",click=True);visible("Practice at Monza");visible("Event details");shot("sports-quiet")
 visible("Event details",click=True);visible("Back",click=True)
@@ -229,6 +234,7 @@ visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "32.mp4" in TV.vod and blue_frame(12),"No rendered 720p movie frame"
+check_vod_badge()
 assert blue_frame(18,red=True),"Movie did not reach its second scene"
 key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
@@ -242,7 +248,7 @@ visible("Play HD version",click=True)
 end=time.monotonic()+25
 while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
-time.sleep(3)
+check_vod_badge()
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
@@ -253,6 +259,15 @@ key("BACK");visible("Movies",click=True);visible("41 titles")
 visible("Series",click=True);visible("42 titles")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Hidden categories (1)",click=True);visible("Collection 1  (hidden)",click=True)
 visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");visible("Movies",click=True);visible("42 titles")
+# Save a draft across country and text filters. Undo restores the previous visibility.
+visible("Settings",click=True);visible("Movie categories",click=True);visible("Choose what I see",click=True)
+visible("Start empty",click=True);visible("All countries",click=True);visible("Portugal",click=True)
+visible("Select all in list",click=True);visible("Review (1)")
+visible("Portugal",click=True);visible("All countries",click=True);type_in("Search categories","TOP")
+visible("4K-TOP",click=True);visible("Review (2)",click=True);visible("2 visible · 148 hidden");visible("Save",click=True)
+visible("Hidden categories (148)");visible("Undo visibility",click=True)
+visible("Collection 1");assert "Hidden categories (148)" not in adb("exec-out","uiautomator","dump","/dev/tty")
+key("BACK")
 # Selections survive changing the query and remain scoped to the relevant catalogue.
 visible("Settings",click=True);visible("Movie categories",click=True);focused("Select multiple");key("DPAD_CENTER")
 type_in("Find a category","Collection");visible("Collection 1",click=True)
@@ -367,6 +382,14 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
+visible("Live TV",click=True);visible("Regional");hold("Regional")
+visible("Move to top",click=True);visible("Regional")
+xml=adb("exec-out","uiautomator","dump","/dev/tty")
+assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
+hold("Regional");visible("Hide category",click=True)
+visible("Settings",click=True);visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
+visible("Regional  (hidden)")
+print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
 logs=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")

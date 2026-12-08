@@ -24,6 +24,7 @@ final class CategorySettings {
 
     private final Map<String,String> mergedInto=new HashMap<>();
     private final Map<String,String> groupNames=new HashMap<>();
+    private final Map<String,Boolean> previousVisibility=new HashMap<>();
     private int sortMode;
     private boolean explicitOrder;
     int sortMode(){return sortMode;}
@@ -54,6 +55,10 @@ final class CategorySettings {
                 groupNames.put(id,group.optString("label","Merged category"));
                 for(String member:members)mergedInto.put(member,id);
             }
+            JSONObject undo=json.optJSONObject("visibilityUndo");
+            if(undo!=null)for(java.util.Iterator<String> it=undo.keys();it.hasNext();){
+                String id=it.next();previousVisibility.put(id,undo.optBoolean(id));
+            }
             readIds(json.optJSONArray("hidden"),hidden);
             readIds(json.optJSONArray("starred"),starred);
             JSONArray savedOrder=json.optJSONArray("order");
@@ -78,6 +83,7 @@ final class CategorySettings {
                 .put("label",groupNames.get(id)).put("sources",new JSONArray(members(id))));
             json.put("mergedCategories",groups);
             json.put("names",new JSONObject(names));
+            json.put("visibilityUndo",new JSONObject(previousVisibility));
             json.put("hidden",new JSONArray(new ArrayList<>(hidden)));
             json.put("starred",new JSONArray(new ArrayList<>(starred)));
             json.put("explicitOrder",explicitOrder);
@@ -107,6 +113,7 @@ final class CategorySettings {
         for(Models.Category c:visible)if(sources.contains(c.id)){first=c;break;}
         if(first==null)return;
         for(String source:sources)if(isMerged(source)||mergedInto.containsKey(source)||hidden(source))return;
+        previousVisibility.clear();
         String id="merged:"+UUID.randomUUID();
         groupNames.put(id,clean.substring(0,Math.min(48,clean.length())));
         order.add(Math.max(0,order.indexOf(first.id)),id);
@@ -117,12 +124,14 @@ final class CategorySettings {
     void changeMembers(String id,Set<String> next){
         if(!isMerged(id)||next.size()<2)return;
         for(String source:next)if(isMerged(source)||(mergedInto.containsKey(source)&&!id.equals(mergedInto.get(source))))return;
+        previousVisibility.clear();
         mergedInto.values().removeAll(Collections.singleton(id));
         for(String source:next)mergedInto.put(source,id);
         save();
     }
     void unmerge(String id){
         if(!isMerged(id))return;
+        previousVisibility.clear();
         mergedInto.values().removeAll(Collections.singleton(id));
         groupNames.remove(id);names.remove(id);hidden.remove(id);starred.remove(id);order.remove(id);save();
     }
@@ -140,7 +149,25 @@ final class CategorySettings {
         if(clean.isEmpty())names.remove(id);else names.put(id,clean);
         save();
     }
+    boolean canUndoVisibility(){return !previousVisibility.isEmpty();}
+    void chooseVisible(List<Models.Category> groups,Set<String> visible){
+        Map<String,Boolean> changes=new HashMap<>();
+        for(Models.Category c:groups){
+            boolean wasHidden=hidden.contains(c.id),hide=!visible.contains(c.id);
+            if(hide==wasHidden)continue;
+            changes.put(c.id,wasHidden);
+            if(hide)hidden.add(c.id);else hidden.remove(c.id);
+        }
+        if(!changes.isEmpty()){previousVisibility.clear();previousVisibility.putAll(changes);save();}
+    }
+    void undoVisibility(){
+        for(Map.Entry<String,Boolean> e:previousVisibility.entrySet()){
+            if(e.getValue())hidden.add(e.getKey());else hidden.remove(e.getKey());
+        }
+        previousVisibility.clear();save();
+    }
     void setHidden(String id,boolean value){
+        previousVisibility.clear();
         if(value)hidden.add(id);else hidden.remove(id);
         save();
     }

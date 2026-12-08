@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"See sports matchups in Live TV when guide details are available. Merge categories into a named A–Z list in Settings, edit its sources, or unmerge to restore them."
+    "notes":"Cleaner channel names, a country-filtered category picker with review and undo, and video quality inside live, movie and series controls. Hold OK on a Live TV category for quick actions."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

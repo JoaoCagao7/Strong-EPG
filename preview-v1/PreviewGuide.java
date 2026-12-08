@@ -83,11 +83,11 @@ final class PreviewGuide extends TvDesign {
             LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);focus(station,TILE);
             ImageView logo=new ImageView(context);logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
-            TextView stationName=label(ch.name,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
-            station.setContentDescription(ch.name);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
+            TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
+            station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
             if(activity instanceof MainActivity)station.setOnLongClickListener(v->{
                 ((MainActivity)activity).channelOptions(ch,()->watch.play(ch));return true;});
-            station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;detail.setText(ch.name+"   ·   "+guide.nowText(ch));}});
+            station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;detail.setText(ch.display+"   ·   "+guide.nowText(ch));}});
             long cursor=start;List<Models.Programme> shows=guide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;
@@ -103,16 +103,16 @@ final class PreviewGuide extends TvDesign {
     }
     View cell(LinearLayout row,Models.Channel ch,Models.Programme p,long a,long b){
         String name=p==null?"No listing":p.title;
-        String info=p==null?ch.name+"   ·   No programme listed":time(p.start)+"–"+time(p.end)+"   "+p.title;
+        String info=p==null?ch.display+"   ·   No programme listed":time(p.start)+"–"+time(p.end)+"   "+p.title;
         boolean live=p!=null&&p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis();
         TextView cell=action(name,()->{
             if(p==null || (p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis()))watch.play(ch);
-            else new AlertDialog.Builder(activity).setTitle(p.title).setMessage(ch.name+"\n"+time(p.start)+" – "+time(p.end))
+            else new AlertDialog.Builder(activity).setTitle(p.title).setMessage(ch.display+"\n"+time(p.start)+" – "+time(p.end))
                     .setNegativeButton("Close",null).setPositiveButton("Watch channel live",(d,w)->watch.play(ch)).show();
         });
         cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff55232a:TILE);
         cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;detail.setText(info+(p==null||p.description.isEmpty()?"":"\n"+p.description));}});
-        cell.setContentDescription(ch.name+", "+info);
+        cell.setContentDescription(ch.display+", "+info);
         row.addView(cell,new LinearLayout.LayoutParams(0,-1,(float)(b-a)/SPAN));return cell;
     }
 }

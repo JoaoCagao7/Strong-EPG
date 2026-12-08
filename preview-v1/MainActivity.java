@@ -525,6 +525,21 @@ public final class MainActivity extends Activity {
             selectedCategory=id;
             updateCategoryMark(previous);updateCategoryMark(id);renderChannels();
         });
+        if(!id.equals("ALL")&&!id.equals("FAV"))button.setOnLongClickListener(v->{
+            new android.app.AlertDialog.Builder(this).setTitle(name).setItems(new String[]{"Move to top","Hide category"},(d,i)->{
+                CategorySettings prefs=categories();
+                if(i==0){
+                    List<Models.Category> visible=prefs.ordered(lineup.categories,false);
+                    if(!visible.isEmpty()&&!visible.get(0).id.equals(id))
+                        prefs.moveTogether(Collections.singleton(id),visible.get(0).id,lineup.categories);
+                }else{
+                    prefs.setHidden(id,true);if(id.equals(selectedCategory))selectedCategory="ALL";
+                    invalidateSports();prepareSports(true);
+                }
+                renderCategories();renderChannels();
+                Button target=categoryButtons.get(i==0?id:selectedCategory);if(target!=null)target.requestFocus();
+            }).setNegativeButton("Cancel",null).show();return true;
+        });
         button.setTextSize(16);button.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         categoryButtons.put(id,button);categoryNames.put(id,name);
         updateCategoryMark(id);categoryColumn.addView(button,margins(-1,50,4));
@@ -569,7 +584,7 @@ public final class MainActivity extends Activity {
             String[] instructions={
                 "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
+                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Choose what I see to select categories by country or search, then review and save. Hold OK on a Live TV category to hide it or move it to the top. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
                 "Open a title to favourite it. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };
@@ -748,7 +763,7 @@ public final class MainActivity extends Activity {
     void channelOptions(Models.Channel channel,Runnable play,boolean recent){
         List<String> options=new ArrayList<>(java.util.Arrays.asList("Play",favouriteLabel(channel.id),"View in TV guide"));
         if(recent)options.add("Remove from recently watched");
-        TitleMenu.show(this,channel.name,options,(d,i)->{
+        TitleMenu.show(this,channel.display,options,(d,i)->{
                     if(i==0)play.run();
                     else if(i==1)toggleFavourite(channel.id);
                     else if(i==2){lastChannel=channel.id;navigate(Screen.GUIDE);}
@@ -794,11 +809,11 @@ public final class MainActivity extends Activity {
             star=button("",()->toggleFavourite(channel.id));row.addView(star,margins(55,50,0));
         }
         void bind(Models.Channel next,boolean saved){
-            channel=next;info.setContentDescription(next.name);name.setText(next.name);
+            channel=next;info.setContentDescription(next.display);name.setText(next.display);
             String current=guide.liveListing(next);
             now.setText(guideLoading&&current.equals("Schedule unavailable")?"":current);
             logo.setImageDrawable(null);ChannelArt.load(next.logo,logo);
-            star.setText(saved?"★":"☆");star.setContentDescription(favouriteLabelForRow(saved,next.name));
+            star.setText(saved?"★":"☆");star.setContentDescription(favouriteLabelForRow(saved,next.display));
         }
         private String favouriteLabelForRow(boolean saved,String name){
             return (saved?"Remove from favourites: ":"Add to favourites: ")+name;
@@ -826,7 +841,7 @@ public final class MainActivity extends Activity {
             intent.putExtra("url_alt_ts",client.liveUrlAt(channel,first,lineup.playbackServer));
             intent.putExtra("url_alt_hls",client.liveUrlAt(channel,second,lineup.playbackServer));
         }
-        intent.putExtra("channel",channel.name);intent.putExtra("channel_id",channel.id);startActivityForResult(intent,PREVIEW_PLAYER);
+        intent.putExtra("channel",channel.display);intent.putExtra("channel_id",channel.id);startActivityForResult(intent,PREVIEW_PLAYER);
     }
 
     private void refreshChannels() {

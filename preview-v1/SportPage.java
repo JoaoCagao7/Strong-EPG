@@ -285,7 +285,7 @@ final class SportPage extends TvDesign {
             public int getItemCount(){return index.portugueseChannels.size();}
             public ChannelTile onCreateViewHolder(ViewGroup parent,int type){return new ChannelTile();}
             public void onBindViewHolder(ChannelTile tile,int i){
-                Models.Channel ch=index.portugueseChannels.get(i);tile.text.setText(ch.name);tile.text.setOnClickListener(v->watch.play(ch));
+                Models.Channel ch=index.portugueseChannels.get(i);tile.text.setText(ch.display);tile.text.setOnClickListener(v->watch.play(ch));
             }
         });
         body.addView(row,-1,dp(50));
@@ -341,5 +341,5 @@ final class SportPage extends TvDesign {
         if(selectable)for(Models.Channel ch:e.feeds)sheet.option(feedName(ch),()->watch.play(ch));
         sheet.show();
     }
-    private String feedName(Models.Channel ch){return ch.name+"   ·   "+index.category.get(ch.categoryId);}
+    private String feedName(Models.Channel ch){return ch.display+"   ·   "+index.category.get(ch.categoryId);}
 }

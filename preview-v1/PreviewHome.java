@@ -35,11 +35,11 @@ final class PreviewHome extends TvDesign {
         for(Models.Channel c:sports)if(SportPage.MATCH.matcher(guide.nowText(c)).find()&&!CRICKET.matcher(c.name+" "+guide.nowText(c)).find()){pick=c;break;}
         final Models.Channel featured=pick;
         if(pick!=null && (pick.name+" "+guide.nowText(pick)).toLowerCase(Locale.ROOT).matches(".*(nhl|hockey|leafs|bruins).*"))art.setImageResource(R.drawable.ice);
-        TextView kicker=label(featured==null?"STREAMNOVA SPORTS":"ON NOW  •  "+featured.name.toUpperCase(Locale.ROOT),14,ICE,true);
+        TextView kicker=label(featured==null?"STREAMNOVA SPORTS":"ON NOW  •  "+featured.display.toUpperCase(Locale.ROOT),14,ICE,true);
         kicker.setSingleLine();kicker.setLetterSpacing(.08f);content.addView(kicker);
         TextView title=label(featured==null?"Match centre":guide.nowText(featured),Math.min(56,Math.max(36,width/23)),WHITE,true);
         title.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));title.setMaxLines(2);content.addView(title);
-        TextView detail=label(featured==null?"Explore the live TV schedule":"Live on "+featured.name,17,WHITE,false);
+        TextView detail=label(featured==null?"Explore the live TV schedule":"Live on "+featured.display,17,WHITE,false);
         content.addView(detail);content.addView(new View(context),1,dp(14));
         TextView cta=action(featured==null?"Open TV guide":"Match details",featured==null?grid:()->match.play(featured));
         content.addView(cta,dp(140),dp(40));
@@ -61,14 +61,14 @@ final class PreviewHome extends TvDesign {
         int[] colours={0xff722335,0xff153966,0xff343455,0xff18474b,0xff2e4165};
         for(Models.Channel ch:channels){
             LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(8),dp(4),dp(8),dp(4));
-            focus(tile,colours[(ch.name.hashCode() & 0x7fffffff)%colours.length]);
+            focus(tile,colours[(ch.display.hashCode() & 0x7fffffff)%colours.length]);
             ImageView logo=new ImageView(context);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setVisibility(View.GONE);
             tile.addView(logo,-1,dp(33));ChannelArt.load(ch.logo,logo);
-            TextView station=label(ch.name,17,WHITE,true);station.setGravity(Gravity.CENTER);station.setSingleLine();tile.addView(station);
+            TextView station=label(ch.display,17,WHITE,true);station.setGravity(Gravity.CENTER);station.setSingleLine();tile.addView(station);
             String show=guide.nowText(ch);
             if(!"Schedule unavailable".equals(show)){TextView sub=label(show,12,MIST,false);sub.setSingleLine();tile.addView(sub);}
             tile.setOnLongClickListener(v->{((MainActivity)context).channelOptions(ch,()->watch.play(ch,channels),"Recently watched".equals(name));return true;});
-            tile.setOnClickListener(v->watch.play(ch,channels));tile.setContentDescription(ch.name+", "+show);
+            tile.setOnClickListener(v->watch.play(ch,channels));tile.setContentDescription(ch.display+", "+show);
             item(row,tile,Math.max(125,width/6-12),Math.max(68,width/12));
         }
     }

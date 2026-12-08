@@ -43,7 +43,7 @@ final class MultiView extends TvDesign {
             player.setVolume(0);
             PlayerView view=new PlayerView(owner);view.setUseController(false);view.setFocusable(false);
             view.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);view.setPlayer(player);frame.addView(view,-1,-1);
-            title=label(channel.name,14,WHITE,true);title.setBackgroundColor(0xbf101017);
+            title=label(channel.display,14,WHITE,true);title.setBackgroundColor(0xbf101017);
             frame.addView(title,new FrameLayout.LayoutParams(-1,dp(27),Gravity.BOTTOM));
             frame.setFocusableInTouchMode(true);frame.setFocusable(true);frame.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             frame.setOnFocusChangeListener((v,on)->{if(on)select(this);});
@@ -65,13 +65,13 @@ final class MultiView extends TvDesign {
 
                 @Override public void onPlayerError(PlaybackException error){
                     if(retry){retry=false;start("ts");}
-                    else{title.setText(ch.name+"   •   Stream unavailable");player.stop();}
+                    else{title.setText(ch.display+"   •   Stream unavailable");player.stop();}
                 }
             });start("m3u8");
         }
         void describe(){
             String state=player.getPlaybackState()==Player.STATE_READY?"playing":"loading";
-            frame.setContentDescription(ch.name+", "+state+", "+(player.getVolume()>0?"sound on":"muted"));
+            frame.setContentDescription(ch.display+", "+state+", "+(player.getVolume()>0?"sound on":"muted"));
         }
         void start(String ext){
             MediaItem.Builder item=new MediaItem.Builder().setUri(host.stream(ch,ext));
@@ -119,7 +119,7 @@ final class MultiView extends TvDesign {
             shown.clear();names.setNotifyOnChange(false);names.clear();
             for(Models.Channel ch:pool){
                 boolean used=false;for(Tile t:tiles)if(t.ch.id.equals(ch.id))used=true;
-                if(!used&&ch.name.toLowerCase(Locale.ROOT).contains(q)){shown.add(ch);names.add(ch.name);}
+                if(!used&&(ch.display.toLowerCase(Locale.ROOT).contains(q)||ch.name.toLowerCase(Locale.ROOT).contains(q))){shown.add(ch);names.add(ch.display);}
             }
             names.notifyDataSetChanged();
         };

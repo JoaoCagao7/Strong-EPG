@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 values=app/"src/main/res/values"
 values.mkdir(exist_ok=True)
@@ -32,20 +32,24 @@ for image in overlay.glob("sport_*.webp"):
 for image in (overlay/"badges").glob("*.webp"):
     shutil.copy(image,resources/("badge_"+image.name))
 change(src/"CategorySettings.java","    void setHidden(String id", """    void setHidden(java.util.Collection<String> ids,boolean value){
+        previousVisibility.clear();
         if(value)hidden.addAll(ids);else hidden.removeAll(ids);
         save();
     }
     void setHidden(String id""")
+change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a.display,b.display)")
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 23")
-change(gradle,"versionName '0.9.0'","versionName '1.3.0'" if production else "versionName '1.3.0-preview.1'")
+change(gradle,"versionCode 9","versionCode 24")
+change(gradle,"versionName '0.9.0'","versionName '1.4.0'" if production else "versionName '1.4.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
 change(src/"XtreamClient.java","    interface StageListener", (overlay/"CatalogApi.inc").read_text()+"\n    interface StageListener")
 models=src/"Models.java"
+change(models,"final String epgId;","final String display;\n        final String epgId;")
+change(models,"this.epgId=epgId;","this.display=ChannelLabels.display(name); this.epgId=epgId;")
 change(models,'final String title;','final String title;\n        final String description,subtitle;')
 change(models,'Programme(String title, long start, long end) {','Programme(String title,long start,long end){this(title,start,end,"");}\n        Programme(String title, long start, long end,String description){this(title,start,end,description,\"\");}\n        Programme(String title,long start,long end,String description,String subtitle){\n            this.subtitle=subtitle;this.description=description;')
 shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")

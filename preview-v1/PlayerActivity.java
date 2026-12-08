@@ -27,7 +27,22 @@ public final class PlayerActivity extends Activity {
     private PlayerView playerView;
     private LinearLayout info;
     private TextView label;
-    private TextView diagnostic;
+    private TextView diagnostic,vodQuality,liveQuality;
+    private String resolution="";
+    private void updateQuality(int width,int height){
+        resolution=VideoQuality.label(width,height);
+        if(vodQuality!=null)showQuality(vodQuality,playerView.isControllerFullyVisible());
+        if(liveQuality!=null)showQuality(liveQuality,true);
+    }
+    private void showQuality(TextView badge,boolean controlsVisible){
+        badge.setText(resolution);
+        badge.setVisibility(controlsVisible&&!resolution.isEmpty()?View.VISIBLE:View.GONE);
+    }
+    private TextView qualityBadge(TvDesign ui){
+        TextView badge=ui.label("",15,TvDesign.WHITE,true);badge.setSingleLine();
+        badge.setPadding(ui.dp(9),ui.dp(3),ui.dp(9),ui.dp(3));badge.setBackground(ui.shape(0xdd252529,0x66777777));
+        badge.setVisibility(View.GONE);return badge;
+    }
     private android.widget.Button hdButton;
     private final ArrayList<String> options=new ArrayList<>();
     private int optionIndex=0;
@@ -83,6 +98,13 @@ public final class PlayerActivity extends Activity {
         playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
         root.addView(playerView,new FrameLayout.LayoutParams(-1,-1));
 
+        if(vod()){
+            TvDesign ui=new TvDesign(this);vodQuality=qualityBadge(ui);
+            FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
+            corner.setMargins(ui.dp(24),ui.dp(20),ui.dp(24),0);root.addView(vodQuality,corner);
+            playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener)
+                visibility->showQuality(vodQuality,visibility==View.VISIBLE));
+        }
         info=new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
         info.setPadding(24,10,24,10);
@@ -138,6 +160,9 @@ public final class PlayerActivity extends Activity {
             .build();
         playerView.setPlayer(player);
         player.addListener(new Player.Listener(){
+            @Override public void onVideoSizeChanged(androidx.media3.common.VideoSize size){
+                updateQuality(size.width,size.height);
+            }
             @Override public void onIsPlayingChanged(boolean playing){
                 if(history==null)return;
                 mainHandler.removeCallbacks(checkpoint);
@@ -223,7 +248,7 @@ public final class PlayerActivity extends Activity {
     }
     private void playOption(){
         if(player==null)return;
-        playbackStarted=false;
+        playbackStarted=false;updateQuality(0,0);
         mainHandler.removeCallbacks(slowBufferNotice);
         String url=options.get(optionIndex);
         info.setVisibility(View.VISIBLE);
@@ -308,7 +333,7 @@ public final class PlayerActivity extends Activity {
             mainHandler.postDelayed(this,2000);
         }};
         current.setOnShowListener(d->{refresh.run();if(local)pause.requestFocus();});
-        current.setOnDismissListener(d->mainHandler.removeCallbacks(refresh));
+        current.setOnDismissListener(d->{mainHandler.removeCallbacks(refresh);liveQuality=null;});
     }
     private android.app.Dialog banner;
     private boolean vod(){return getIntent().getBooleanExtra("vod",false);}
@@ -330,7 +355,10 @@ public final class PlayerActivity extends Activity {
         android.widget.TextClock clock=new android.widget.TextClock(this);
         clock.setFormat12Hour("'Now   •   'h:mm a");clock.setFormat24Hour("'Now   •   'HH:mm");
         clock.setTextColor(TvDesign.WHITE);box.addView(clock);
-        box.addView(ui.label(channelName,22,TvDesign.WHITE,true));
+        LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);box.addView(heading);
+        TextView station=ui.label(channelName,22,TvDesign.WHITE,true);station.setMaxLines(2);
+        heading.addView(station,new LinearLayout.LayoutParams(0,-2,1));
+        liveQuality=qualityBadge(ui);heading.addView(liveQuality);showQuality(liveQuality,true);
         TextView listing=ui.label(host.schedule(id),16,TvDesign.MIST,false);box.addView(listing);
         controls(box,ui,host,id,listing);
         LinearLayout row=new LinearLayout(this);box.addView(row);
@@ -341,14 +369,22 @@ public final class PlayerActivity extends Activity {
         ui.item(row,star,180,41);
         if(host.broadcasts(id).size()>1)ui.item(row,ui.action("Change broadcast",()->{
             banner.dismiss();java.util.List<Models.Channel> feeds=host.broadcasts(id);
-            String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).name;
+            String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).display;
             new android.app.AlertDialog.Builder(this).setTitle("Choose broadcast").setItems(names,(d,i)->tune(feeds.get(i))).show();
         }),180,41);
         banner.setContentView(box);banner.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.show();if(!local)open.requestFocus();
     }
+    private boolean openingVodControls;
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
+        if(vod()&&player!=null&&player.getPlaybackState()==Player.STATE_READY&&(key==23||key==66)){
+            if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&!playerView.isControllerFullyVisible())openingVodControls=true;
+            if(openingVodControls){
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP){openingVodControls=false;playerView.showController();}
+                return true;
+            }
+        }
         if(!vod()&&host!=null){
             boolean up=key==19||key==166,down=key==20||key==167;
             boolean ok=key==23||key==66,guideKey=key==82||key==172;

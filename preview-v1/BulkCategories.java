@@ -76,6 +76,10 @@ final class BulkCategories extends TvDesign {
             mode=Mode.SELECT;bar();rows.notifyDataSetChanged();list.requestFocus();list.setSelection(0);
         });
         item(header,primary,150,40);
+        if(mode==Mode.BROWSE&&!hiddenOnly){
+            item(header,action("Choose what I see",()->new VisibleCategories(owner,prefs,sources,this::finish).show()),164,40);
+            if(prefs.canUndoVisibility())item(header,action("Undo visibility",()->{prefs.undoVisibility();finish();}),134,40);
+        }
         if(mode==Mode.BROWSE&&!hiddenOnly&&hiddenCount>0)
             item(header,action("Hidden categories ("+hiddenCount+")",()->scope(true)),195,40);
         if(mode==Mode.BROWSE&&!hiddenOnly)item(header,action("Sort",()->{

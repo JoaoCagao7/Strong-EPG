@@ -164,7 +164,7 @@ final class LibraryPage extends TvDesign {
                     if(task!=generation||closed)return;
                     boolean channelMatch=ch.name.toLowerCase(Locale.ROOT).contains(term);
                     if(channelMatch){
-                        Entry e=new Entry(ch.name,ch.id,"Live TV",ch.logo,"",guide.nowText(ch));e.channel=ch;found.add(e);
+                        Entry e=new Entry(ch.display,ch.id,"Live TV",ch.logo,"",guide.nowText(ch));e.channel=ch;found.add(e);
                     }
                     List<Models.Programme> schedule=guide.forChannel(ch);
                     if(schedule==null)continue;
@@ -172,7 +172,7 @@ final class LibraryPage extends TvDesign {
                         if(show.end<=now||!show.title.toLowerCase(Locale.ROOT).contains(term))continue;
                         Date start=new Date(show.start);
                         String when=(show.start<=now?"On now":day.format(start))+"  "+clock.format(start);
-                        Entry e=new Entry(show.title,ch.id,"Live TV",ch.logo,"",ch.name+"  •  "+when);
+                        Entry e=new Entry(show.title,ch.id,"Live TV",ch.logo,"",ch.display+"  •  "+when);
                         e.channel=ch;e.programme=show;found.add(e);
                     }
                 }
