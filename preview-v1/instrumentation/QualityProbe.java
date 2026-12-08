@@ -31,7 +31,12 @@ public final class QualityProbe extends Instrumentation {
         try{
             UiAutomation ui=getUiAutomation();
             expect(ui,false,6000);
-            sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+            long t=SystemClock.uptimeMillis();
+            for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){
+                KeyEvent event=new KeyEvent(t,SystemClock.uptimeMillis(),action,KeyEvent.KEYCODE_DPAD_CENTER,0);
+                event.setSource(android.view.InputDevice.SOURCE_DPAD);
+                if(!ui.injectInputEvent(event,true))throw new AssertionError("Remote key injection failed");
+            }
             expect(ui,true,3500);expect(ui,false,10000);
             report.putString("quality","passed");result=Activity.RESULT_OK;
         }catch(Throwable e){report.putString("quality",e.toString());}
