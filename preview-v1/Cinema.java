@@ -46,7 +46,8 @@ final class Cinema extends TvDesign {
         FrameLayout frame = new FrameLayout(context);
         frame.setBackgroundColor(0xff24212a);
         ImageView art = new ImageView(context);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        boolean wide=e.meta.backdrop.startsWith("http")&&!e.meta.backdrop.equals(e.art);
+        art.setScaleType(wide?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_END);
         frame.addView(art, new FrameLayout.LayoutParams(-1,-1,Gravity.END));
         ChannelArt.load(e.image(),art);
         View shade = new View(context);
@@ -63,7 +64,7 @@ final class Cinema extends TvDesign {
     private String facts(Entry e) {
         Metadata m=e.meta;
         List<String> parts=new ArrayList<>();
-        if(Metadata.score(m.rating)>0)parts.add("★ "+m.rating);
+        if(Metadata.score(m.rating)>0)parts.add("★ "+m.stars());
         for(String field:new String[]{m.year,m.duration,m.genre,e.quality})
             if(!field.isEmpty() && !field.equalsIgnoreCase("null"))parts.add(field);
         return TextUtils.join("    •    ",parts);
@@ -150,7 +151,11 @@ final class Cinema extends TvDesign {
             boolean episode=e.series!=null;
             String text=episode?e.episode+". "+e.name:e.name;
             title.setText(text);
-            synopsis.setText(e.summary);
+            synopsis.setText(episode&&e.summary.isEmpty()?"Episode "+e.episode+"  •  Select for details":e.summary);
+            if(episode&&e.art.isEmpty()){
+                image.setBackgroundColor(0xff293747);
+                if(e.meta.backdrop.equals(e.series.image()))image.setImageDrawable(null);
+            }
             int percent=history.percent(key);
             bar.setVisibility(percent>0 && percent<100?View.VISIBLE:View.GONE);
             bar.setProgress(percent);

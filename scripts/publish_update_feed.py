@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Browse the guide while watching live TV. Double-tap Back for the previous channel. Explore movie qualities, series episodes, watch progress and recommendations."
+    "notes":"Direct live rewind, faster repeat browsing, improved episode details, playback buffering, channel search and recently watched titles on Home."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

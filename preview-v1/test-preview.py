@@ -14,6 +14,7 @@ class TV(Fixture):
     for pos,name in enumerate(["PT | Sport TV 1","PT | DAZN 2","PT | RTP 1","Formula 1","NBA TV","UEFA Champions League","Premier League","PT | Benfica TV"]):
         large[pos]["name"]=name
     real_uhd=False
+    catalogue_requests={"get_vod_streams":0,"get_series":0}
     segments=0
     tuned=set()
     vod=set()
@@ -30,10 +31,13 @@ class TV(Fixture):
             "get_series_info":{"episodes":{"1":[{"id":("44" if "series_id=43" in self.path else "42"),"episode_num":1,"title":"The Return","container_extension":"mp4"}]}}
         }
         if action in ("get_vod_streams","get_series"):
+            TV.catalogue_requests[action]+=1
             movie=action=="get_vod_streams"
             for i in range(40):
                 replies[action].append({("stream_id" if movie else "series_id"):201+i,
                     "name":("Grid Movie " if movie else "Grid Series ")+str(i),"category_id":"2","container_extension":"mp4"})
+        if action=="get_vod_streams":
+            replies[action][-1].update(is_adult=1,added="1999999999",popularity=100)
         base="http://127.0.0.1:18889/art/"
         for channel,epg in zip(replies["get_live_streams"],["one","two","three","four"]):
             channel["epg_channel_id"]=epg
@@ -137,6 +141,7 @@ print("::notice title=Android TV autoplay::Up next countdown played the second e
 assert "Success" in adb("shell","pm","clear","net.streamnova.tv.preview")
 assert "fixture=ready" in adb("shell","am","instrument","-w","net.streamnova.fixture/.SeedGuide")
 TV.vod.clear()
+TV.catalogue_requests={"get_vod_streams":0,"get_series":0}
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-signin.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
@@ -186,7 +191,9 @@ def wait_tune(name):
         time.sleep(.4)
 key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
-time.sleep(1);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
+time.sleep(2);key("DPAD_LEFT");time.sleep(.5)
+assert 'text="TV guide"' not in adb("exec-out","uiautomator","dump","/dev/tty")
+key("DPAD_RIGHT");time.sleep(1);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
 visible("Pause",click=True);visible("Resume")
 count=TV.segments
 deadline=time.monotonic()+16
@@ -268,7 +275,7 @@ key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
 assert blue_frame(6,red=True),"Resume started before the saved scene"
 key("BACK")
-visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The town wakes to a storm.");shot("series-details");visible("The Return",click=True)
+visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The town wakes to a storm.");shot("series-details");visible("The Return",click=True);visible("Play episode");shot("episode-info");visible("Play episode",click=True)
 end=time.monotonic()+25
 while "42.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "42.mp4" in TV.vod
@@ -278,10 +285,13 @@ while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
 check_vod_badge()
 key("BACK")
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","River");visible("Alpine Journey")
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","River");visible("No matches")
 visible("Movies",click=True);visible("Continue Watching");shot("movie-shelves")
+assert "Recently Added, Grid Movie 39" not in adb("exec-out","uiautomator","dump","/dev/tty")
+assert max(TV.catalogue_requests.values())==1,TV.catalogue_requests
+print("Titles only, cached catalogues and filtered discovery passed.",flush=True)
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
-visible("Home",click=True);visible("Recently watched")
+visible("Home",click=True);visible("Recently watched");shot("combined-history")
 visible("Settings",click=True);visible("Movie categories",click=True)
 visible("Collection 1",click=True);visible("Hide category",click=True);visible("Hidden categories (1)")
 assert "Collection 1  (hidden)" not in adb("exec-out","uiautomator","dump","/dev/tty")
@@ -401,7 +411,8 @@ dump=adb("exec-out","uiautomator","dump","/dev/tty")
 assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Remote stopped at the old channel boundary"
 for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     visible(section,click=True);visible("Browse all",click=True);visible("Collection 2",click=True)
-    visible("40 titles");visible(prefix+"2");hold(prefix+"2");visible("Open");key("BACK")
+    visible("40 titles");visible(prefix+"2",click=True);key("DPAD_UP");focused("Collection 2")
+    key("DPAD_DOWN");visible(prefix+"2");hold(prefix+"2");visible("Open");key("BACK")
     for step in range(4):
         key("DPAD_DOWN");time.sleep(.2)
     def poster_focus():

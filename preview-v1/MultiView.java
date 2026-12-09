@@ -38,8 +38,8 @@ final class MultiView extends TvDesign {
         final TextView title;
         Tile(Models.Channel channel){
             ch=channel;frame=new FrameLayout(owner);frame.setPadding(dp(4),dp(4),dp(4),dp(4));
-            player=new ExoPlayer.Builder(owner).setLoadControl(new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(4000,12000,800,1500).build()).build();
+            player=new ExoPlayer.Builder(owner,new DefaultRenderersFactory(owner).setEnableDecoderFallback(true)).setLoadControl(new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(4000,12000,800,1500).setTargetBufferBytes(8*1024*1024).build()).build();
             player.setVolume(0);
             PlayerView view=new PlayerView(owner);view.setUseController(false);view.setFocusable(false);
             view.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);view.setPlayer(player);frame.addView(view,-1,-1);
@@ -65,9 +65,32 @@ final class MultiView extends TvDesign {
 
                 @Override public void onPlayerError(PlaybackException error){
                     if(retry){retry=false;start("ts");}
-                    else{title.setText(ch.display+"   •   Stream unavailable");player.stop();}
+                    else{
+                        String code=error.getErrorCodeName();
+                        Throwable cause=error;
+                        for(int i=0;i<8&&cause!=null;i++,cause=cause.getCause()){
+                            if(cause instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException){
+                                code="HTTP "+((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)cause).responseCode;break;
+                            }
+                        }
+                        String reason=code.contains("DECOD")?"Decoder unavailable":code.contains("NETWORK")?"Network error":code;
+                        String format="";
+                        if(error instanceof ExoPlaybackException){
+                            androidx.media3.common.Format f=((ExoPlaybackException)error).rendererFormat;
+                            if(f!=null)format=" • "+f.sampleMimeType+" "+f.width+"×"+f.height;
+                        }
+                        title.setText(ch.display+"  •  "+reason);
+                        owner.getSharedPreferences("support",0).edit().putString("multiview",
+                            "Multiview • "+tiles.size()+" feeds • "+code+format).apply();
+                        player.stop();
+                    }
                 }
             });start("m3u8");
+        }
+        void constrain(boolean many){
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setMaxVideoSize(many?854:1280,many?480:720)
+                .setMaxVideoBitrate(many?1600000:4000000).build());
         }
         void describe(){
             String state=player.getPlaybackState()==Player.STATE_READY?"playing":"loading";
@@ -84,6 +107,7 @@ final class MultiView extends TvDesign {
         for(Tile x:tiles){x.player.setVolume(x==t?1f:0f);x.describe();x.frame.setBackgroundColor(x==t?0xffed304b:INK);}
     }
     private void layout(){
+        for(Tile tile:tiles)tile.constrain(tiles.size()>2);
         Tile target=selected;canvas.removeAllViews();toolbar.setVisibility(expanded?View.GONE:View.VISIBLE);
         LinearLayout row=null;
         for(int i=0;i<tiles.size();i++){

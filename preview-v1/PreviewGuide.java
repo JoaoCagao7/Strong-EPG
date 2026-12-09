@@ -154,10 +154,10 @@ final class PreviewGuide extends TvDesign {
         if(!distant)return;
         List<Models.Channel> slice=new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS)));
         Thread request=new Thread(()->{
-            GuideRepository extra=new GuideRepository();
+
             Thread token=Thread.currentThread();
             try{
-                extra.readWindow(context,slice,start,end);
+                GuideRepository extra=guide.window(context,slice,start,end);
                 activity.runOnUiThread(()->{
                     if(token!=lookup || !root.isAttachedToWindow())return;
                     pageGuide=extra;

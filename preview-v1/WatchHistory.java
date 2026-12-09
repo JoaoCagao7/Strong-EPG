@@ -28,6 +28,10 @@ final class WatchHistory {
         String title=source.getStringExtra("watch_title"),media=source.getStringExtra("watch_media");
         if(title==null||media==null)return;
         SharedPreferences.Editor edits=store.edit().putLong("recent/"+title,System.currentTimeMillis());
+        if(source.hasExtra("history_name")){
+            edits.putString("name/"+title,source.getStringExtra("history_name"));
+            edits.putString("category/"+title,source.getStringExtra("history_category"));
+        }else edits.remove("name/"+title).remove("category/"+title);
         long duration=source.getLongExtra("watch_length",0);
         if(duration>0)edits.putLong("length/"+media,duration);
         edits.putBoolean("done/"+media,completed);

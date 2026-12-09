@@ -90,6 +90,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);Diagnostics.install(this);
+        if(savedInstanceState!=null){
+            restoreKey=savedInstanceState.getString("media_key","");
+            restoringAccount=savedInstanceState.getString("media_owner","");
+        }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         vault=new CredentialVault(this);
         preferences=getSharedPreferences("tv_settings",MODE_PRIVATE);
@@ -109,7 +113,7 @@ public final class MainActivity extends Activity {
                         runOnUiThread(()->{
                             client=new XtreamClient(server,saved.user,saved.password);
                             lineup=cached;cacheIdentity=identity;selectedCategory="ALL";
-                            showHome();
+                            initialPage();
 
                             if(!LineupCache.fresh(getApplicationContext()))refreshChannels();
                             loadGuide(false);
@@ -228,7 +232,7 @@ public final class MainActivity extends Activity {
                         preferences.edit().putString("server",server).apply();
                         client=newClient;lineup=newLineup;cacheIdentity=identity;selectedCategory="ALL";
                         nextRefreshAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
-                        showHome();loadGuide(false);
+                        initialPage();loadGuide(false);
                     } catch(Exception e) {
                         showLogin("Unable to save your login. Please retry.",server,username,password);
                     }
@@ -281,6 +285,38 @@ public final class MainActivity extends Activity {
         status=home.progress;setStatus(guideStatus);
     }
     private LibraryPage library;
+    private Catalogue movies,series;
+    private String catalogueAccount="",playingKey="",restoreKey="";
+    private boolean restoreAuto;
+    Catalogue catalogue(boolean movie){
+        if(!catalogueAccount.equals(cacheIdentity)||movies==null){
+            catalogueAccount=cacheIdentity;
+            movies=new Catalogue(getCacheDir(),cacheIdentity,true);
+            series=new Catalogue(getCacheDir(),cacheIdentity,false);
+        }
+        return movie?movies:series;
+    }
+    private void clearCatalogues(){
+        catalogue(true).invalidate();catalogue(false).invalidate();movies=series=null;
+    }
+    void markMedia(LibraryPage.Entry e){playingKey=e.key();}
+    void openMedia(String key,boolean autoplay){
+        if(lineup==null){restoreKey=key;restoreAuto=autoplay;return;}
+        navigate(key.startsWith("Movie/")?Screen.MOVIES:Screen.SERIES);
+        library.openSaved(key.substring(key.indexOf('/')+1),autoplay);
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        if(!playingKey.isEmpty()&&library!=null){
+            out.putString("media_key",playingKey);out.putString("media_owner",cacheIdentity);
+        }
+    }
+    private String restoringAccount="";
+    private void initialPage(){
+        if(!restoreKey.isEmpty()&&cacheIdentity.equals(restoringAccount)){
+            String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
+        }else showHome();
+    }
     private SportPage sportsPage;
     private List<Models.Channel> tuneList=java.util.Collections.emptyList(), liveSelection=tuneList;
     private static final String[] sections={"Home","Live TV","TV guide","Sports","Movies","Series","Search","⚙"};
@@ -309,7 +345,7 @@ public final class MainActivity extends Activity {
     private void navigate(Screen to){
         pendingMatch=null;
         if(to!=Screen.SPORTS)sportsPage=null;
-        if(library!=null){library.close();library=null;}grid=null;
+        if(library!=null){library.close();library=null;}grid=null;playingKey="";
         switch(to){
             case HOME:showHome();break;
             case LIVE:showLive();break;
@@ -318,7 +354,10 @@ public final class MainActivity extends Activity {
             case SPORTS:showSports();break;
             default:
                 screen=to;List<Models.Channel> available=new ArrayList<>();
-                for(Models.Channel c:lineup.channels)if(!categories().hidden(c.categoryId))available.add(c);
+                if(to==Screen.SEARCH){
+                    CategorySettings visibility=categories();
+                    for(Models.Channel c:lineup.channels)if(!visibility.hidden(c.categoryId))available.add(c);
+                }
                 library=new LibraryPage(this,client,available,guide,ch->playFrom(ch,available));
                 mount(library.open(sections[to.ordinal()]));
         }
@@ -460,7 +499,7 @@ public final class MainActivity extends Activity {
         java.util.LinkedHashSet<String> history=new java.util.LinkedHashSet<>();
         history.add(id);
         for(String old:preferences.getString(key,"").split(","))if(!old.isEmpty()&&history.size()<12)history.add(old);
-        preferences.edit().putString(key,android.text.TextUtils.join(",",history)).apply();
+        preferences.edit().putLong("tuned/"+cacheIdentity+"/"+id,System.currentTimeMillis()).putString(key,android.text.TextUtils.join(",",history)).apply();
     }
     PreviewGuide makeGrid(Activity owner,String channel,PreviewHome.Watch watch,Runnable back){
         final PreviewGuide[] current=new PreviewGuide[1];
@@ -482,7 +521,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==LibraryPage.EPISODE_REQUEST && library!=null)library.returnEpisode(result==RESULT_OK);
+        if(request==LibraryPage.EPISODE_REQUEST){
+            if(library!=null)library.returnEpisode(result==RESULT_OK);
+            else if(!restoreKey.isEmpty())restoreAuto=result==RESULT_OK;
+        }
         if(request==PREVIEW_PLAYER&&result==RESULT_OK&&lineup!=null&&data!=null){
             String id=data.getStringExtra("tune");
             for(Models.Channel channel:lineup.channels)if(channel.id.equals(id)){play(channel);break;}
@@ -586,7 +628,7 @@ public final class MainActivity extends Activity {
         }else if(tab==1){
             long time=guide.lastRefresh(this);options.addView(ui.label(time==0?"Guide has not refreshed":"Last guide refresh  •  "+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(time)),15,MUTED,false));
             options.addView(ui.action("Refresh TV guide",()->loadGuide(true)),margins(-1,46,4));
-            options.addView(ui.action("Refresh channels and events",this::refreshChannels),margins(-1,46,4));
+            options.addView(ui.action("Refresh channels and events",()->{clearCatalogues();refreshChannels();}),margins(-1,46,4));
             status=ui.label(guideStatus,14,MUTED,false);options.addView(status);
         }else if(tab==2){
             options.addView(ui.label("Version "+BuildConfig.VERSION_NAME,20,WHITE,true));
@@ -594,7 +636,7 @@ public final class MainActivity extends Activity {
             else options.addView(ui.label("Preview updates are installed with Downloader.",15,MUTED,false));
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
-                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
         }else if(tab==5){
             String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates","Movies, series and search"};
             String[] instructions={
@@ -625,7 +667,7 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                clearCatalogues();GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);menu.getChildAt(tab).requestFocus();
     }

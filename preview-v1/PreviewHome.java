@@ -51,16 +51,23 @@ final class PreviewHome extends TvDesign {
             TextView add=action("☆   Choose favourite channels",choose);focus(add,0xff712137);item(shortcuts,add,245,58);
             if(featured!=null)item(shortcuts,action("Open TV guide",grid),150,58);
         }
-        if(!recent.isEmpty())shelf(shelves,"Recently watched",recent,guide,watch,width);
+        shelf(shelves,"Recently watched",recent,guide,watch,width);
         root.post(cta::requestFocus);return root;
     }
     private void shelf(LinearLayout page,String name,List<Models.Channel> channels,GuideRepository guide,ShelfWatch watch,int width){
-        page.addView(label(name,21,WHITE,true),-1,dp(40));
+        MainActivity host=(MainActivity)context;
+        boolean combined="Recently watched".equals(name);
+        WatchHistory history=new WatchHistory(context,host.watchAccount());
+        java.util.Map<View,Long> times=new java.util.HashMap<>();
+        android.content.SharedPreferences live=context.getSharedPreferences("tv_settings",0);
         HorizontalScrollView scroller=new HorizontalScrollView(context);scroller.setHorizontalScrollBarEnabled(false);
-        LinearLayout row=new LinearLayout(context);scroller.addView(row);page.addView(scroller);
+        LinearLayout row=new LinearLayout(context);scroller.addView(row);
         int[] colours={0xff722335,0xff153966,0xff343455,0xff18474b,0xff2e4165};
         for(Models.Channel ch:channels){
-            LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(8),dp(4),dp(8),dp(4));
+            if(combined&&Discovery.adult(ch.name))continue;
+            LinearLayout tile=column();
+            times.put(tile,live.getLong("tuned/"+host.watchAccount()+"/"+ch.id,0));
+            tile.setGravity(Gravity.CENTER);tile.setPadding(dp(8),dp(4),dp(8),dp(4));
             focus(tile,colours[(ch.display.hashCode() & 0x7fffffff)%colours.length]);
             ImageView logo=new ImageView(context);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setVisibility(View.GONE);
             tile.addView(logo,-1,dp(33));ChannelArt.load(ch.logo,logo);
@@ -71,5 +78,31 @@ final class PreviewHome extends TvDesign {
             tile.setOnClickListener(v->watch.play(ch,channels));tile.setContentDescription(ch.display+", "+show);
             item(row,tile,Math.max(125,width/6-12),Math.max(68,width/12));
         }
+        if(combined){
+            CategorySettings movie=host.mediaPrefs(true),shows=host.mediaPrefs(false);
+            java.util.List<String> keys=new java.util.ArrayList<>();
+            for(String k:history.store.getAll().keySet())if(k.startsWith("recent/Movie/")||k.startsWith("recent/Series/"))keys.add(k.substring(7));
+            java.util.Collections.sort(keys,(a,b)->Long.compare(history.recent(b),history.recent(a)));
+            for(String k:keys){
+                boolean film=k.startsWith("Movie/");
+                String title=history.store.getString("name/"+k,"");
+                String group=history.store.getString("category/"+k,"");
+                if(title.isEmpty()||Discovery.adult(title)||(film?movie:shows).hidden(group))continue;
+                LinearLayout item=column();focus(item,film?0xff3a2847:0xff14354b);
+                item.setGravity(Gravity.CENTER);item.setPadding(dp(8),0,dp(8),0);
+                TextView titleView=label(title,16,WHITE,true);titleView.setMaxLines(2);item.addView(titleView);
+                item.addView(label(film?"Movie":"Series  "+history.episodeLabel(k),13,MIST,false));
+                item.setContentDescription("Recently watched, "+title);
+                item.setOnClickListener(v->host.openMedia(k,false));
+                long time=history.recent(k);int at=0;
+                while(at<row.getChildCount()&&times.get(row.getChildAt(at))>=time)at++;
+                if(at>=16)break;
+                times.put(item,time);
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(Math.max(125,width/6-12)),dp(Math.max(68,width/12)));
+                params.rightMargin=dp(8);row.addView(item,at,params);
+                if(row.getChildCount()>16)row.removeViewAt(16);
+            }
+        }
+        if(row.getChildCount()>0){page.addView(label(name,21,WHITE,true),-1,dp(40));page.addView(scroller);}
     }
 }

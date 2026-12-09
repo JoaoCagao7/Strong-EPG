@@ -36,6 +36,13 @@
                             json.endArray();
                             continue;
                         }
+                        if(field.equals("is_adult")||field.equals("adult")||field.equals("isAdult")){
+                            if(token==android.util.JsonToken.BOOLEAN)meta.adult|=json.nextBoolean();
+                            else if(token==android.util.JsonToken.STRING||token==android.util.JsonToken.NUMBER)
+                                meta.adult|=json.nextString().matches("(?i)1|true|yes");
+                            else json.skipValue();
+                            continue;
+                        }
                         if(token!=android.util.JsonToken.STRING&&token!=android.util.JsonToken.NUMBER){json.skipValue();continue;}
                         switch(field){
                             case "category_id":category=json.nextString();break;

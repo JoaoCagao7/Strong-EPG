@@ -71,6 +71,10 @@ final class MediaCategories extends TvDesign {
         RecyclerView.ViewHolder holder=strip.findViewHolderForAdapterPosition(index);
         if(holder instanceof Chip)style(((Chip)holder).text,index);
     }
+    void focusSelected(){
+        for(int i=0;i<categories.size();i++)if(categories.get(i).id.equals(selected)){focusChip(i);return;}
+        initialFocus();
+    }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
         categories.subList(1,categories.size()).clear();

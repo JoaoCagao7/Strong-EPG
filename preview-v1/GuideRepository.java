@@ -21,8 +21,22 @@ final class GuideRepository {
     private volatile Map<String,String> idByName=Collections.emptyMap();
     private volatile boolean ready=false;
 
+    private final android.util.LruCache<String,GuideRepository> windows=new android.util.LruCache<>(8);
+    GuideRepository window(Context context,List<Models.Channel> channels,long start,long end)throws Exception{
+        long interval=6*3600000L;
+        long base=start/interval*interval;
+        StringBuilder key=new StringBuilder().append(lastRefresh(context)).append('/').append(base);
+        for(Models.Channel channel:channels)key.append('/').append(channel.id);
+        String name=key.toString();
+        GuideRepository found=windows.get(name);
+        if(found!=null)return found;
+        GuideRepository slice=new GuideRepository();
+        slice.readWindow(context,channels,base,base+interval+PreviewGuide.SPAN);
+        windows.put(name,slice);
+        return slice;
+    }
     boolean hasSchedule(){return ready;}
-    void clearMemory(){ready=false;byId=Collections.emptyMap();idByName=Collections.emptyMap();}
+    void clearMemory(){windows.evictAll();ready=false;byId=Collections.emptyMap();idByName=Collections.emptyMap();}
 
     interface ProgressListener { void onProgress(int percent); }
     private static void progress(ProgressListener listener,int percent) {
