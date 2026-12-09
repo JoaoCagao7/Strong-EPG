@@ -392,6 +392,15 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
+# Exercise autoplay from the top navigation before opening the full-screen category manager.
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
+visible("Filter: Series",click=True);visible("Grid Series 0")
+visible("Grid Series 0",click=True);visible("First chapter",click=True)
+visible("Play now","PLAY NOW",timeout=25);shot("up-next")
+deadline=time.monotonic()+25
+while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
+assert "902.mp4" in TV.vod and blue_frame(10),"Autoplay did not open the next episode"
+key("BACK")
 visible("Live TV",click=True);visible("Regional");hold("Regional")
 visible("Move to top",click=True);visible("Regional")
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
@@ -399,14 +408,6 @@ assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
 hold("Regional");visible("Hide category",click=True)
 visible("Settings",click=True);visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
 visible("Regional  (hidden)")
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
-visible("Filter: Series",click=True);visible("Grid Series 0")
-hold("Grid Series 0");visible("Open",click=True);visible("First chapter",click=True)
-visible("Play now",timeout=25);shot("up-next")
-deadline=time.monotonic()+25
-while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
-assert "902.mp4" in TV.vod and blue_frame(10),"Autoplay did not open the next episode"
-key("BACK")
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
