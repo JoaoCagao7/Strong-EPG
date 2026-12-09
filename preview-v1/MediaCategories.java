@@ -13,7 +13,7 @@ final class MediaCategories extends TvDesign {
     interface Selection { void choose(String id); }
     final LinearLayout root;
     private final MainActivity activity;
-    private final Runnable enterPosters;
+    private final Runnable enterPosters,enterShortcuts;
     private final CategorySettings prefs;
     private final Selection selection;
     private final RecyclerView strip;
@@ -22,8 +22,8 @@ final class MediaCategories extends TvDesign {
     private final Chips chips=new Chips();
     private String selected="";
     private int cursor;
-    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters){
-        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;
+    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,Runnable enterShortcuts){
+        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.enterShortcuts=enterShortcuts;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
         root=new LinearLayout(activity){
             @Override public boolean dispatchKeyEvent(KeyEvent e){
@@ -56,7 +56,11 @@ final class MediaCategories extends TvDesign {
                 &&key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return true;
         if(key==KeyEvent.KEYCODE_DPAD_UP){activity.focusActiveTab();return true;}
-        if(key==KeyEvent.KEYCODE_DPAD_DOWN){enterPosters.run();return true;}
+        if(key==KeyEvent.KEYCODE_DPAD_DOWN){
+            // Browse all leads to the shelf controls. A category still goes directly to its posters.
+            if(onStrip)enterPosters.run();else enterShortcuts.run();
+            return true;
+        }
         int dest=(onStrip?cursor:-1)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
         if(dest< -1)activity.focusActiveTab();
         else if(dest<0)browseButton.requestFocus();

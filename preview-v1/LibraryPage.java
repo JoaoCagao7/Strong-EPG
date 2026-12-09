@@ -219,11 +219,24 @@ final class LibraryPage extends TvDesign {
             featured=new FrameLayout(context);
             root.addView(featured,-1,dp(Math.min(255,context.getResources().getConfiguration().screenHeightDp*45/100)));
             boolean movies=mode.equals("Movies");
-            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;collection="";search();},this::focusPosters);
+            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;collection="";search();},this::focusPosters,()->shortcuts.get("Favourites").requestFocus());
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
-        LinearLayout summary=new LinearLayout(context);results.addView(summary,-1,dp(32));
+        LinearLayout summary=new LinearLayout(context){
+            @Override public boolean dispatchKeyEvent(KeyEvent e){
+                int k=e.getKeyCode();
+                if(rail!=null&&(k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_DPAD_DOWN)){
+                    if(e.getAction()==KeyEvent.ACTION_DOWN){
+                        if(k==KeyEvent.KEYCODE_DPAD_UP)rail.initialFocus();
+                        else if(!matches.isEmpty())focusPosters();
+                    }
+                    return true;
+                }
+                return super.dispatchKeyEvent(e);
+            }
+        };
+        results.addView(summary,-1,dp(32));
         summary.addView(status,new LinearLayout.LayoutParams(0,-1,1));
         status.setSingleLine();status.setPadding(dp(7),0,0,0);
         if(rail!=null){
@@ -234,7 +247,7 @@ final class LibraryPage extends TvDesign {
                         new AlertDialog.Builder(owner).setTitle("Browse "+mode).setItems(choices,(d,i)->pick(i==2?"":choices[i],input)).show();
                     }else pick(collection.equals(name)?"":name,input);
                 });
-                shortcut.setTextSize(13);focus(shortcut,0);shortcuts.put(name,shortcut);
+                shortcut.setContentDescription(mode+" shortcut, "+name);shortcut.setTextSize(13);focus(shortcut,0);shortcuts.put(name,shortcut);
                 summary.addView(shortcut,dp(26+name.length()*6),-1);
             }
         }
@@ -275,7 +288,7 @@ final class LibraryPage extends TvDesign {
         if(first!=null){first.itemView.requestFocus();return;}
         grid.scrollToPosition(1);grid.postOnAnimation(()->{
             RecyclerView.ViewHolder poster=grid.findViewHolderForAdapterPosition(1);
-            if(poster!=null&&rail.root.hasFocus())poster.itemView.requestFocus();
+            if(poster!=null&&(rail.root.hasFocus()||((View)findTitle.getParent()).hasFocus()))poster.itemView.requestFocus();
         });
     }
     private List<Entry> library(String type)throws Exception{
