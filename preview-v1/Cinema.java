@@ -44,20 +44,13 @@ final class Cinema extends TvDesign {
 
     private FrameLayout background(Entry e) {
         FrameLayout frame = new FrameLayout(context);
-        frame.setBackgroundColor(0xff24212a);
-        ImageView art = new ImageView(context);
-        boolean wide=e.meta.backdrop.startsWith("http")&&!e.meta.backdrop.equals(e.art);
-        art.setScaleType(wide?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_END);
-        frame.addView(art, new FrameLayout.LayoutParams(-1,-1,Gravity.END));
-        ChannelArt.load(e.image(),art);
-        View shade = new View(context);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{0xff090a0e,0xea090a0e,0xc7090a0e,0x4a090a0e,0x17090a0e}));
-        frame.addView(shade,-1,-1);
-        View floor = new View(context);
-        floor.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x000d0d10,0x000d0d10,INK}));
-        frame.addView(floor,-1,-1);
+        frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
+            new int[]{INK,0xff172030,0xff333347}));
+        ImageView art=new ImageView(context);
+        int width=context.getResources().getConfiguration().screenWidthDp;
+        frame.addView(art,new FrameLayout.LayoutParams(dp(width*62/100),-1,Gravity.END));
+        ChannelArt.backdrop(e.image(),art);
+        shade(frame);
         return frame;
     }
 
@@ -73,14 +66,16 @@ final class Cinema extends TvDesign {
     private LinearLayout heading(FrameLayout frame,Entry e,boolean compact) {
         LinearLayout copy=column();
         copy.setGravity(Gravity.CENTER_VERTICAL);
-        copy.setPadding(dp(18),dp(6),dp(10),dp(7));
+        copy.setPadding(dp(compact?14:34),dp(compact?31:15),dp(10),dp(7));
         int width=context.getResources().getConfiguration().screenWidthDp;
         frame.addView(copy,dp(Math.round(width*0.65f)),-1);
-        TextView name=lines(e.name,compact?30:34,WHITE,1);
-        name.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
-        copy.addView(name);
+        TextView name=lines(e.name,compact?32:36,WHITE,2);
+        name.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        name.setLetterSpacing(.02f);copy.addView(name);
         String facts=facts(e);
-        if(!facts.isEmpty())copy.addView(lines(facts,14,WHITE,1));
+        if(!facts.isEmpty()){
+            TextView factsLine=lines(facts,14,WHITE,1);factsLine.setPadding(0,dp(6),0,dp(4));copy.addView(factsLine);
+        }
         if(!e.summary.isEmpty()){
             TextView plot=lines(e.summary,15,MIST,compact?2:3);
             plot.setPadding(0,dp(4),0,dp(3));
@@ -93,9 +88,9 @@ final class Cinema extends TvDesign {
         FrameLayout hero=background(e);
         LinearLayout copy=heading(hero,e,true);
         LinearLayout row=new LinearLayout(context);
-        row.setPadding(0,dp(5),0,0);
+        row.setPadding(0,dp(12),0,0);
         if(e.type.equals("Movie") || history.position(mediaKey(e))>0)
-            item(row,action(history.position(mediaKey(e))>0?"▶  Resume":"▶  Play",play),106,35);
+            item(row,primary(history.position(mediaKey(e))>0?"▶  Resume":"▶  Play",play),106,35);
         item(row,action(e.type.equals("Movie")?"Movie details":"Choose season",details),141,35);
         copy.addView(row);
         return hero;
@@ -118,7 +113,7 @@ final class Cinema extends TvDesign {
             super(new LinearLayout(context));
             LinearLayout card=(LinearLayout)itemView;
             card.setOrientation(LinearLayout.VERTICAL);
-            focus(card,0xff1c1e25);
+            focus(card,0xff141419);spotlight(card);
             card.setPadding(dp(3),dp(3),dp(3),dp(3));
             FrameLayout picture=new FrameLayout(context);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -140,7 +135,7 @@ final class Cinema extends TvDesign {
                 card.addView(synopsis,-1,dp(39));
             }
             int width=context.getResources().getConfiguration().screenWidthDp;
-            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(dp((width-72)/4),-1);
+            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(dp((width-72)/5),-1);
             lp.rightMargin=dp(8);
             card.setLayoutParams(lp);
         }
@@ -213,7 +208,7 @@ final class Cinema extends TvDesign {
             scroll.addView(body);
             dialog.setContentView(scroll);
             FrameLayout hero=background(e);
-            body.addView(hero,-1,dp(movie?244:185));
+            body.addView(hero,-1,dp(movie?275:202));
             LinearLayout copy=heading(hero,e,false);
             if(movie && !e.meta.cast.isEmpty())copy.addView(lines("Cast   "+e.meta.cast,13,MIST,1));
             if(movie && !e.meta.director.isEmpty())copy.addView(lines("Director   "+e.meta.director,13,MIST,1));
@@ -223,14 +218,16 @@ final class Cinema extends TvDesign {
                 line.setProgress(seen);
                 copy.addView(line,dp(290),dp(12));
             }
-            actions.setPadding(dp(18),0,0,dp(5));
+            actions.setPadding(dp(32),0,0,dp(8));
             HorizontalScrollView options=new HorizontalScrollView(context);
             options.addView(actions);
             body.addView(options);
         }
 
         void option(String title,Runnable click) {
-            TextView button=action(title,()->{dialog.dismiss();click.run();});
+            Runnable open=()->{dialog.dismiss();click.run();};
+            TextView button=actions.getChildCount()==0?primary(title,open):action(title,open);
+            spotlight(button);
             item(actions,button,Math.min(266,Math.max(110,title.length()*8+24)),40);
         }
         void extras(String favourite,Runnable toggle) {
@@ -250,7 +247,7 @@ final class Cinema extends TvDesign {
         void versions(List<Entry> choices,Pick play) {
             if(choices.size()<2)return;
             LinearLayout row=new LinearLayout(context);
-            row.setPadding(dp(18),0,0,dp(6));
+            row.setPadding(dp(32),0,0,dp(6));
             item(row,label("Quality",15,MIST,true),80,37);
             for(Entry version:choices){
                 String name=version.quality.equals("HD")?"Play HD version":version.quality;
@@ -263,34 +260,69 @@ final class Cinema extends TvDesign {
         void related(List<Entry> suggestions,Pick select) {
             if(suggestions.isEmpty())return;
             TextView heading=label("More Like This",19,WHITE,true);
-            heading.setPadding(dp(18),dp(6),0,dp(6));
+            heading.setPadding(dp(32),dp(7),0,dp(7));
             body.addView(heading);
             RecyclerView row=strip(suggestions,"Related",(v,item)->{
                 v.setContentDescription(item.name);
                 v.setOnClickListener(button->{dialog.dismiss();select.open(item);});
             });
-            row.setPadding(dp(16),0,dp(16),0);
+            row.setPadding(dp(30),0,dp(30),0);
             body.addView(row,-1,dp(112));
         }
 
+        final class EpisodeRow extends RecyclerView.ViewHolder {
+            final ImageView image=new ImageView(context);
+            final TextView title=lines("",17,WHITE,1),plot=lines("",14,MIST,2),time=lines("",14,MIST,1);
+            final TextView fallback=label("",18,MIST,true);
+            final ProgressBar position=progress();
+            EpisodeRow(LinearLayout row){
+                super(row);focus(row,0);row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setLayoutParams(new RecyclerView.LayoutParams(-1,dp(81)));
+                row.setPadding(dp(9),dp(6),dp(12),dp(6));
+                FrameLayout still=new FrameLayout(context);still.setBackground(shape(TILE,0));still.setClipToOutline(true);
+                fallback.setGravity(Gravity.CENTER);still.addView(fallback,-1,-1);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);still.addView(image,-1,-1);
+                still.addView(position,new FrameLayout.LayoutParams(-1,dp(6),Gravity.BOTTOM));
+                row.addView(still,dp(124),-1);
+                LinearLayout lines=column();lines.setPadding(dp(16),0,dp(10),0);lines.setGravity(Gravity.CENTER_VERTICAL);
+                title.setTypeface(Typeface.DEFAULT_BOLD);
+                lines.addView(title,-1,dp(26));lines.addView(plot);
+                row.addView(lines,new LinearLayout.LayoutParams(0,-1,1));
+                time.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);row.addView(time,dp(110),-1);
+            }
+            void show(Entry ep,Pick open){
+                itemView.setContentDescription(ep.name);title.setText(ep.episode+".  "+ep.name);
+                plot.setText(ep.summary.isEmpty()?"Select for episode details":ep.summary);
+                fallback.setText("S"+ep.season+"  E"+ep.episode);
+                image.setImageDrawable(null);ChannelArt.load(ep.art,image);
+                time.setText((history.completed(ep.key())?"✓   ":"")+ep.meta.duration);
+                int percent=history.percent(ep.key());position.setProgress(percent);
+                position.setVisibility(percent>0&&percent<100?View.VISIBLE:View.GONE);
+                itemView.setOnClickListener(v->{dialog.dismiss();open.open(ep);});
+            }
+        }
         private void episodes(FrameLayout panel,List<Entry> entries,Pick open,int start) {
             panel.removeAllViews();
-            RecyclerView row=strip(entries,"Episodes",(v,episode)->{
-                v.setContentDescription(episode.name);
-                v.setOnClickListener(button->{dialog.dismiss();open.open(episode);});
+            RecyclerView row=new RecyclerView(context);
+            LinearLayoutManager manager=new LinearLayoutManager(context);
+            row.setLayoutManager(manager);row.setItemAnimator(null);
+            row.setAdapter(new RecyclerView.Adapter<EpisodeRow>(){
+                public int getItemCount(){return entries.size();}
+                public EpisodeRow onCreateViewHolder(ViewGroup parent,int type){return new EpisodeRow(new LinearLayout(context));}
+                public void onBindViewHolder(EpisodeRow item,int position){item.show(entries.get(position),open);}
             });
             panel.addView(row,-1,-1);
-            if(start>0)row.scrollToPosition(start);
+            if(start>0)manager.scrollToPositionWithOffset(start,0);
         }
         void seasons(List<List<Entry>> seasons,Entry resume,Pick open) {
             HorizontalScrollView tabs=new HorizontalScrollView(context);
             LinearLayout row=new LinearLayout(context);
-            row.setPadding(dp(15),dp(6),dp(15),dp(6));
+            row.setPadding(dp(32),dp(6),dp(32),dp(6));
             tabs.addView(row);
             body.addView(tabs);
             FrameLayout panel=new FrameLayout(context);
-            panel.setPadding(dp(15),0,dp(15),0);
-            body.addView(panel,-1,dp(154));
+            panel.setPadding(dp(28),0,dp(28),0);
+            body.addView(panel,-1,dp(235));
             TextView active=null;
             for(List<Entry> season:seasons){
                 TextView tab=action("Season "+season.get(0).season,()->{});
@@ -300,6 +332,7 @@ final class Cinema extends TvDesign {
                         View child=row.getChildAt(i);
                         focus(child,child==v?0xff90152d:TILE);
                     }
+                    panel.getLayoutParams().height=dp(Math.min(235,season.size()*81));
                     episodes(panel,season,open,season.indexOf(resume));
                 });
                 if(season.contains(resume)||active==null)active=tab;

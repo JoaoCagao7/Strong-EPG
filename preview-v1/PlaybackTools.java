@@ -21,6 +21,8 @@ final class PlaybackTools extends TvDesign {
     PlaybackTools(Activity owner,PlayerView view){
         super(owner);this.owner=owner;this.view=view;
         prefs=owner.getSharedPreferences("tv_settings",0);
+        int size=prefs.getInt("picture_mode",0);
+        view.setResizeMode(size==1?AspectRatioFrameLayout.RESIZE_MODE_ZOOM:size==2?AspectRatioFrameLayout.RESIZE_MODE_FILL:AspectRatioFrameLayout.RESIZE_MODE_FIT);
         style();
     }
     void bind(ExoPlayer player){this.player=player;}

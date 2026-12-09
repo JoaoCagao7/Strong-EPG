@@ -111,6 +111,22 @@ def shot(name):
     with (Path(os.environ["RUNNER_TEMP"])/("tv-"+name+".png")).open("wb") as f:
         subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
 import xml.etree.ElementTree as ET
+def section_link(label):
+    # Search filters and page headings can share the same text as a rail destination.
+    import re
+    deadline=time.monotonic()+40
+    while time.monotonic()<deadline:
+        tree=adb("exec-out","uiautomator","dump","/dev/tty")
+        if "<hierarchy" not in tree:continue
+        root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
+        for node in root.iter("node"):
+            if node.get("content-desc")==label and node.get("clickable")=="true":
+                a,b,c,d=map(int,re.findall(r"\d+",node.get("bounds")))
+                if a<110:
+                    adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
+                    return
+        time.sleep(.3)
+    raise RuntimeError("Navigation rail unavailable: "+label)
 def focused(label):
     end=time.monotonic()+10
     actual=""
@@ -129,7 +145,7 @@ adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.
 type_in("Username","fixture")
 type_in("Password","fixture")
 visible("Sign in",click=True)
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
+section_link("Search");type_in("Search channels, programmes, movies and series","Grid")
 visible("Filter: Series",click=True);visible("40 titles")
 visible("Grid Series 0",click=True);focused("Grid Series 0");key("DPAD_CENTER")
 visible("First chapter");visible("Next chapter");visible("Play S1 E1",click=True)
@@ -149,8 +165,8 @@ with (Path(os.environ["RUNNER_TEMP"])/"tv-signin.png").open("wb") as screen:
 type_in("Username","fixture")
 type_in("Password","fixture")
 visible("Sign in",click=True)
-visible("Sports",click=True);visible("NFL")
-visible("Home",click=True)
+section_link("Sports");visible("NFL")
+section_link("Home")
 visible("Match details")
 visible("Open TV guide");visible("My favourites");visible("☆   Choose favourite channels")
 assert "Live channels" not in adb("exec-out","uiautomator","dump","/dev/tty")
@@ -158,15 +174,15 @@ visible("Toronto vs Boston")
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
-visible("Settings",click=True);visible("Help",click=True);visible("Live TV and rewind",click=True);visible("Close",click=True)
-visible("Playback",click=True)
+section_link("Settings");visible("Help",click=True);visible("Live TV and rewind",click=True);visible("Close",click=True)
+visible("Playback",click=True);visible("Auto-play next episode, on");shot("playback-settings")
 visible("Multiview quality   •   Automatic",click=True);visible("High Quality",click=True)
 visible("Multiview quality   •   High Quality",click=True);visible("Automatic",click=True)
 visible("Rewind step   •   10 seconds",click=True);visible("5 seconds",click=True);visible("Rewind step   •   5 seconds")
 visible("Manage categories",click=True);visible("Movie categories")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
-visible("Live TV",click=True)
+section_link("Live TV")
 visible("☆");visible("NBA · Toronto Raptors vs Boston Celtics")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-live.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
@@ -238,7 +254,7 @@ assert TV.segments>count,"Preview stopped receiving live segments"
 visible("Jump to date",click=True);visible("Tomorrow morning");key("BACK")
 visible("Recent",click=True);visible("Recently watched");key("BACK")
 key("BACK");visible("Categories")
-visible("Sports",click=True);visible("NFL");shot("sports")
+section_link("Sports");visible("NFL");shot("sports")
 visible("On now");visible("Watch event")
 assert 'text="Portuguese Sports"' not in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("Soccer",click=True);visible("Liga Portugal",click=True);visible("Portuguese channels")
@@ -253,7 +269,7 @@ visible("LIVE   •   Matchweek 14");shot("sports-soccer")
 assert "Rajasthan Royals" not in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("UEFA",click=True);visible("Roma vs Sporting");shot("sports-uefa")
 visible("Serie A",click=True);visible("No scheduled events")
-visible("Movies",click=True);visible("Movie details")
+section_link("Movies");visible("Movie details")
 # The initial remote target is the pinned shortcut. Verify each focus transition
 # before sending OK, so activating an adjacent top navigation item cannot pass.
 def traverse_categories(section):
@@ -273,9 +289,9 @@ def traverse_categories(section):
     assert any(n.get("focused")=="true" and n.get("content-desc") in ("Alpine Journey","Harbour Street") for n in root.iter("node"))
     print(section+": traversed 150 categories, held Right at the boundary and entered the selected catalogue.")
 traverse_categories("Movies")
-visible("Series",click=True);visible("42 titles");traverse_categories("Series")
-visible("Movies",click=True);visible("41 titles")
-focused("Browse all");key("DPAD_UP");focused("Movies");key("DPAD_CENTER");visible("41 titles")
+section_link("Series");visible("42 titles");traverse_categories("Series")
+section_link("Movies");visible("41 titles")
+focused("Browse all");key("DPAD_UP");focused("Movies");shot("rail");key("DPAD_RIGHT");focused("Browse all");key("DPAD_UP");focused("Movies");key("DPAD_CENTER");visible("41 titles")
 focused("Browse all");key("DPAD_RIGHT");focused("All movies");key("DPAD_RIGHT");focused("Collection 1")
 key("DPAD_CENTER");visible("1 title");focused("Collection 1")
 key("DPAD_LEFT");focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
@@ -307,7 +323,7 @@ key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
 assert blue_frame(6,red=True),"Resume started before the saved scene"
 key("BACK")
-visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The town wakes to a storm.");shot("series-details");visible("The Return",click=True);visible("Play episode");shot("episode-info");visible("Play episode",click=True)
+section_link("Series");visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The town wakes to a storm.");shot("series-details");visible("The Return",click=True);visible("Play episode");shot("episode-info");visible("Play episode",click=True)
 end=time.monotonic()+25
 while "42.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "42.mp4" in TV.vod
@@ -326,22 +342,24 @@ control("episodes");visible("S1 E1   The Return");shot("episode-picker");key("BA
 key("BACK");time.sleep(1.2);shot("captions")
 assert blue_frame(5,red=True),"Track change interrupted video"
 key("BACK")
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","River");visible("No matches")
-visible("Movies",click=True);visible("Continue Watching");shot("movie-shelves")
+section_link("Search");type_in("Search channels, programmes, movies and series","River");visible("No matches")
+section_link("Movies");visible("Continue Watching",click=True);visible("Continue Watching, Alpine Journey");shot("movie-shelves")
+visible("Recently Added",click=True);visible("Recently Added, Alpine Journey")
 assert "Recently Added, Grid Movie 39" not in adb("exec-out","uiautomator","dump","/dev/tty")
 assert max(TV.catalogue_requests.values())==1,TV.catalogue_requests
 print("Titles only, cached catalogues and filtered discovery passed.",flush=True)
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
-visible("Home",click=True);visible("Recently watched");shot("combined-history")
-visible("Settings",click=True);visible("Movie categories",click=True)
+section_link("Search");type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
+section_link("Home");visible("Continue Watching");shot("returning-home")
+key("DPAD_DOWN");key("DPAD_DOWN");key("DPAD_DOWN");visible("Recently watched");shot("combined-history")
+section_link("Settings");visible("Movie categories",click=True)
 visible("Collection 1",click=True);visible("Hide category",click=True);visible("Hidden categories (1)")
 assert "Collection 1  (hidden)" not in adb("exec-out","uiautomator","dump","/dev/tty")
-key("BACK");visible("Movies",click=True);visible("41 titles")
-visible("Series",click=True);visible("42 titles")
-visible("Settings",click=True);visible("Movie categories",click=True);visible("Hidden categories (1)",click=True);visible("Collection 1  (hidden)",click=True)
-visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");visible("Movies",click=True);visible("41 titles")
+key("BACK");section_link("Movies");visible("41 titles")
+section_link("Series");visible("42 titles")
+section_link("Settings");visible("Movie categories",click=True);visible("Hidden categories (1)",click=True);visible("Collection 1  (hidden)",click=True)
+visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");section_link("Movies");visible("41 titles")
 # Save a draft across country and text filters. Undo restores the previous visibility.
-visible("Settings",click=True);visible("Movie categories",click=True);visible("Choose what I see",click=True)
+section_link("Settings");visible("Movie categories",click=True);visible("Choose what I see",click=True)
 visible("Start empty",click=True);visible("All countries",click=True);visible("Portugal",click=True)
 visible("Select all in list",click=True);visible("Review (1)")
 visible("Portugal",click=True);visible("All countries",click=True);type_in("Search categories","TOP")
@@ -350,7 +368,7 @@ visible("Hidden categories (148)");visible("Undo visibility",click=True)
 visible("Collection 1");assert "Hidden categories (148)" not in adb("exec-out","uiautomator","dump","/dev/tty")
 key("BACK")
 # Selections survive changing the query and remain scoped to the relevant catalogue.
-visible("Settings",click=True);visible("Movie categories",click=True);focused("Select multiple");key("DPAD_CENTER")
+section_link("Settings");visible("Movie categories",click=True);focused("Select multiple");key("DPAD_CENTER")
 type_in("Find a category","Collection");visible("Collection 1",click=True)
 type_in("Collection","TOP",replace=True);visible("4K-TOP",click=True);visible("Actions (2)",click=True);visible("Hide selected",click=True)
 visible("Hidden categories (2)",click=True);visible("Select multiple",click=True)
@@ -370,10 +388,12 @@ for label in ["Move together","Hide selected","Cancel","Actions (2)"]:
     x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds")))
     assert 0<x1<x2<1920 and 0<y1<y2<1080,(label,node.get("bounds"))
     if label=="Move together":
-        # Sample inside the focused button, away from text, border and corners.
+        # Verify the bright outline against the darker interior of the new focus style.
         rgb=subprocess.check_output(["ffmpeg","-loglevel","error","-i",str(Path(os.environ["RUNNER_TEMP"])/"tv-category-actions.png"),
             "-vf",f"crop=2:2:{x1+12}:{(y1+y2)//2},scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
-        assert rgb[0]>110 and rgb[0]>2*max(rgb[1:]),list(rgb)
+        edge=subprocess.check_output(["ffmpeg","-loglevel","error","-i",str(Path(os.environ["RUNNER_TEMP"])/"tv-category-actions.png"),
+            "-vf",f"crop=2:2:{x1}:{(y1+y2)//2},scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"])
+        assert min(edge)>140 and min(edge)>max(rgb)+70,(list(edge),list(rgb))
 visible("Move together",click=True);visible("Move to end");visible("Collection 1",click=True);visible("Select multiple")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
@@ -385,11 +405,11 @@ visible("Merge selected",click=True);type_in("Category name","Combined");visible
 visible("Combined");key("BACK")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
-visible("Live TV",click=True);visible("Combined",click=True);visible("COMBINED  (15004)")
+section_link("Live TV");visible("Combined",click=True);visible("COMBINED  (15004)")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Formula 1"')<tree.index('text="NBA TV"'),"Merged channels are not sorted"
-visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
-visible("Settings",click=True);visible("Live TV categories",click=True);visible("Combined",click=True)
+section_link("Sports");visible("NHL",click=True);visible("Toronto vs Boston")
+section_link("Settings");visible("Live TV categories",click=True);visible("Combined",click=True)
 visible("Edit merged category",click=True);visible("Regional");visible("Cancel",click=True)
 visible("Combined",click=True);visible("Unmerge category",click=True);visible("Unmerge",click=True)
 visible("QA Sports");visible("Regional");key("BACK")
@@ -397,18 +417,18 @@ print("Live category merge survived restart, sorted channels A–Z and kept spor
 # A hidden source must disappear even after a warm return or process restart.
 visible("Live TV categories",click=True);visible("Select multiple",click=True)
 visible("QA Sports",click=True);visible("Actions (1)",click=True);visible("Hide selected",click=True);visible("Select multiple");visible("Hidden categories (1)");key("BACK")
-visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
+section_link("Sports");visible("NHL",click=True);visible("No scheduled events")
 visible("Soccer",click=True);visible("Premier League",click=True);visible("United vs Arsenal")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
-visible("Sports",click=True);visible("NHL",click=True);visible("No scheduled events")
-visible("Settings",click=True);visible("Movie categories",click=True);visible("Collection 2")
+section_link("Sports");visible("NHL",click=True);visible("No scheduled events")
+section_link("Settings");visible("Movie categories",click=True);visible("Collection 2")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Collection 2"')<tree.index('text="Collection 3"')<tree.index('text="Collection 1"')
 key("BACK");visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True);visible("Select multiple",click=True)
 visible("QA Sports  (hidden)",click=True);visible("Actions (1)",click=True);visible("Restore selected",click=True);visible("Select multiple");visible("QA Sports");key("BACK")
-visible("Sports",click=True);visible("NHL",click=True);visible("Toronto vs Boston")
-visible("Movies",click=True)
+section_link("Sports");visible("NHL",click=True);visible("Toronto vs Boston")
+section_link("Movies")
 TV.real_uhd=True
 visible("Movie details",click=True);visible("Start over");assert "Resume from" in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("Start over",click=True)
@@ -418,19 +438,19 @@ else:
     print("Emulator could not render the 2160p fixture and displayed the matching HD option.")
 key("BACK")
 # The source EPG, media and credentials are all disposable fixtures.
-visible("Series",click=True);visible("Continue Watching");visible("Recently watched");visible("Choose season",click=True)
+section_link("Series");visible("Continue Watching");visible("Recently watched");visible("Choose season",click=True)
 visible("Start episode over")
 assert "Resume S1 E1 from" in adb("exec-out","uiautomator","dump","/dev/tty")
-visible("Add to favourites",click=True);visible("Favourites, Harbour Street")
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine")
+visible("Add to favourites",click=True);visible("Favourites",click=True);visible("Favourites, Harbour Street")
+section_link("Search");type_in("Search channels, programmes, movies and series","Alpine")
 visible("Filter: Live TV",click=True);visible("No matches")
 visible("Filter: Movies",click=True);visible("Alpine Journey")
 visible("Filter: Series",click=True);visible("No matches")
-visible("Settings",click=True);visible("Live TV categories",click=True)
+section_link("Settings");visible("Live TV categories",click=True)
 visible("Sort",click=True);visible("Playlist order",click=True);visible("Select multiple",click=True)
 visible("Regional",click=True);visible("Actions (1)");key("BACK");visible("Keep selecting",click=True)
 visible("Actions (1)");key("BACK");visible("Discard",click=True);visible("Select multiple");key("BACK")
-visible("Live TV",click=True);visible("QA Channel")
+section_link("Live TV");visible("QA Channel")
 # Open channel actions, then scroll beyond the old 35-row boundary.
 import re
 def hold(label):
@@ -451,7 +471,7 @@ for _ in range(44):
 dump=adb("exec-out","uiautomator","dump","/dev/tty")
 assert max([int(n) for n in re.findall(r'Regional (\d+)',dump)]+[0])>35,"Remote stopped at the old channel boundary"
 for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
-    visible(section,click=True);visible("Browse all",click=True);visible("Collection 2",click=True)
+    section_link(section);visible("Browse all",click=True);visible("Collection 2",click=True)
     visible("40 titles");visible(prefix+"2",click=True);key("DPAD_UP");focused("Collection 2")
     key("DPAD_DOWN");visible(prefix+"2");hold(prefix+"2");visible("Open");key("BACK")
     for step in range(4):
@@ -464,12 +484,19 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
-visible("Live TV",click=True);visible("Regional");hold("Regional")
+section_link("Live TV");visible("Regional")
+TV.tuned.clear()
+visible("QA Channel",click=True);focused("QA Channel")
+assert not TV.tuned,"Highlight started playback"
+key("DPAD_CENTER");wait_tune("11.m3u8");time.sleep(2);visible("Full screen");shot("live-preview")
+key("DPAD_CENTER");assert blue_frame(15),"Second press did not open full screen"
+key("BACK");visible("Full screen");key("BACK");visible("Regional")
+hold("Regional")
 visible("Move to top",click=True);visible("Regional")
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
 assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
 hold("Regional");visible("Hide category",click=True)
-visible("Settings",click=True);visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
+section_link("Settings");visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
 visible("Regional  (hidden)")
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")

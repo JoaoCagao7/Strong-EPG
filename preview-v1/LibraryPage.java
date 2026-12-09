@@ -17,6 +17,12 @@ final class LibraryPage extends TvDesign {
     private final XtreamClient api;
     private final WatchHistory history;
     private String filter="All";
+    private SearchPad pad;
+    void voice(Intent data){if(pad!=null)pad.result(data);}
+    private final android.util.SparseArray<String> headers=new android.util.SparseArray<>();
+    private int offset(int position){
+        int index=headers.indexOfKey(position);return index>=0?position-index:position-(~index);
+    }
     private boolean launched;
     private final List<TextView> filters=new ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -32,10 +38,10 @@ final class LibraryPage extends TvDesign {
         if(index==null)return;
         Entry e=index.get(pendingId);pendingId=null;
         if(e==null||prefs.get(type).hidden(e.category))return;
-        if(pendingAuto&&type.equals("Series")){resumeNext=true;}
+        
         select(e,pendingAuto);
     }
-    private boolean resumeNext;
+
     private final Map<String,Map<String,Entry>> byId=new ConcurrentHashMap<>();
     private final Map<String,List<Entry>> cache=new ConcurrentHashMap<>();
     private final Map<String,List<Models.Category>> groups=new HashMap<>();
@@ -195,9 +201,14 @@ final class LibraryPage extends TvDesign {
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
         input.setTextSize(18);
+        LinearLayout results=root;
         if(mode.equals("Search")){
-            root.addView(input,-1,dp(48));
-            LinearLayout tabs=new LinearLayout(context);root.addView(tabs);
+            root.setPadding(dp(19),0,dp(19),0);
+            root.addView(label("Search",27,WHITE,true),-1,dp(58));
+            LinearLayout split=new LinearLayout(context);root.addView(split,new LinearLayout.LayoutParams(-1,0,1));
+            pad=new SearchPad(owner,input);ScrollView keypad=new ScrollView(context);keypad.addView(pad.root);
+            split.addView(keypad,dp(267),-1);results=column();split.addView(results,new LinearLayout.LayoutParams(0,-1,1));
+            LinearLayout tabs=new LinearLayout(context);results.addView(tabs);
             for(String choice:new String[]{"All","Live TV","Series","Movies"}){
                 TextView chip=action(choice,()->{filter=choice;styleFilters();search();});
                 chip.setContentDescription("Filter: "+choice);filters.add(chip);item(tabs,chip,95,35);
@@ -212,7 +223,7 @@ final class LibraryPage extends TvDesign {
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
-        LinearLayout summary=new LinearLayout(context);root.addView(summary,-1,dp(32));
+        LinearLayout summary=new LinearLayout(context);results.addView(summary,-1,dp(32));
         summary.addView(status,new LinearLayout.LayoutParams(0,-1,1));
         status.setSingleLine();status.setPadding(dp(7),0,0,0);
         if(rail!=null){
@@ -237,10 +248,10 @@ final class LibraryPage extends TvDesign {
         grid=new RecyclerView(context);
         GridLayoutManager layout=new GridLayoutManager(context,columns);
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
-            public int getSpanSize(int position){return position==0?columns:1;}
+            public int getSpanSize(int position){return (pad==null?position==0:headers.get(position)!=null)?columns:1;}
         });
         grid.setLayoutManager(layout);grid.setItemAnimator(null);grid.setAdapter(posters);
-        root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        results.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         android.os.Handler delay=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable update=()->{if(!closed)search();};
         input.addTextChangedListener(new TextWatcher(){
@@ -250,7 +261,7 @@ final class LibraryPage extends TvDesign {
             }
             public void afterTextChanged(Editable e){}
         });
-        search();if(rail!=null)root.post(rail::initialFocus);return root;
+        search();if(rail!=null)root.post(rail::initialFocus);else root.post(input::requestFocus);return root;
     }
     private void pick(String choice,EditText input){
         boolean reset=!selectedGroup.isEmpty()||!query.isEmpty();selectedGroup="";
@@ -287,14 +298,17 @@ final class LibraryPage extends TvDesign {
             if(last)waiting--;
             if(failed)unavailable.add(source);
             partial.put(source,batch);
-            ArrayList<Entry> all=new ArrayList<>();
-            for(String name:new String[]{"Live TV","Programmes","Movie","Series"}){
-                List<Entry> results=partial.get(name);if(results!=null)all.addAll(results);
-            }
+            ArrayList<Entry> all=new ArrayList<>();headers.clear();
             String key=Discovery.folded(query);
-            List<Entry> exact=new ArrayList<>(),rest=new ArrayList<>();
-            for(Entry e:all)(Discovery.folded(e.name).equals(key)?exact:rest).add(e);
-            exact.addAll(rest);matches=exact;render();
+            for(String type:new String[]{"Live TV","Movie","Series","Programmes"}){
+                List<Entry> items=partial.get(type);
+                if(items==null||items.isEmpty())continue;
+                headers.put(all.size()+headers.size(),type.equals("Movie")?"Movies":type);
+                List<Entry> rest=new ArrayList<>();
+                for(Entry e:items)(Discovery.folded(e.name).equals(key)?all:rest).add(e);
+                all.addAll(rest);
+            }
+            matches=all;render();
             if(waiting>0&&matches.isEmpty())status.setText("Searching…");
             if(!unavailable.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",unavailable));
         });
@@ -331,7 +345,7 @@ final class LibraryPage extends TvDesign {
         final boolean universal=section.equals("Search");
         final String key=Discovery.folded(term);
         if(universal){
-            partial.clear();unavailable.clear();waiting=0;matches=Collections.emptyList();posters.notifyDataSetChanged();
+            headers.clear();partial.clear();unavailable.clear();waiting=0;matches=Collections.emptyList();posters.notifyDataSetChanged();
             grid.scrollToPosition(0);
             if(key.isEmpty()){status.setText("Enter a title, team or channel");return;}
             status.setText("Searching…");
@@ -458,7 +472,10 @@ final class LibraryPage extends TvDesign {
         final TextView name,kind,badge;
         Card(LinearLayout tile,boolean header){
             super(tile);
-            if(header){tile.setLayoutParams(new RecyclerView.LayoutParams(-1,0));image=null;name=null;kind=null;badge=null;return;}
+            if(header){
+                tile.setLayoutParams(new RecyclerView.LayoutParams(-1,pad==null?0:dp(30)));
+                name=label("",18,WHITE,true);tile.addView(name,-1,-1);image=null;kind=null;badge=null;return;
+            }
             focus(tile,0);spotlight(tile);tile.setFocusableInTouchMode(true);tile.setPadding(dp(3),dp(3),dp(3),dp(3));
             FrameLayout cover=new FrameLayout(context);cover.setBackground(shape(TILE,0));cover.setClipToOutline(true);
             int width=context.getResources().getConfiguration().screenWidthDp;
@@ -472,12 +489,12 @@ final class LibraryPage extends TvDesign {
         }
     }
     private final class Posters extends RecyclerView.Adapter<Card>{
-        public int getItemCount(){return matches.size()+1;}
-        public int getItemViewType(int position){return position==0?0:1;}
+        public int getItemCount(){return matches.size()+(pad==null?1:headers.size());}
+        public int getItemViewType(int position){return (pad==null?position==0:headers.get(position)!=null)?0:1;}
         public Card onCreateViewHolder(ViewGroup parent,int type){return new Card(column(),type==0);}
         public void onBindViewHolder(Card card,int position){
-            if(position==0)return;
-            Entry e=matches.get(position-1);card.name.setText(e.name);
+            if(getItemViewType(position)==0){if(pad!=null)card.name.setText(headers.get(position));return;}
+            Entry e=matches.get(pad==null?position-1:offset(position));card.name.setText(e.name);
             card.image.setImageDrawable(null);card.image.setScaleType(e.channel==null?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
             ChannelArt.load(e.art,card.image);
             String rating=Metadata.score(e.meta.rating)>0?"★ "+e.meta.stars():"";
@@ -531,6 +548,7 @@ final class LibraryPage extends TvDesign {
     }
     private void select(Entry e){select(e,false);}
     private void select(Entry e,boolean resume){
+        if(pad!=null&&(e.channel!=null||e.safe()))pad.remember();
         if(e.channel!=null){
             if(e.programme!=null&&e.programme.start>System.currentTimeMillis()){
                 new AlertDialog.Builder(owner).setTitle(e.name).setMessage(e.summary)
@@ -692,7 +710,7 @@ final class LibraryPage extends TvDesign {
         if(saved!=null && history.completed(saved.key()) && saved.next!=null)saved=saved.next;
         final Entry current=saved==null?seasons.get(0).get(0):saved;
         long position=history.position(current.key());
-        if(resume||resumeNext){resumeNext=false;playEpisode(current,alternate,position);return;}
+        if(resume){playEpisode(current,alternate,position);return;}
         Cinema.Details sheet=cinema.new Details(e);
         String code="S"+current.season+" E"+current.episode;
         if(position>0){

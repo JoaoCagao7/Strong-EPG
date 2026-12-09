@@ -7,15 +7,16 @@ import java.util.Locale;
 
 /** Positions belong to individual movies/episodes. Series recency belongs to the series. */
 final class WatchHistory {
-    final SharedPreferences store;
+    final SharedPreferences store,settings;
     WatchHistory(Context context,String account){
+        settings=context.getSharedPreferences("tv_settings",0);
         store=context.getSharedPreferences("watch_"+account,Context.MODE_PRIVATE);
     }
     boolean favourite(String title){return store.getBoolean("fav/"+title,false);}
     void toggle(String title){store.edit().putBoolean("fav/"+title,!favourite(title)).apply();}
     long recent(String title){return store.getLong("recent/"+title,0);}
     void forget(String title){store.edit().remove("recent/"+title).apply();}
-    long position(String media){return store.getLong("position/"+media,0);}
+    long position(String media){return settings.getBoolean("resume_enabled",true)?store.getLong("position/"+media,0):0;}
     String lastEpisode(String title){return store.getString("last/"+title,"");}
     String episodeLabel(String title){return store.getString("label/"+title,"");}
     boolean completed(String key){return store.getBoolean("done/"+key,false);}

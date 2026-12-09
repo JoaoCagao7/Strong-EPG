@@ -302,12 +302,13 @@ public final class PlayerActivity extends Activity {
                 .setOnCancelListener(d->finish()).show();
             return;
         }
+        boolean automatic=getSharedPreferences("tv_settings",0).getBoolean("autoplay",true);
         nextPrompt=new android.app.AlertDialog.Builder(this).setTitle("Up next • "+next)
-            .setMessage("Playing in 10 seconds")
+            .setMessage(automatic?"Playing in 10 seconds":"Play the next episode?")
             .setPositiveButton("Play now",(d,w)->{setResult(RESULT_OK);finish();})
             .setNegativeButton("Cancel",(d,w)->finish())
             .setOnCancelListener(d->finish()).show();
-        countdown.run();
+        if(automatic)countdown.run();
     }
     private boolean isHls(String url){
         return url!=null && url.toLowerCase(Locale.US).contains(".m3u8");

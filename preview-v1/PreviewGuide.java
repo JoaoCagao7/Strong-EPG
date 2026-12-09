@@ -28,6 +28,8 @@ final class PreviewGuide extends TvDesign {
     long timeFocus=0;
     TextView detail, headline, timing;
     ProgressBar elapsed;
+    private ImageView stationArt;
+    private TextView stationText;
     private Thread lookup;
     private GuideRepository pageGuide;
     private final boolean mini;
@@ -46,6 +48,10 @@ final class PreviewGuide extends TvDesign {
         if(current)elapsed.setProgress((int)(1000*(now-selectedStart)/(selectedEnd-selectedStart)));
     }
     private void describe(Models.Channel station,Models.Programme programme) {
+        if(stationArt!=null){
+            stationArt.setImageDrawable(null);ChannelArt.load(station.logo,stationArt);
+            stationText.setText(station.display+"    •    OK to preview");
+        }
         headline.setText(programme==null?"No listing":SportsListing.label(programme.title,programme.subtitle,programme.description));
         selectedStart=programme==null?0:programme.start;
         selectedEnd=programme==null?0:programme.end;
@@ -201,12 +207,28 @@ final class PreviewGuide extends TvDesign {
     private void draw(long start,long end,boolean loading){
         root.removeAllViews();
         LinearLayout top=new LinearLayout(context);
-        root.addView(top,-1,dp(mini?174:109));
+        root.addView(top,-1,dp(174));
         if(mini)top.addView(new Space(context),dp(324),-1);
+        else{
+            FrameLayout banner=new FrameLayout(context);
+            banner.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BL_TR,
+                new int[]{0xff07080c,0xff222636,0xff25232b}));
+            stationArt=new ImageView(context);stationArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            stationArt.setPadding(dp(16),dp(7),dp(16),dp(35));banner.addView(stationArt,-1,-1);
+            stationText=label("Select a channel to preview",13,WHITE,true);stationText.setGravity(Gravity.CENTER);
+            stationText.setSingleLine();banner.addView(stationText,new FrameLayout.LayoutParams(-1,dp(34),Gravity.BOTTOM));
+            top.addView(banner,dp(288),dp(162));top.addView(new Space(context),dp(19),-1);
+        }
         LinearLayout copy=column();
         copy.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
-        headline=label(loading?"Loading listings…":"TV guide",mini?26:22,WHITE,true);
+        LinearLayout heading=new LinearLayout(context);
+        heading.addView(label("TV GUIDE",13,MIST,true),new LinearLayout.LayoutParams(0,dp(27),1));
+        if(context.getSharedPreferences("tv_settings",0).getBoolean("clock",true)){
+            TextClock now=new TextClock(context);now.setTextSize(14);now.setTextColor(WHITE);heading.addView(now);
+        }
+        copy.addView(heading);
+        headline=label(loading?"Loading listings…":"TV guide",24,WHITE,true);
         headline.setSingleLine();
         copy.addView(headline);
         timing=label("",14,ICE,true);timing.setSingleLine();copy.addView(timing);
@@ -240,7 +262,7 @@ final class PreviewGuide extends TvDesign {
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
             Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(44));
-            LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);focus(station,TILE);
+            LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);focus(station,0xff101014);
             ImageView logo=new ImageView(context);logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
             TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
@@ -287,7 +309,10 @@ final class PreviewGuide extends TvDesign {
             if(p==null || (p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis()))watch.play(ch);
             else future(ch,p);
         });
-        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff32232b:TILE);
+        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff291620:TILE);
+        android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused},shape(live?0xff60142c:FOCUS,WHITE));
+        bg.addState(new int[]{},shape(live?0xff291620:TILE,INK));cell.setBackground(bg);
         android.graphics.drawable.GradientDrawable accent=shape(genre(p),0);
         accent.setBounds(0,0,dp(3),dp(28));
         cell.setCompoundDrawables(accent,null,null,null);

@@ -36,13 +36,14 @@ final class Catalogue {
             for(Entry e:titles)if(unsafe.contains(e.id))e.adult=true;
         }
     }
-    private java.lang.ref.SoftReference<Data> memory=new java.lang.ref.SoftReference<>(null);
+    private volatile java.lang.ref.SoftReference<Data> memory=new java.lang.ref.SoftReference<>(null);
     private final File file;
     private final boolean movie;
     Catalogue(File dir,String account,boolean movie){
         file=new File(dir,"catalogue-v151-"+account+(movie?"-m":"-s"));this.movie=movie;
     }
     private volatile boolean invalid;
+    Data peek(){return invalid?null:memory.get();}
     void invalidate(){invalid=true;file.delete();memory.clear();}
     synchronized Data load(XtreamClient api)throws Exception{
         long now=System.currentTimeMillis();
