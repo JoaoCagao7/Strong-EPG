@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 25,
-  "version": "1.4.1",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.4.1/StreamNovaTV-v1.4.1.apk",
-  "sha256": "2cb3335c37de04e3556421c82b343c8bb5d7d4bd1e2dc185961c958288350467",
-  "notes": "The TV guide refreshes every two hours while browsing. Reopening StreamNova keeps the original refresh time. If a download fails, the saved guide stays available while StreamNova retries."
+  "versionCode": 27,
+  "version": "1.5.1",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.5.1/StreamNovaTV-v1.5.1.apk",
+  "sha256": "c0afdaa458f4b1c54a4d7b49cd472fe1d4abe7b063ee5fb64fb0a9a230c5cdfd",
+  "notes": "Rewind live TV with Left. Find channels sooner, see recent movies and series on Home, and check episode details before playing. Includes improvements to buffering, recommendations and Multiview diagnostics."
 }
