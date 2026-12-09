@@ -13,14 +13,14 @@ public final class QualityProbe extends Instrumentation {
     private String probe;
     @Override public void onCreate(Bundle args){super.onCreate(args);probe=args.getString("probe");start();}
     private void inspect(UiAutomation ui){
-        String text=probe.equals("forward")?"▶▶  3×":probe.equals("reverse")?"◀◀  1×":
+        String text=probe.equals("forward")?"▶▶  60×":probe.equals("reverse")?"◀◀  10×":probe.equals("manual")?"Manual":
             probe.equals("audio")?"Audio & subtitles":probe.equals("episodes")?"Episodes":probe;
         long end=SystemClock.uptimeMillis()+4000;
         do{
             AccessibilityNodeInfo root=ui.getRootInActiveWindow();
             if(root!=null)for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(text)){
                 if(!n.isVisibleToUser()||n.getText()==null||!n.getText().toString().contains(text))continue;
-                if(probe.equals("forward")||probe.equals("reverse"))return;
+                if(probe.equals("forward")||probe.equals("reverse")||probe.equals("manual"))return;
                 if(n.performAction(AccessibilityNodeInfo.ACTION_CLICK))return;
             }
             SystemClock.sleep(100);

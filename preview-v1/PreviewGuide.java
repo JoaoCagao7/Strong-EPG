@@ -150,6 +150,22 @@ final class PreviewGuide extends TvDesign {
     void tool(LinearLayout bar,String name,int width,Runnable run,boolean enabled){
         View v=action(name,run);v.setEnabled(enabled);v.setFocusable(enabled);v.setAlpha(enabled?1f:.35f);item(bar,v,width,36);
     }
+    private boolean stationColumn;
+    private void edge(View view,int index,boolean station){
+        if(index%ROWS!=0&&index%ROWS!=ROWS-1)return;
+        view.setOnKeyListener((v,key,e)->{
+            boolean next=key==KeyEvent.KEYCODE_DPAD_DOWN&&index%ROWS==ROWS-1;
+            boolean previous=key==KeyEvent.KEYCODE_DPAD_UP&&index%ROWS==0;
+            if(!next&&!previous)return false;
+            int dest=index+(next?1:-1);
+            if(dest<0||dest>=channels.size())return false;
+            if(e.getAction()==KeyEvent.ACTION_DOWN){
+                page=dest/ROWS;channelFocus=channels.get(dest).id;stationColumn=station;
+                render();
+            }
+            return true;
+        });
+    }
     void render(){
         if(lookup!=null)lookup.interrupt();
         lookup=null;
@@ -241,6 +257,7 @@ final class PreviewGuide extends TvDesign {
                 }
                 describe(ch,current);
             });
+            edge(station,i,true);
             long cursor=start;List<Models.Programme> shows=pageGuide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;
@@ -250,8 +267,11 @@ final class PreviewGuide extends TvDesign {
                 cursor=b;if(cursor>=end)break;
             }
             if(cursor<end){View v=cell(row,ch,null,cursor,end);if(ch.id.equals(channelFocus)&&timeFocus>=cursor)initial=v;}
-            if(initial==null&&(i==page*ROWS||ch.id.equals(channelFocus)))initial=station;
+            for(int j=1;j<row.getChildCount();j++)edge(row.getChildAt(j),i,false);
+            if(ch.id.equals(channelFocus)&&(stationColumn||initial==null))initial=station;
+            if(initial==null&&i==page*ROWS)initial=station;
         }
+        stationColumn=false;
         if(initial!=null){
             View v=initial;
             root.post(()->{

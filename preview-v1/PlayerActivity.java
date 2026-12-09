@@ -397,8 +397,8 @@ public final class PlayerActivity extends Activity {
             player.seekTo(Math.min(len,Math.max(0,Math.max(tunedAt,time)-start)));
         });
         seek.setOnKeyListener((v,k,event)->{
-            if(k!=21&&k!=22)return false;
-            if(event.getAction()==1){banner.dismiss();scan(k==21?-1:1);}
+            if(k!=21&&k!=22&&k!=23&&k!=66)return false;
+            if(event.getAction()==1){banner.dismiss();manualMove(k==21?-1:k==22?1:0,0);}
             return true;
         });
         box.addView(seek,-1,ui.dp(30));box.addView(row);
@@ -596,7 +596,7 @@ public final class PlayerActivity extends Activity {
         vodQuality=qualityBadge(ui);head.addView(vodQuality);
         positionLabel=ui.label("",15,TvDesign.WHITE,true);panel.addView(positionLabel);
         timeline=new android.widget.SeekBar(this);timeline.setMax(10000);
-        timeline.setContentDescription("Playback timeline");
+        timeline.setFocusable(true);timeline.setContentDescription("Playback timeline");
         android.content.res.ColorStateList red=android.content.res.ColorStateList.valueOf(0xffff274a);
         timeline.setProgressTintList(red);timeline.setThumbTintList(red);timeline.setPadding(ui.dp(9),0,ui.dp(9),0);
         timeline.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
@@ -636,7 +636,7 @@ public final class PlayerActivity extends Activity {
     private void showPanel(){
         panel.setVisibility(View.VISIBLE);
         actions.setVisibility(scrubbing?View.GONE:View.VISIBLE);
-        if(!scrubbing)pauseAction.requestFocus();
+        if(!scrubbing)pauseAction.requestFocus();else timeline.requestFocus();
         mainHandler.removeCallbacks(pulse);pulse.run();resetFade();
     }
     private void hidePanel(){
@@ -653,8 +653,21 @@ public final class PlayerActivity extends Activity {
         if(!timeline.isPressed())timeline.setProgress(len==0?0:(int)(10000L*pos/len));
         String time=vod()?durationText(pos)+"   /   "+durationText(len)+"     −"+durationText(len-pos):
             clock(start+pos)+"     "+(len-pos<=1800?"LIVE":"−"+durationText(len-pos)+" from live");
-        labelIfChanged(positionLabel,scrubbing?(pending.direction<0?"◀◀  ":"▶▶  ")+pending.rate+"×     "+time+"      OK to play   •   Back to cancel":time);
+        labelIfChanged(positionLabel,scrubbing?(pending.rate==0?"Manual   •   ":(pending.direction<0?"◀◀  ":"▶▶  ")+pending.speed()+"×     ")+time+"      OK to play   •   Back to cancel":time);
         labelIfChanged(pauseAction,player.getPlayWhenReady()?"Pause":"Play");
+    }
+    private void manualMove(int sign,int repeats){
+        long len=player.getDuration();
+        if(len<=0||player.getCurrentTimeline().isEmpty()||!player.isCurrentMediaItemSeekable()||(!vod()&&!local))return;
+        long start=origin(len),low=vod()?0:Math.max(start,tunedAt);
+        if(!scrubbing){
+            scrubbing=true;pending=new SeekSession();resumeOnCancel=player.getPlayWhenReady();
+            mainHandler.removeCallbacks(finishVod);player.pause();
+            pending.target=start+player.getCurrentPosition();
+        }else pending.target=target(start,len);
+        long step=getSharedPreferences("tv_settings",0).getInt("seek_seconds",10)*1000L;
+        pending.move(sign,repeats,step,low,start+len);
+        anchor=android.os.SystemClock.elapsedRealtime();showPanel();
     }
     private void scan(int sign){
         long len=player.getDuration();
@@ -687,7 +700,12 @@ public final class PlayerActivity extends Activity {
         boolean dir=k==21||k==22||k==89||k==90;
         boolean down=event.getAction()==0,first=down&&event.getRepeatCount()==0;
         boolean visible=panel.getVisibility()==View.VISIBLE;
-        if(dir&&(scrubbing||!visible||timeline.hasFocus()||k==89||k==90)){
+        if(dir&&visible&&((scrubbing&&pending.rate==0)||(!scrubbing&&timeline.hasFocus()))){
+            if(down&&event.getRepeatCount()%2==0)manualMove(k==21||k==89?-1:1,event.getRepeatCount());
+            return true;
+        }
+        if(scrubbing&&k==19){if(first)manualMove(0,0);return true;}
+        if(dir&&(scrubbing||!visible||k==89||k==90)){
             if(first)scan(k==21||k==89?-1:1);return true;
         }
         if(scrubbing){
@@ -698,7 +716,8 @@ public final class PlayerActivity extends Activity {
         if(visible){
             resetFade();
             if(back){if(!down)hidePanel();return true;}
-            if(timeline.hasFocus()&&ok){if(!down)pauseAction.requestFocus();return true;}
+            if(k==19){if(first)timeline.requestFocus();return true;}
+            if(timeline.hasFocus()&&ok){if(!down)manualMove(0,0);return true;}
         }else if(ok||k==19||k==20){
             if(!down)showPanel();return true;
         }

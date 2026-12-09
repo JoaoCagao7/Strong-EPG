@@ -218,6 +218,16 @@ shot("multiview")
 key("DPAD_LEFT");visible(tiles[1]+", playing, sound on");visible(tiles[2]+", playing, muted")
 key("DPAD_CENTER");visible(tiles[1]+", playing, sound on");key("BACK");visible("Exit Multiview",click=True)
 time.sleep(2);key("DPAD_CENTER");visible("TV guide",click=True);visible("Categories");shot("guide")
+visible("Categories",click=True);visible("Regional",click=True);time.sleep(.7)
+for _ in range(27):
+    key("DPAD_DOWN");time.sleep(.13)
+xml=adb("exec-out","uiautomator","dump","/dev/tty")
+assert "3/1250" in xml,"Guide failed to cross two page boundaries"
+shot("continuous-guide")
+for _ in range(18):
+    key("DPAD_UP");time.sleep(.13)
+xml=adb("exec-out","uiautomator","dump","/dev/tty")
+assert "1/1250" in xml,"Could not navigate back to page one"
 key("BACK")
 time.sleep(.6)
 key("BACK");visible("Full screen");visible("Recent");visible("Jump to date")
@@ -287,6 +297,9 @@ key("DPAD_LEFT");time.sleep(.3)
 control("reverse")
 key("BACK")
 assert blue_frame(5,red=True),"Cancel lost playback"
+key("DPAD_CENTER");key("DPAD_UP");key("DPAD_CENTER");key("DPAD_RIGHT");control("manual");shot("manual-seek")
+key("DPAD_LEFT");key("BACK")
+assert blue_frame(5,red=True),"Manual cancel lost playback"
 key("DPAD_CENTER");time.sleep(.4);shot("premium")
 control("audio");visible("Subtitle timing   •   0 ms");key("BACK")
 key("BACK")
