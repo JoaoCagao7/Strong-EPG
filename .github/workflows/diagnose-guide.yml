@@ -1,0 +1,49 @@
+name: Diagnose guide refresh (no publish)
+on:
+  push:
+    branches: [diagnose-guide-2026-12-09]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate locally and report only a fixed result
+        env:
+          STRONG_EPG_URL: ${{ secrets.STRONG_EPG_URL }}
+        run: |
+          python - <<'PY'
+          import contextlib, os, sys, tempfile, traceback
+          from pathlib import Path
+          import build
+          stages = {
+              'stale or empty source': 'source freshness',
+              'empty source': 'source channel index',
+              'coverage validation failed': 'coverage continuity',
+              'incomplete coverage': 'coverage completeness',
+              'credential-like text': 'sanitized text validation',
+              'unsafe logo reference': 'logo validation',
+              'secret in output': 'private-source URL check',
+              'credential-like logo URL': 'logo credential-safety check',
+          }
+          if not os.environ.get('STRONG_EPG_URL'):
+              print('DIAGNOSTIC: configured primary feed not available')
+              raise SystemExit(1)
+          with tempfile.TemporaryDirectory() as temp:
+              sys.argv = ['build.py', '--output', str(Path(temp) / 'guide.gz'), '--audit', str(Path(temp) / 'audit.csv')]
+              try:
+                  with open(os.devnull, 'w') as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+                      build.main()
+              except Exception as exc:
+                  frames = [f.lineno for f in traceback.extract_tb(exc.__traceback__) if Path(f.filename).name == 'build.py']
+                  print('DIAGNOSTIC: ' + stages.get(str(exc), 'other build error') + '; build lines ' + ','.join(map(str, frames)))
+                  raise SystemExit(1)
+          print('DIAGNOSTIC: all production validations passed; nothing published')
+          PY
