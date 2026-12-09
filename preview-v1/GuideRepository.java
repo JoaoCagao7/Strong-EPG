@@ -13,9 +13,9 @@ import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-/** Keeps a compressed parsed schedule between app launches; refreshes at most every four hours. */
+/** Keeps a compressed parsed schedule between app launches; automatic refresh is due two hours after download. */
 final class GuideRepository {
-    private static final long REFRESH_MS=LineupCache.REFRESH_MS;
+    private static final long REFRESH_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(2);
     private static final String SNAPSHOT="streamnova-guide-parsed-v2.json.gz";
     private volatile Map<String,List<Models.Programme>> byId=Collections.emptyMap();
     private volatile Map<String,String> idByName=Collections.emptyMap();

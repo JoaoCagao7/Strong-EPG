@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Cleaner channel names, a country-filtered category picker with review and undo, and video quality inside live, movie and series controls. Hold OK on a Live TV category for quick actions."
+    "notes":"The TV guide refreshes every two hours while browsing. Reopening StreamNova keeps the original refresh time. If a download fails, the saved guide stays available while StreamNova retries."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

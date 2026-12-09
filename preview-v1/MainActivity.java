@@ -860,7 +860,7 @@ public final class MainActivity extends Activity {
                     nextRefreshAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
                     repaintScreen();
                     setStatus(updated.channels.size()+" channels refreshed • saved for next launch.");
-                    if(!guide.isFresh(getApplicationContext()))loadGuide(false);
+                    if(System.currentTimeMillis() >= nextGuideAttempt && !guide.isFresh(getApplicationContext()))loadGuide(false);
                 });
             } catch(Exception e) {
                 String error=e.getMessage()==null?"Unable to refresh channels":e.getMessage();
@@ -890,8 +890,13 @@ public final class MainActivity extends Activity {
                         else if(grid!=null)grid.render();
                         else if(screen==Screen.HOME)showHome();
                     }
-                    nextGuideAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
-                    setStatus("EPG ready");
+                    // Cache age determines expiry. Keep the retry delay if only stale data was available.
+                    if (guide.isFresh(getApplicationContext())) {
+                        nextGuideAttempt = 0;
+                        setStatus("EPG ready");
+                    } else {
+                        setStatus("Using saved TV guide • Will retry automatically");
+                    }
                 });
             } catch(Exception e) {
                 runOnUiThread(()->{guideLoading=false;setStatus("EPG unavailable • Select Refresh guide to retry");});
@@ -922,7 +927,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
-        refreshTimer.postDelayed(refreshTick,15*60*1000L);
+        refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
         refreshTimer.removeCallbacks(refreshTick);

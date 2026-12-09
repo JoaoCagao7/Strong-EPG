@@ -90,6 +90,10 @@ Open **Settings → Manage categories**, choose a library and select **Choose wh
 
 Press OK during live, movie or episode playback to see the current video resolution alongside the controls. The badge uses the player's measured video dimensions and a quality label, including after switching to a lower-resolution feed. It disappears with the controls and stays hidden while dimensions are unknown.
 
+#### 1.4.1 customer update
+
+The TV guide is due for refresh two hours after its last successful download. StreamNova checks when you return to browsing and every 15 minutes while browsing. A stale fallback keeps the 30-minute retry delay. The channel list keeps its four-hour schedule. Use Settings → Guide & refresh → Refresh TV guide for an immediate check.
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
