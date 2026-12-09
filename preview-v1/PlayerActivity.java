@@ -579,7 +579,7 @@ public final class PlayerActivity extends Activity {
     private final Runnable fade=()->{if(!scrubbing&&hasWindowFocus())hidePanel();};
     private void resetFade(){
         mainHandler.removeCallbacks(fade);
-        if(!scrubbing)mainHandler.postDelayed(fade,5200);
+        if(!scrubbing)mainHandler.postDelayed(fade,6500);
     }
     private void buildPanel(){
         TvDesign ui=new TvDesign(this);
@@ -653,8 +653,8 @@ public final class PlayerActivity extends Activity {
         if(!timeline.isPressed())timeline.setProgress(len==0?0:(int)(10000L*pos/len));
         String time=vod()?durationText(pos)+"   /   "+durationText(len)+"     −"+durationText(len-pos):
             clock(start+pos)+"     "+(len-pos<=1800?"LIVE":"−"+durationText(len-pos)+" from live");
-        positionLabel.setText(scrubbing?(pending.direction<0?"◀◀  ":"▶▶  ")+pending.rate+"×     "+time+"      OK to play   •   Back to cancel":time);
-        pauseAction.setText(player.getPlayWhenReady()?"Pause":"Play");
+        labelIfChanged(positionLabel,scrubbing?(pending.direction<0?"◀◀  ":"▶▶  ")+pending.rate+"×     "+time+"      OK to play   •   Back to cancel":time);
+        labelIfChanged(pauseAction,player.getPlayWhenReady()?"Pause":"Play");
     }
     private void scan(int sign){
         long len=player.getDuration();

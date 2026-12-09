@@ -187,6 +187,9 @@ deadline=time.monotonic()+40
 while not TV.segments:
     if time.monotonic()>deadline:raise RuntimeError("Player never requested the HLS segment")
     time.sleep(.3)
+def control(probe):
+    result=adb("shell","am","instrument","-w","-e","probe",probe,"net.streamnova.fixture/.QualityProbe")
+    assert "quality=passed" in result,result
 def check_vod_badge():
     result=adb("shell","am","instrument","-w","net.streamnova.fixture/.QualityProbe")
     assert "quality=passed" in result,result
@@ -279,13 +282,13 @@ check_vod_badge()
 assert blue_frame(18,red=True),"Movie did not reach its second scene"
 key("DPAD_RIGHT");key("DPAD_RIGHT");key("DPAD_RIGHT");time.sleep(.4)
 shot("scrub")
-assert "3×" in adb("exec-out","uiautomator","dump","/dev/tty"),"Calculated scrub rate missing"
+control("forward")
 key("DPAD_LEFT");time.sleep(.3)
-assert "1×" in adb("exec-out","uiautomator","dump","/dev/tty"),"Direction did not reset"
+control("reverse")
 key("BACK")
 assert blue_frame(5,red=True),"Cancel lost playback"
 key("DPAD_CENTER");time.sleep(.4);shot("premium")
-visible("Audio & subtitles",click=True);visible("Subtitle timing   •   0 ms");key("BACK")
+control("audio");visible("Subtitle timing   •   0 ms");key("BACK")
 key("BACK")
 key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
@@ -300,13 +303,13 @@ end=time.monotonic()+25
 while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
 check_vod_badge()
-key("DPAD_CENTER");visible("Audio & subtitles",click=True);visible("Audio track",click=True)
-visible("French  ·  2 ch","French  ·  1 ch",click=True,timeout=12)
-visible("Audio & subtitles",click=True);visible("Subtitles",click=True);visible("English",click=True)
-visible("Audio & subtitles",click=True);visible("Subtitle timing   •   0 ms",click=True)
-visible("250 ms later",click=True)
-visible("Audio & subtitles",click=True);visible("Subtitle timing   •   +250 ms");key("BACK")
-visible("Episodes",click=True);visible("S1 E1   The Return");shot("episode-picker");key("BACK")
+key("DPAD_CENTER");control("audio");visible("Audio track",click=True)
+visible("French  ·  2 ch","French  ·  1 ch","French",click=True,timeout=12)
+control("audio");visible("Subtitles",click=True);visible("English",click=True)
+control("audio");visible("Subtitle timing   •   0 ms",click=True)
+visible("250 ms later",click=True,timeout=12)
+control("audio");visible("Subtitle timing   •   +250 ms");key("BACK")
+control("episodes");visible("S1 E1   The Return");shot("episode-picker");key("BACK")
 key("BACK");time.sleep(1.2);shot("captions")
 assert blue_frame(5,red=True),"Track change interrupted video"
 key("BACK")

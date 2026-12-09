@@ -10,7 +10,23 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 /** Observe a transient overlay without UIAutomator's wait-for-idle on a playing video. */
 public final class QualityProbe extends Instrumentation {
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private String probe;
+    @Override public void onCreate(Bundle args){super.onCreate(args);probe=args.getString("probe");start();}
+    private void inspect(UiAutomation ui){
+        String text=probe.equals("forward")?"▶▶  3×":probe.equals("reverse")?"◀◀  1×":
+            probe.equals("audio")?"Audio & subtitles":probe.equals("episodes")?"Episodes":probe;
+        long end=SystemClock.uptimeMillis()+4000;
+        do{
+            AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+            if(root!=null)for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(text)){
+                if(!n.isVisibleToUser()||n.getText()==null||!n.getText().toString().contains(text))continue;
+                if(probe.equals("forward")||probe.equals("reverse"))return;
+                if(n.performAction(AccessibilityNodeInfo.ACTION_CLICK))return;
+            }
+            SystemClock.sleep(100);
+        }while(SystemClock.uptimeMillis()<end);
+        throw new AssertionError("Player control missing: "+text);
+    }
     private boolean visible(UiAutomation ui){
         AccessibilityNodeInfo root=ui.getRootInActiveWindow();
         if(root==null)return false;
@@ -30,6 +46,7 @@ public final class QualityProbe extends Instrumentation {
         Bundle report=new Bundle();int result=Activity.RESULT_CANCELED;
         try{
             UiAutomation ui=getUiAutomation();
+            if(probe!=null)inspect(ui);else{
             expect(ui,false,6000);
             long t=SystemClock.uptimeMillis();
             for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){
@@ -37,7 +54,7 @@ public final class QualityProbe extends Instrumentation {
                 event.setSource(android.view.InputDevice.SOURCE_DPAD);
                 if(!ui.injectInputEvent(event,true))throw new AssertionError("Remote key injection failed");
             }
-            expect(ui,true,3500);expect(ui,false,10000);
+            expect(ui,true,3500);expect(ui,false,10000);}
             report.putString("quality","passed");result=Activity.RESULT_OK;
         }catch(Throwable e){report.putString("quality",e.toString());}
         finish(result,report);
