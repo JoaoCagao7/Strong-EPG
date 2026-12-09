@@ -25,6 +25,20 @@ import androidx.media3.ui.PlayerView;
 public final class PlayerActivity extends Activity {
     private ExoPlayer player;
     private PlayerView playerView;
+    private FrameLayout root;
+    private PreviewGuide miniGuide;
+    private boolean openedByBack;
+    private final Runnable delayedGuide = () -> {
+        waitingForBack=false;
+        MainActivity host = MainActivity.playerHost.get();
+        if (host == null || player == null || !this.playbackStarted) finish();
+        else showGuide(host,true);
+    };
+    private boolean waitingForBack;
+    private void cancelBack() {
+        waitingForBack=false;
+        mainHandler.removeCallbacks(delayedGuide);
+    }
     private LinearLayout info;
     private TextView label;
     private TextView diagnostic,vodQuality,liveQuality;
@@ -89,7 +103,7 @@ public final class PlayerActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(5894|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        FrameLayout root=new FrameLayout(this);
+        root=new FrameLayout(this);
         root.setBackgroundColor(0xff000000);
         playerView=new PlayerView(this);
         playerView.setUseController(vod());
@@ -341,10 +355,82 @@ public final class PlayerActivity extends Activity {
         if(player!=null)player.stop();
         setResult(RESULT_OK,new android.content.Intent().putExtra("tune",ch.id));finish();
     }
-    private void guide(MainActivity host){
-        android.app.Dialog dialog=new android.app.Dialog(this,R.style.StreamNovaFullscreen);
-        PreviewGuide grid=host.makeGrid(this,getIntent().getStringExtra("channel_id"),ch->{dialog.dismiss();tune(ch);},dialog::dismiss);
-        dialog.setContentView(grid.root);dialog.show();
+    private void guide(MainActivity host) {
+        showGuide(host,false);
+    }
+
+    private void showGuide(MainActivity host,boolean fromBack) {
+        if (miniGuide!=null || isFinishing()) return;
+        openedByBack=fromBack;
+        TvDesign ui=new TvDesign(this);
+        String current=getIntent().getStringExtra("channel_id");
+        miniGuide=host.makeGrid(this,current,ch->{
+            fullScreen();
+            tune(ch);
+        },this::fullScreen);
+        // Keep the same player, video surface and rewind session while browsing.
+        root.addView(miniGuide.root,0,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams(ui.dp(308),ui.dp(173));
+        panel.setMargins(ui.dp(17),ui.dp(8),0,0);
+        playerView.setLayoutParams(panel);
+        playerView.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        playerView.setFocusable(false);
+        playerView.setContentDescription("Live preview • "+channelName);
+    }
+
+    private void fullScreen() {
+        if (miniGuide==null) return;
+        root.removeView(miniGuide.root);
+        miniGuide=null;
+        playerView.setLayoutParams(new FrameLayout.LayoutParams(-1,-1));
+        playerView.setContentDescription(null);
+        playerView.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        playerView.setFocusable(true);
+        playerView.requestFocus();
+    }
+
+    private void switchRecent(MainActivity host,Models.Channel channel) {
+        host.selectRecent(channel);
+        tune(channel);
+    }
+
+    void recent() {
+        MainActivity host=MainActivity.playerHost.get();
+        if(host==null)return;
+        java.util.List<Models.Channel> list=host.recentChannels(getIntent().getStringExtra("channel_id"));
+        if(list.isEmpty()){
+            android.widget.Toast.makeText(this,"No previous channels",android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.app.Dialog dialog=new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        TvDesign ui=new TvDesign(this);
+        LinearLayout column=ui.column();
+        column.setPadding(ui.dp(20),ui.dp(14),ui.dp(20),ui.dp(16));
+        column.setBackgroundColor(TvDesign.INK);
+        column.addView(ui.label("Recently watched",20,TvDesign.WHITE,true));
+        android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(this);
+        LinearLayout row=new LinearLayout(this);
+        scroll.addView(row);
+        column.addView(scroll,-1,ui.dp(108));
+        for(Models.Channel ch:list){
+            LinearLayout card=ui.column();
+            ui.focus(card,TvDesign.TILE);
+            card.setGravity(Gravity.CENTER);
+            android.widget.ImageView logo=new android.widget.ImageView(this);
+            card.addView(logo,ui.dp(100),ui.dp(48));
+            ChannelArt.load(ch.logo,logo);
+            TextView name=ui.label(ch.display,15,TvDesign.WHITE,true);
+            name.setMaxLines(2);name.setGravity(Gravity.CENTER);
+            card.addView(name);
+            card.setOnClickListener(v->{dialog.dismiss();switchRecent(host,ch);});
+            ui.item(row,card,155,104);
+        }
+        dialog.setContentView(column);
+        dialog.show();
+        dialog.getWindow().setLayout(-1,-2);
+        dialog.getWindow().setGravity(Gravity.BOTTOM);
+        row.getChildAt(0).requestFocus();
     }
     private void banner(MainActivity host){
         String id=getIntent().getStringExtra("channel_id");
@@ -371,9 +457,11 @@ public final class PlayerActivity extends Activity {
             String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).display;
             new android.app.AlertDialog.Builder(this).setTitle("Choose broadcast").setItems(names,(d,i)->tune(feeds.get(i))).show();
         }),180,41);
+        ui.item(row,ui.action("Recent",this::recentFromBanner),82,41);
         banner.setContentView(box);banner.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.show();if(!local)open.requestFocus();
     }
+    private void recentFromBanner(){banner.dismiss();recent();}
     private boolean openingVodControls;
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
@@ -386,6 +474,16 @@ public final class PlayerActivity extends Activity {
                 return true;
             }
         }
+        if(miniGuide!=null){
+            if(key==android.view.KeyEvent.KEYCODE_BACK){
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP){
+                    if(openedByBack)finish();else fullScreen();
+                }
+                return true;
+            }
+            return super.dispatchKeyEvent(event);
+        }
+        if(key!=android.view.KeyEvent.KEYCODE_BACK && waitingForBack)cancelBack();
         if(!vod()&&host!=null){
             boolean up=key==19||key==166,down=key==20||key==167;
             boolean ok=key==23||key==66,guideKey=key==82||key==172;
@@ -398,10 +496,29 @@ public final class PlayerActivity extends Activity {
             }
         }
         if(key==android.view.KeyEvent.KEYCODE_BACK && !vod()){
-            if(event.getAction()==android.view.KeyEvent.ACTION_UP)finish();
+            if(event.getAction()==android.view.KeyEvent.ACTION_UP){
+                if(host==null || !playbackStarted){finish();return true;}
+                if(waitingForBack){
+                    cancelBack();
+                    java.util.List<Models.Channel> recent=host.recentChannels(getIntent().getStringExtra("channel_id"));
+                    if(recent.isEmpty())finish();else switchRecent(host,recent.get(0));
+                }else{
+                    waitingForBack=true;
+                    mainHandler.postDelayed(delayedGuide,android.view.ViewConfiguration.getDoubleTapTimeout());
+                }
+            }
             return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        GuideReminders.resume();
+    }
+    @Override protected void onPause(){
+        cancelBack();
+        GuideReminders.pause();
+        super.onPause();
     }
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}
 

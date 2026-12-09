@@ -23,10 +23,91 @@ final class PreviewGuide extends TvDesign {
     List<Models.Channel> channels;
     String filter=null;
     int page=0,window=0;
-    final long base=System.currentTimeMillis()/HALF*HALF;
+    long base=System.currentTimeMillis()/HALF*HALF;
     String channelFocus="";
     long timeFocus=0;
-    TextView detail;
+    TextView detail, headline, timing;
+    ProgressBar elapsed;
+    private Thread lookup;
+    private GuideRepository pageGuide;
+    private final boolean mini;
+    private long selectedStart,selectedEnd;
+    private final Runnable progressTick = new Runnable() {
+        public void run() {
+            if (!root.isAttachedToWindow()) return;
+            progress();
+            root.postDelayed(this,15000);
+        }
+    };
+    private void progress() {
+        long now=System.currentTimeMillis();
+        boolean current=selectedStart<=now && selectedEnd>now;
+        elapsed.setVisibility(current?View.VISIBLE:View.INVISIBLE);
+        if(current)elapsed.setProgress((int)(1000*(now-selectedStart)/(selectedEnd-selectedStart)));
+    }
+    private void describe(Models.Channel station,Models.Programme programme) {
+        headline.setText(programme==null?station.display:SportsListing.label(programme.title,programme.subtitle,programme.description));
+        selectedStart=programme==null?0:programme.start;
+        selectedEnd=programme==null?0:programme.end;
+        String range=programme==null?"":time(selectedStart)+" – "+time(selectedEnd);
+        timing.setText(station.display+(range.isEmpty()?"":"   •   "+range));
+        detail.setText(programme==null?"No programme listed":programme.description);
+        progress();
+    }
+    private void jump(long when) {
+        long now=System.currentTimeMillis();
+        base=Math.max(now,when)/HALF*HALF;
+        window=0;
+        timeFocus=Math.max(now,when);
+        render();
+    }
+    private void dates() {
+        Calendar tonight=Calendar.getInstance();
+        tonight.set(Calendar.HOUR_OF_DAY,20);
+        tonight.set(Calendar.MINUTE,0);
+        Calendar tomorrow=Calendar.getInstance();
+        tomorrow.add(Calendar.DATE,1);
+        tomorrow.set(Calendar.HOUR_OF_DAY,8);
+        tomorrow.set(Calendar.MINUTE,0);
+        new AlertDialog.Builder(activity).setTitle("Jump to date").setItems(
+            new String[]{"Now","Tonight","Tomorrow morning","Choose date and time"},(dialog,index)->{
+                if(index==0)jump(0);
+                else if(index==1)jump(tonight.getTimeInMillis());
+                else if(index==2)jump(tomorrow.getTimeInMillis());
+                else {
+                    Calendar date=Calendar.getInstance();
+                    android.app.DatePickerDialog picker=new android.app.DatePickerDialog(activity,(v,y,m,d)->{
+                        date.set(y,m,d);
+                        new android.app.TimePickerDialog(activity,(clock,hour,minute)->{
+                            date.set(Calendar.HOUR_OF_DAY,hour);
+                            date.set(Calendar.MINUTE,minute);
+                            jump(date.getTimeInMillis());
+                        },20,0,android.text.format.DateFormat.is24HourFormat(context)).show();
+                    },date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH));
+                    picker.getDatePicker().setMinDate(System.currentTimeMillis());
+                    picker.show();
+                }
+            }).show();
+    }
+    private void future(Models.Channel channel,Models.Programme programme) {
+        String key=programme.start+"/"+channel.id;
+        AlertDialog.Builder prompt=new AlertDialog.Builder(activity).setTitle(programme.title)
+            .setMessage(channel.display+"   •   "+time(programme.start)+" – "+time(programme.end)+"\n"+programme.description)
+            .setNegativeButton("Close",null).setPositiveButton("Watch channel live",(d,w)->watch.play(channel));
+        if(programme.start>System.currentTimeMillis())
+            prompt.setNeutralButton(GuideReminders.has(key)?"Remove reminder":"Remind me in app",
+                (d,w)->GuideReminders.toggle(key,channel.display+" • "+programme.title));
+        prompt.show();
+    }
+    private int genre(Models.Programme show) {
+        if(show==null)return 0xff333338;
+        String value=(show.genre+" "+show.title).toLowerCase(Locale.ROOT);
+        if(value.matches(".*(sport|soccer|football|hockey|nba|nhl|basketball|tennis).*"))return 0xffed3248;
+        if(value.matches(".*(news|journal|documentary).*"))return 0xff40bd91;
+        if(value.matches(".*(movie|film|drama).*"))return 0xffbc83ee;
+        if(value.matches(".*(kids|children|cartoon).*"))return 0xffffbe55;
+        return 0xff488acf;
+    }
 
     PreviewGuide(Activity activity,GuideRepository guide,Models.Lineup lineup,CategorySettings prefs,
                  Set<String> favourites,String channel,PreviewHome.Watch watch,Runnable back){
@@ -36,7 +117,18 @@ final class PreviewGuide extends TvDesign {
         for(Models.Channel ch:lineup.channels)if(!prefs.hidden(ch.categoryId))visible.add(ch);
         channels=visible;channelFocus=channel;timeFocus=System.currentTimeMillis();
         for(int i=0;i<channels.size();i++)if(channels.get(i).id.equals(channel)){page=i/ROWS;break;}
-        root=column();root.setBackgroundColor(INK);root.setPadding(dp(17),dp(8),dp(17),dp(8));render();
+        mini=activity instanceof PlayerActivity;
+        root=column();
+        root.setBackgroundColor(INK);
+        root.setPadding(dp(17),dp(8),dp(17),dp(8));
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View v){root.post(progressTick);}
+            public void onViewDetachedFromWindow(View v){
+                root.removeCallbacks(progressTick);
+                if(lookup!=null)lookup.interrupt();
+            }
+        });
+        render();
     }
     String time(long ts){return clock.format(new Date(ts));}
     void choose(){
@@ -53,20 +145,63 @@ final class PreviewGuide extends TvDesign {
         View v=action(name,run);v.setEnabled(enabled);v.setFocusable(enabled);v.setAlpha(enabled?1f:.35f);item(bar,v,width,36);
     }
     void render(){
-        root.removeAllViews();long start=base+window*SPAN,end=start+SPAN;
-        LinearLayout title=new LinearLayout(context);root.addView(title);
-        title.addView(label("TV guide",26,WHITE,true),new LinearLayout.LayoutParams(0,dp(38),1));
-        title.addView(label(android.text.format.DateFormat.format("EEE, MMM d",start)+"   "+time(start)+" – "+time(end),15,MIST,true));
+        if(lookup!=null)lookup.interrupt();
+        lookup=null;
+        pageGuide=guide;
+        long start=base+window*SPAN,end=start+SPAN;
+        long cachedUntil=guide.lastRefresh(context)+16*60*60_000L;
+        boolean distant=end>cachedUntil && guide.lastRefresh(context)>0 && page*ROWS<channels.size();
+        draw(start,end,distant);
+        if(!distant)return;
+        List<Models.Channel> slice=new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS)));
+        Thread request=new Thread(()->{
+            GuideRepository extra=new GuideRepository();
+            Thread token=Thread.currentThread();
+            try{
+                extra.readWindow(context,slice,start,end);
+                activity.runOnUiThread(()->{
+                    if(token!=lookup || !root.isAttachedToWindow())return;
+                    pageGuide=extra;
+                    draw(start,end,false);
+                });
+            }catch(Exception failed){
+                activity.runOnUiThread(()->{
+                    if(token==lookup && root.isAttachedToWindow())headline.setText("Listings unavailable for this date");
+                });
+            }
+        },"GuideDate");
+        lookup=request;
+        request.start();
+    }
+    private void draw(long start,long end,boolean loading){
+        root.removeAllViews();
+        LinearLayout top=new LinearLayout(context);
+        root.addView(top,-1,dp(mini?174:109));
+        if(mini)top.addView(new Space(context),dp(324),-1);
+        LinearLayout copy=column();
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
+        headline=label(loading?"Loading listings…":"TV guide",mini?26:22,WHITE,true);
+        headline.setSingleLine();
+        copy.addView(headline);
+        timing=label("",14,ICE,true);timing.setSingleLine();copy.addView(timing);
+        detail=label("",15,MIST,false);detail.setMaxLines(mini?3:2);copy.addView(detail);
+        elapsed=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
+        elapsed.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffef2442));
+        elapsed.setMax(1000);copy.addView(elapsed,-1,dp(12));
         LinearLayout bar=new LinearLayout(context);root.addView(bar);
-        tool(bar,"Back",54,back,true);tool(bar,"Categories",94,this::choose,true);
-        tool(bar,"Earlier",65,()->{window--;timeFocus=base+SPAN*window;render();},window>0);
-        tool(bar,"Later",61,()->{window++;timeFocus=base+SPAN*window;render();},window<7);
-        tool(bar,"Now",53,()->{window=0;timeFocus=System.currentTimeMillis();render();},true);
-        tool(bar,"Prev rows",83,()->{page--;channelFocus="";render();},page>0);
-        tool(bar,"Next rows",83,()->{page++;channelFocus="";render();},(page+1)*ROWS<channels.size());
-        detail=label("",16,WHITE,false);detail.setMaxLines(3);root.addView(detail,-1,dp(61));
+        tool(bar,mini?"Full screen":"Back",mini?94:54,back,true);
+        tool(bar,"Categories",96,this::choose,true);
+        tool(bar,"Earlier",66,()->jump(start-SPAN),start>System.currentTimeMillis());
+        tool(bar,"Later",60,()->jump(end),true);
+        tool(bar,"Now",54,()->jump(0),true);
+        tool(bar,"Jump to date",112,this::dates,true);
+        tool(bar,"Prev rows",85,()->{page--;channelFocus="";render();},page>0);
+        tool(bar,"Next rows",85,()->{page++;channelFocus="";render();},(page+1)*ROWS<channels.size());
+        if(mini)tool(bar,"Recent",75,()->((PlayerActivity)activity).recent(),true);
+        if(loading)return;
         LinearLayout header=new LinearLayout(context);root.addView(header);
-        header.addView(label((channels.isEmpty()?"0":String.valueOf(page*ROWS+1))+"–"+Math.min((page+1)*ROWS,channels.size())+" of "+channels.size(),13,MIST,false),dp(155),dp(24));
+        header.addView(label(android.text.format.DateFormat.format("EEE, MMM d",start)+"   •   "+(page+1)+"/"+Math.max(1,(channels.size()+ROWS-1)/ROWS),13,MIST,false),dp(155),dp(24));
         for(int j=0;j<4;j++)header.addView(label(time(start+j*HALF),13,MIST,true),new LinearLayout.LayoutParams(0,dp(24),1));
         ScrollView scroll=new ScrollView(context){
             final android.graphics.Paint line=new android.graphics.Paint();
@@ -87,8 +222,8 @@ final class PreviewGuide extends TvDesign {
             station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
             if(activity instanceof MainActivity)station.setOnLongClickListener(v->{
                 ((MainActivity)activity).channelOptions(ch,()->watch.play(ch));return true;});
-            station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;detail.setText(ch.display+"   ·   "+guide.nowText(ch));}});
-            long cursor=start;List<Models.Programme> shows=guide.forChannel(ch);
+            station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;describe(ch,null);}});
+            long cursor=start;List<Models.Programme> shows=pageGuide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;
                 long a=Math.max(cursor,p.start),b=Math.min(end,p.end);
@@ -99,19 +234,27 @@ final class PreviewGuide extends TvDesign {
             if(cursor<end){View v=cell(row,ch,null,cursor,end);if(ch.id.equals(channelFocus)&&timeFocus>=cursor)initial=v;}
             if(initial==null&&(i==page*ROWS||ch.id.equals(channelFocus)))initial=station;
         }
-        if(initial!=null){View v=initial;root.post(v::requestFocus);}
+        if(initial!=null){
+            View v=initial;
+            root.post(()->{
+                if(v.isAttachedToWindow() && !v.requestFocus())v.requestFocusFromTouch();
+            });
+        }
     }
     View cell(LinearLayout row,Models.Channel ch,Models.Programme p,long a,long b){
-        String name=p==null?"No listing":p.title;
+        String name=p==null?"No listing":SportsListing.label(p.title,p.subtitle,p.description);
         String info=p==null?ch.display+"   ·   No programme listed":time(p.start)+"–"+time(p.end)+"   "+p.title;
         boolean live=p!=null&&p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis();
         TextView cell=action(name,()->{
             if(p==null || (p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis()))watch.play(ch);
-            else new AlertDialog.Builder(activity).setTitle(p.title).setMessage(ch.display+"\n"+time(p.start)+" – "+time(p.end))
-                    .setNegativeButton("Close",null).setPositiveButton("Watch channel live",(d,w)->watch.play(ch)).show();
+            else future(ch,p);
         });
-        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff55232a:TILE);
-        cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;detail.setText(info+(p==null||p.description.isEmpty()?"":"\n"+p.description));}});
+        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff32232b:TILE);
+        android.graphics.drawable.GradientDrawable accent=shape(genre(p),0);
+        accent.setBounds(0,0,dp(3),dp(28));
+        cell.setCompoundDrawables(accent,null,null,null);
+        cell.setCompoundDrawablePadding(dp(6));
+        cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;describe(ch,p);}});
         cell.setContentDescription(ch.display+", "+info);
         row.addView(cell,new LinearLayout.LayoutParams(0,-1,(float)(b-a)/SPAN));return cell;
     }

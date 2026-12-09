@@ -440,6 +440,20 @@ public final class MainActivity extends Activity {
         return null;
     }
     private void playFrom(Models.Channel ch,List<Models.Channel> source){tuneList=source;play(ch);}
+    List<Models.Channel> recentChannels(String current) {
+        List<Models.Channel> recent = new ArrayList<>();
+        for (String id : preferences.getString("recent_"+cacheIdentity,"").split(",")) {
+            if (id.isEmpty() || id.equals(current)) continue;
+            Models.Channel ch = channelById(id);
+            if (ch != null && !categories().hidden(ch.categoryId)) recent.add(ch);
+            if (recent.size() == 10) break;
+        }
+        return recent;
+    }
+    void selectRecent(Models.Channel channel) {
+        for (Models.Channel member : tuneList) if (member.id.equals(channel.id)) return;
+        tuneList = multiChannels("ALL");
+    }
     private void remember(String id){
         lastChannel=id;
         String key="recent_"+cacheIdentity;
@@ -456,6 +470,7 @@ public final class MainActivity extends Activity {
     private void showGrid(){
         screen=Screen.GUIDE;
         grid=makeGrid(this,lastChannel,this::play,this::showHome);
+        GuideReminders.activate(this, watchAccount());
         mount(grid.root);
     }
     private void repaintScreen(){
@@ -582,7 +597,7 @@ public final class MainActivity extends Activity {
         }else if(tab==5){
             String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates","Movies, series and search"};
             String[] instructions={
-                "Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
+                "Back opens the mini guide. Press Back again to leave or double-tap Back from full screen for the previous channel. Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Left and Right move through that recording. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Device decoder capacity also limits how many feeds play smoothly.",
                 "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Choose what I see to select categories by country or search, then review and save. Hold OK on a Live TV category to hide it or move it to the top. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "Guide loading progress disappears when the refresh finishes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
@@ -609,7 +624,7 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);menu.getChildAt(tab).requestFocus();
     }
@@ -829,6 +844,7 @@ public final class MainActivity extends Activity {
     }
 
     private void play(Models.Channel channel) {
+        GuideReminders.activate(this,watchAccount());
         remember(channel.id);
         playerHost=new java.lang.ref.WeakReference<>(this);
         if(client==null||lineup==null)return;
@@ -925,12 +941,14 @@ public final class MainActivity extends Activity {
     @Override protected void onStop(){updateGeneration++;super.onStop();}
     @Override protected void onResume(){
         super.onResume();
+        if(lineup!=null)GuideReminders.activate(this,watchAccount());
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
         refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
         refreshTimer.removeCallbacks(refreshTick);
+        GuideReminders.pause();
         super.onPause();
     }
     @Override protected void onDestroy() {

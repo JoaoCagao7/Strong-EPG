@@ -109,8 +109,10 @@ final class GuideRepository {
                             in.beginArray();String title=in.nextString();long start=in.nextLong(),end=in.nextLong();
                             String desc=in.hasNext()?in.nextString():"";
                             String subtitle=in.hasNext()?in.nextString():"";
+                            Models.Programme programme=new Models.Programme(title,start,end,desc,subtitle);
+                            if(in.hasNext())programme.genre=in.nextString();
                             while(in.hasNext())in.skipValue();in.endArray();
-                            rows.add(new Models.Programme(title,start,end,desc,subtitle));
+                            rows.add(programme);
                         }in.endArray();shows.put(id,rows);
                     }in.endObject();
                 }else in.skipValue();
@@ -172,6 +174,31 @@ final class GuideRepository {
         }
         long began=ticks();
         File xmlFile=guideFile(context,force,listener);timing("fetch or cache",began);began=ticks();
+        long now=System.currentTimeMillis();
+        Map<String,List<Models.Programme>> programmes=new HashMap<>();
+        Map<String,String> names=new HashMap<>();
+        parse(xmlFile,channels,now,now+16L*60*60*1000,listener,programmes,names);
+        // Don't replace the working schedule until parsing has fully succeeded.
+        progress(listener,98);
+        byId=programmes;idByName=names;ready=true;
+        timing("match and parse",began);began=ticks();
+        save(context,programmes,names);snapshot(context).setLastModified(xmlFile.lastModified());timing("save",began);
+        progress(listener,100);
+    }
+
+    // Read distant dates for just the visible rows, without retaining days of data for every station.
+    void readWindow(Context context,List<Models.Channel> channels,long start,long end) throws Exception {
+        File file=new File(context.getCacheDir(),"streamnova-guide.xml.gz");
+        Map<String,List<Models.Programme>> shows=new HashMap<>();
+        Map<String,String> names=new HashMap<>();
+        parse(file,channels,start,end,null,shows,names);
+        byId=shows;
+        idByName=names;
+    }
+
+    private void parse(File xmlFile,List<Models.Channel> channels,long now,long cutoff,
+                       ProgressListener listener,Map<String,List<Models.Programme>> programmes,
+                       Map<String,String> names) throws Exception {
         Times times=new Times();
         Set<String> wanted=new HashSet<>();
         Set<String> wantedNames=new HashSet<>();
@@ -179,15 +206,15 @@ final class GuideRepository {
             if(!ch.epgId.isEmpty())wanted.add(ch.epgId.toLowerCase(Locale.US));
             wantedNames.add(norm(ch.name));
         }
-        Map<String,List<Models.Programme>> programmes=new HashMap<>();
-        Map<String,String> names=new HashMap<>();
-        long now=System.currentTimeMillis(),cutoff=now+16L*60*60*1000;
+
+
         try(InputStream counted=new CountingInput(
                 new BufferedInputStream(new FileInputStream(xmlFile)),xmlFile.length(),listener);
             InputStream input=new GZIPInputStream(counted,65536)){
             XmlPullParser xml=Xml.newPullParser();
             xml.setInput(input,"UTF-8");
             while(xml.next()!=XmlPullParser.END_DOCUMENT){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
                 if(xml.getEventType()!=XmlPullParser.START_TAG)continue;
                 if("channel".equals(xml.getName())){
                     String id=xml.getAttributeValue(null,"id");
@@ -209,12 +236,15 @@ final class GuideRepository {
                     long start=keep?times.parse(xml.getAttributeValue(null,"start")):0;
                     long end=keep?times.parse(xml.getAttributeValue(null,"stop")):0;
                     boolean inWindow=keep&&end>now&&start<cutoff&&start<end;
-                    String title="",description="",subtitle="";
+                    String title="",description="",subtitle="",genre="";
                     while(xml.next()!=XmlPullParser.END_DOCUMENT){
                         if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"title".equals(xml.getName())){
                             title=xml.nextText();
                         }else if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"sub-title".equals(xml.getName())){
                             String value=xml.nextText();if(subtitle.isEmpty())subtitle=value.substring(0,Math.min(160,value.length()));
+                        }else if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"category".equals(xml.getName())){
+                            String value=xml.nextText();
+                            if(genre.isEmpty())genre=value.substring(0,Math.min(48,value.length()));
                         }else if(inWindow && xml.getEventType()==XmlPullParser.START_TAG&&"desc".equals(xml.getName())){
                             String value=xml.nextText();description=value.substring(0,Math.min(420,value.length()));
                         }else if(xml.getEventType()==XmlPullParser.END_TAG&&"programme".equals(xml.getName()))break;
@@ -222,18 +252,14 @@ final class GuideRepository {
                     if(!inWindow||title.trim().isEmpty())continue;
                     List<Models.Programme> list=programmes.get(key);
                     if(list==null){list=new ArrayList<>();programmes.put(key,list);}
-                    list.add(new Models.Programme(title.trim(),start,end,description,subtitle));
+                    Models.Programme programme=new Models.Programme(title.trim(),start,end,description,subtitle);
+                    programme.genre=genre;
+                    list.add(programme);
                 }
             }
         }
         for(List<Models.Programme> list:programmes.values())
             Collections.sort(list,(a,b)->Long.compare(a.start,b.start));
-        // Don't replace the working schedule until parsing has fully succeeded.
-        progress(listener,98);
-        byId=programmes;idByName=names;ready=true;
-        timing("match and parse",began);began=ticks();
-        save(context,programmes,names);snapshot(context).setLastModified(xmlFile.lastModified());timing("save",began);
-        progress(listener,100);
     }
 
     private void save(Context context,Map<String,List<Models.Programme>> shows,Map<String,String> names) throws Exception {
@@ -247,7 +273,8 @@ final class GuideRepository {
                 out.name(e.getKey()).beginArray();
                 for(Models.Programme p:e.getValue()){
                     out.beginArray().value(p.title).value(p.start).value(p.end).value(p.description);
-                    if(!p.subtitle.isEmpty())out.value(p.subtitle);
+                    if(!p.subtitle.isEmpty() || !p.genre.isEmpty())out.value(p.subtitle);
+                    if(!p.genre.isEmpty())out.value(p.genre);
                     out.endArray();
                 }
                 out.endArray();
