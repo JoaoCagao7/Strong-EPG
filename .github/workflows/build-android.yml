@@ -171,9 +171,18 @@ jobs:
           path: ${{ runner.temp }}/preview.cms
           retention-days: 3
           if-no-files-found: error
+      - name: Prepare test video encoder before starting the emulator
+        if: env.PREVIEW_QA == 'true'
+        timeout-minutes: 25
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update -qq
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y -qq --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -1
       - name: Exercise Android TV installation and navigation
         if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true' || env.PREVIEW_QA == 'true'
-        timeout-minutes: 28
+        timeout-minutes: 32
         run: bash scripts/test-signed-upgrade.sh
       - name: Save the TV navigation test screens
         if: always() && env.PREVIEW_QA == 'true'
