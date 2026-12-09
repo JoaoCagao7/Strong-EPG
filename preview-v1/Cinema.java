@@ -71,13 +71,18 @@ final class Cinema extends TvDesign {
         frame.addView(copy,dp(Math.round(width*0.65f)),-1);
         TextView name=lines(e.name,compact?32:36,WHITE,2);
         name.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-        name.setLetterSpacing(.02f);copy.addView(name);
+        name.setLetterSpacing(.02f);
+        if(compact&&android.os.Build.VERSION.SDK_INT>=26){
+            name.setAutoSizeTextTypeUniformWithConfiguration(19,32,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            name.setMaxHeight(dp(76));
+        }
+        copy.addView(name);
         String facts=facts(e);
         if(!facts.isEmpty()){
             TextView factsLine=lines(facts,14,WHITE,1);factsLine.setPadding(0,dp(6),0,dp(4));copy.addView(factsLine);
         }
         if(!e.summary.isEmpty()){
-            TextView plot=lines(e.summary,15,MIST,compact?2:3);
+            TextView plot=lines(e.summary,15,MIST,compact?1:3);
             plot.setPadding(0,dp(4),0,dp(3));
             copy.addView(plot);
         }

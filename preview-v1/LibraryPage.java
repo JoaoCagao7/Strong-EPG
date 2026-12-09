@@ -216,10 +216,18 @@ final class LibraryPage extends TvDesign {
             styleFilters();
         }
         if(!mode.equals("Search")){
-            featured=new FrameLayout(context);
+            featured=new FrameLayout(context){
+                @Override public boolean dispatchKeyEvent(KeyEvent event){
+                    if(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_DOWN&&rail!=null){
+                        if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSelected();
+                        return true;
+                    }
+                    return super.dispatchKeyEvent(event);
+                }
+            };
             root.addView(featured,-1,dp(Math.min(255,context.getResources().getConfiguration().screenHeightDp*45/100)));
             boolean movies=mode.equals("Movies");
-            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;collection="";search();},this::focusPosters,()->shortcuts.get("Favourites").requestFocus());
+            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;collection="";search();},this::focusPosters,()->shortcuts.get("Favourites").requestFocus(),featured);
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
@@ -247,7 +255,7 @@ final class LibraryPage extends TvDesign {
                         new AlertDialog.Builder(owner).setTitle("Browse "+mode).setItems(choices,(d,i)->pick(i==2?"":choices[i],input)).show();
                     }else pick(collection.equals(name)?"":name,input);
                 });
-                shortcut.setContentDescription(mode+" shortcut, "+name);shortcut.setTextSize(13);focus(shortcut,0);shortcuts.put(name,shortcut);
+                shortcut.setTextSize(13);focus(shortcut,0);shortcuts.put(name,shortcut);
                 summary.addView(shortcut,dp(26+name.length()*6),-1);
             }
         }
@@ -313,7 +321,7 @@ final class LibraryPage extends TvDesign {
             partial.put(source,batch);
             ArrayList<Entry> all=new ArrayList<>();headers.clear();
             String key=Discovery.folded(query);
-            for(String type:new String[]{"Live TV","Movie","Series","Programmes"}){
+            for(String type:new String[]{"Live TV","On now","Movie","Series","Upcoming"}){
                 List<Entry> items=partial.get(type);
                 if(items==null||items.isEmpty())continue;
                 headers.put(all.size()+headers.size(),type.equals("Movie")?"Movies":type);
@@ -338,7 +346,7 @@ final class LibraryPage extends TvDesign {
         long now=System.currentTimeMillis();
         java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(owner);
         java.text.DateFormat day=new java.text.SimpleDateFormat("EEE",Locale.getDefault());
-        List<Entry> shows=new ArrayList<>();
+        List<Entry> airing=new ArrayList<>(),upcoming=new ArrayList<>();
         for(Models.Channel ch:channels){
             if(task!=generation||closed)return;
             List<Models.Programme> schedule=guide.forChannel(ch);
@@ -348,10 +356,13 @@ final class LibraryPage extends TvDesign {
                 Date start=new Date(show.start);
                 String when=(show.start<=now?"On now":day.format(start))+"  "+clock.format(start);
                 Entry e=new Entry(show.title,ch.id,"Live TV",ch.logo,"",ch.display+"  •  "+when);
-                e.channel=ch;e.programme=show;shows.add(e);
+                e.channel=ch;e.programme=show;(show.start<=now?airing:upcoming).add(e);
             }
         }
-        report(task,"Programmes",shows,true,false);
+        report(task,"On now",airing,false,false);
+        if(task!=generation||closed)return;
+        Collections.sort(upcoming,(a,b)->Long.compare(a.programme.start,b.programme.start));
+        report(task,"Upcoming",upcoming,true,false);
     }
     private void search(){
         final int task=++generation;final String term=query,group=selectedGroup,scope=filter;
@@ -482,17 +493,20 @@ final class LibraryPage extends TvDesign {
     }
     private final class Card extends RecyclerView.ViewHolder {
         final ImageView image;
-        final TextView name,kind,badge;
+        final TextView name,kind,badge,placeholder;
         Card(LinearLayout tile,boolean header){
             super(tile);
             if(header){
                 tile.setLayoutParams(new RecyclerView.LayoutParams(-1,pad==null?0:dp(30)));
-                name=label("",18,WHITE,true);tile.addView(name,-1,-1);image=null;kind=null;badge=null;return;
+                name=label("",18,WHITE,true);tile.addView(name,-1,-1);image=null;kind=null;badge=null;placeholder=null;return;
             }
             focus(tile,0);spotlight(tile);tile.setFocusableInTouchMode(true);tile.setPadding(dp(3),dp(3),dp(3),dp(3));
             FrameLayout cover=new FrameLayout(context);cover.setBackground(shape(TILE,0));cover.setClipToOutline(true);
             int width=context.getResources().getConfiguration().screenWidthDp;
             tile.addView(cover,-1,dp(section.equals("Search")?99:Math.max(117,((width-84)/columns-10)*3/2)));
+            placeholder=label("",15,WHITE,true);placeholder.setGravity(Gravity.CENTER);
+            placeholder.setMaxLines(3);placeholder.setPadding(dp(9),dp(16),dp(9),dp(4));
+            cover.addView(placeholder,-1,-1);
             image=new ImageView(context);image.setScaleType(ImageView.ScaleType.CENTER_CROP);cover.addView(image,-1,-1);
             badge=label("",11,WHITE,true);badge.setBackground(shape(0xcc0b0b0e,0));
             cover.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));
@@ -508,8 +522,12 @@ final class LibraryPage extends TvDesign {
         public void onBindViewHolder(Card card,int position){
             if(getItemViewType(position)==0){if(pad!=null)card.name.setText(headers.get(position));return;}
             Entry e=matches.get(pad==null?position-1:offset(position));card.name.setText(e.name);
-            card.image.setImageDrawable(null);card.image.setScaleType(e.channel==null?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
-            ChannelArt.load(e.art,card.image);
+            card.placeholder.setText(e.channel==null?e.name:e.channel.display);
+            card.placeholder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            card.image.setImageDrawable(null);card.image.setVisibility(View.INVISIBLE);card.image.setBackgroundColor(TILE);
+            card.image.setScaleType(e.channel==null?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
+            if(pad!=null&&e.channel==null)ChannelArt.landscape(e.image(),card.image);
+            else ChannelArt.load(e.art,card.image);
             String rating=Metadata.score(e.meta.rating)>0?"★ "+e.meta.stars():"";
             String tag=(e.quality+"  "+rating).trim();
             card.badge.setText(" "+tag+" ");
@@ -517,7 +535,8 @@ final class LibraryPage extends TvDesign {
             card.itemView.setOnFocusChangeListener((v,focused)->{if(focused)feature(e);});
             card.kind.setVisibility(section.equals("Search")?View.VISIBLE:View.GONE);
             card.kind.setText(e.channel==null?e.type:"Live TV  •  "+e.summary);
-            card.itemView.setContentDescription(collection.isEmpty()?e.name:collection+", "+e.name);
+            card.itemView.setContentDescription(e.programme!=null?e.name+", "+e.summary:
+                    collection.isEmpty()?e.name:collection+", "+e.name);
             card.itemView.setOnKeyListener((v,k,event)->{
                 int at=card.getBindingAdapterPosition();
                 if(rail==null||k!=KeyEvent.KEYCODE_DPAD_UP||at<1||at>columns)return false;
@@ -564,7 +583,10 @@ final class LibraryPage extends TvDesign {
         if(pad!=null&&(e.channel!=null||e.safe()))pad.remember();
         if(e.channel!=null){
             if(e.programme!=null&&e.programme.start>System.currentTimeMillis()){
+                String key=e.programme.start+"/"+e.channel.id;
                 new AlertDialog.Builder(owner).setTitle(e.name).setMessage(e.summary)
+                    .setNeutralButton(GuideReminders.has(key)?"Remove reminder":"Remind me in app",
+                        (d,i)->GuideReminders.toggle(key,e.channel.display+" • "+e.name))
                     .setNegativeButton("Back",null).setPositiveButton("Watch channel live",(d,i)->watch.play(e.channel)).show();
             }else watch.play(e.channel);
             return;

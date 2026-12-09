@@ -176,6 +176,10 @@ with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
 assert TV.segments==0
 section_link("Settings");visible("Help",click=True);visible("Live TV and rewind",click=True);visible("Close",click=True)
 visible("Playback",click=True);visible("Auto-play next episode, on");shot("playback-settings")
+for setting in ("Auto-play next episode","Resume playback"):
+    visible(setting+", on",click=True);visible(setting+", off",click=True);visible(setting+", on")
+visible("Picture size   •   Fit",click=True);visible("Zoom",click=True)
+visible("Picture size   •   Zoom",click=True);visible("Fit",click=True);visible("Picture size   •   Fit")
 visible("Multiview quality   •   Automatic",click=True);visible("High Quality",click=True)
 visible("Multiview quality   •   High Quality",click=True);visible("Automatic",click=True)
 visible("Rewind step   •   10 seconds",click=True);visible("5 seconds",click=True);visible("Rewind step   •   5 seconds")
@@ -269,6 +273,11 @@ visible("LIVE   •   Matchweek 14");shot("sports-soccer")
 assert "Rajasthan Royals" not in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("UEFA",click=True);visible("Roma vs Sporting");shot("sports-uefa")
 visible("Serie A",click=True);visible("No scheduled events")
+section_link("Search");visible("Filter: Live TV",click=True);type_in("Search channels, programmes, movies and series","Roma")
+visible("Upcoming");visible("Roma vs Sporting",click=True);key("DPAD_CENTER")
+visible("Remind me in app",click=True);shot("search-upcoming");key("DPAD_CENTER")
+visible("Remove reminder",click=True)
+print("Upcoming programme found and its in-app reminder set and removed from Search.",flush=True)
 section_link("Movies");visible("Movie details")
 # The initial remote target is the pinned shortcut. Verify each focus transition
 # before sending OK, so activating an adjacent top navigation item cannot pass.
@@ -280,6 +289,8 @@ def traverse_categories(section):
     assert 'text="4K-TOP"' in adb("exec-out","uiautomator","dump","/dev/tty"),"Final chip is offscreen"
     adb("shell","input","keyevent","--longpress","22");focused("4K-TOP")
     key("DPAD_CENTER");visible("1 title");focused("4K-TOP")
+    if section=="Series":
+        key("DPAD_UP");focused("Choose season");key("DPAD_DOWN");focused("4K-TOP")
     key("DPAD_LEFT");focused("Collection 149")
     key("DPAD_RIGHT");focused("4K-TOP")
     key("DPAD_DOWN")
@@ -495,16 +506,30 @@ section_link("Live TV");visible("Regional")
 TV.tuned.clear()
 visible("QA Channel",click=True);focused("QA Channel")
 assert not TV.tuned,"Highlight started playback"
-key("DPAD_CENTER");wait_tune("11.m3u8");time.sleep(2);visible("Full screen");shot("live-preview")
+key("DPAD_CENTER");wait_tune("11.m3u8");visible("LIVE");visible("Full screen");shot("live-preview")
 key("DPAD_CENTER");assert blue_frame(15),"Second press did not open full screen"
-key("BACK");visible("Full screen");key("BACK");visible("Regional")
+TV.tuned.clear();key("DPAD_UP");wait_tune("12.m3u8")
+assert blue_frame(15),"No video after changing channels in full screen"
+key("BACK");visible("Full screen");TV.tuned.clear();key("BACK");visible("Regional")
+wait_tune("12.m3u8");visible("LIVE");assert "11.m3u8" not in TV.tuned,"Returned to stale live preview"
+visible("Recently watched",click=True);visible("QA Sports Two");shot("recent-live")
+visible("All channels",click=True);visible("QA Channel")
+print("Two-click Live TV, full-screen channel change and the resumed preview passed.",flush=True)
 hold("Regional")
 visible("Move to top",click=True);visible("Regional")
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
 assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
 hold("Regional");visible("Hide category",click=True)
 section_link("Settings");visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
-visible("Regional  (hidden)")
+visible("Regional  (hidden)");key("BACK")
+# A second local fixture playlist reuses the same channel IDs but must not inherit stars or history.
+section_link("Settings");visible("Account",click=True);visible("Sign out",click=True)
+type_in("Username","fixture2");type_in("Password","fixture")
+visible("Sign in",click=True)
+section_link("Live TV");visible("Add to favourites: QA Channel")
+visible("Recently watched",click=True);visible("RECENTLY WATCHED  (0)")
+section_link("Favourites");visible("Favourite series",click=True);visible("Favourites   •   No titles yet")
+print("Second account using identical provider IDs did not inherit favourites or recent channels.",flush=True)
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")

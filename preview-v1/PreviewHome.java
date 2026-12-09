@@ -101,7 +101,8 @@ final class PreviewHome extends TvDesign {
         ImageView picture=new ImageView(context);picture.setScaleType(channel?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
         picture.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,new int[]{0xff14151a,0xff263042,0xff17191e}));
         if(channel)picture.setPadding(dp(8),dp(6),dp(8),dp(30));
-        ChannelArt.load(image,picture);box.addView(picture,-1,-1);
+        if(channel)ChannelArt.load(image,picture);else ChannelArt.landscape(image,picture);
+        box.addView(picture,-1,-1);
         LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(8),0,dp(7),dp(7));
         caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xfb060609,0xb009090c,0x0009090c}));
         TextView heading=label(title,14,WHITE,true);heading.setSingleLine();caption.addView(heading);
@@ -137,6 +138,9 @@ final class PreviewHome extends TvDesign {
             String show=guide.nowText(ch);
             FrameLayout box=tile(row,ch.logo,ch.display,"Schedule unavailable".equals(show)?"":show,true);
             box.setContentDescription(ch.display+", "+show);
+            Models.Programme p=host.programmeAt(ch,System.currentTimeMillis());
+            if(p!=null)box.addView(meter((int)(100*(System.currentTimeMillis()-p.start)/Math.max(1,p.end-p.start))),
+                    new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM));
             box.setOnLongClickListener(v->{host.channelOptions(ch,()->watch.play(ch,channels),mixed);return true;});
             box.setOnClickListener(v->watch.play(ch,channels));
         }

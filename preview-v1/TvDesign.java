@@ -45,7 +45,7 @@ class TvDesign {
     TextView primary(String name,Runnable click){
         TextView v=action(name,click);
         StateListDrawable bg=new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused},shape(WHITE,WHITE));
+        bg.addState(new int[]{android.R.attr.state_focused},shape(WHITE,0xfffd284c));
         bg.addState(new int[]{},shape(0xffe6e6eb,0));
         v.setTextColor(INK);v.setBackground(bg);return v;
     }

@@ -18,14 +18,15 @@ final class ChannelArt {
     };
     static void clear(){cache.evictAll();}
     static int bytes(){return cache.size();}
-    static void load(String url,ImageView view){load(url,view,false);}
-    static void backdrop(String url,ImageView view){load(url,view,true);}
-    private static void load(String url,ImageView view,boolean wide){
+    static void load(String url,ImageView view){load(url,view,false,false);}
+    static void landscape(String url,ImageView view){load(url,view,false,true);}
+    static void backdrop(String url,ImageView view){load(url,view,true,true);}
+    private static void load(String url,ImageView view,boolean wide,boolean landscape){
         String key=(wide?"hero/":"")+url;
-        view.setTag(key);
+        String binding=(landscape?"wide/":"standard/")+key;view.setTag(binding);
         if(url==null||!(url.startsWith("https://")||url.startsWith("http://")))return;
         Bitmap previous=cache.get(key);
-        if(previous!=null){display(view,previous,wide);return;}
+        if(previous!=null){display(view,previous,wide,landscape);return;}
         jobs.execute(()->{
             HttpURLConnection conn=null;
             try{
@@ -40,13 +41,14 @@ final class ChannelArt {
                     opt.inSampleSize=1;
                     while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>(wide?1280:512))opt.inSampleSize*=2;
                     opt.inJustDecodeBounds=false;Bitmap art=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
-                    if(art!=null){cache.put(key,art);view.post(()->{if(key.equals(view.getTag()))display(view,art,wide);});}
+                    if(art!=null){cache.put(key,art);view.post(()->{if(binding.equals(view.getTag()))display(view,art,wide,landscape);});}
                 }
             }catch(IOException|RuntimeException ignored){}finally{if(conn!=null)conn.disconnect();}
         });
     }
-    private static void display(ImageView view,Bitmap art,boolean wide){
-        if(wide)view.setScaleType(art.getWidth()>art.getHeight()*1.28f?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_END);
+    private static void display(ImageView view,Bitmap art,boolean wide,boolean landscape){
+        if(landscape)view.setScaleType(art.getWidth()>art.getHeight()*1.28f?ImageView.ScaleType.CENTER_CROP:
+                (wide?ImageView.ScaleType.FIT_END:ImageView.ScaleType.FIT_CENTER));
         view.setImageBitmap(art);view.setVisibility(View.VISIBLE);
     }
 }
