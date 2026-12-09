@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 27,
-  "version": "1.5.1",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.5.1/StreamNovaTV-v1.5.1.apk",
-  "sha256": "c0afdaa458f4b1c54a4d7b49cd472fe1d4abe7b063ee5fb64fb0a9a230c5cdfd",
-  "notes": "Rewind live TV with Left. Find channels sooner, see recent movies and series on Home, and check episode details before playing. Includes improvements to buffering, recommendations and Multiview diagnostics."
+  "versionCode": 29,
+  "version": "1.6.0",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.6.0/StreamNovaTV-v1.6.0.apk",
+  "sha256": "73d0e3eb3b2700afe4e720b0684e02aeec5180c744a6d623c6b5a09b6ec1919b",
+  "notes": "New player with 10\u00d7, 30\u00d7 and 60\u00d7 seeking, manual timeline controls, audio and subtitles. Multiview adapts to your device. Scroll through the full TV guide and press OK once to preview a channel, twice for full screen."
 }
