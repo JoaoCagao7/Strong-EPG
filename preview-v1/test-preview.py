@@ -88,6 +88,55 @@ class TV(Fixture):
 
 server=ThreadingHTTPServer(("127.0.0.1",18889),TV)
 threading.Thread(target=server.serve_forever,daemon=True).start()
+def key(name):
+    adb("shell","input","keyevent","KEYCODE_"+name)
+def blue_frame(seconds,red=False):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        png=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
+        colour=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-f","image2pipe","-i","pipe:0",
+              "-vf","crop=32:32,scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
+              input=png,stdout=subprocess.PIPE,check=True,timeout=10).stdout
+        if len(colour)==3:
+            if red and colour[0]>160 and max(colour[1:])<80:return True
+            if not red and colour[2]>160 and max(colour[:2])<80:return True
+        time.sleep(.25)
+    return False
+def shot(name):
+    with (Path(os.environ["RUNNER_TEMP"])/("tv-"+name+".png")).open("wb") as f:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
+import xml.etree.ElementTree as ET
+def focused(label):
+    end=time.monotonic()+10
+    actual=""
+    while time.monotonic()<end:
+        tree=adb("exec-out","uiautomator","dump","/dev/tty")
+        if "<hierarchy" in tree and "</hierarchy>" in tree:
+            root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
+            actual=next((n.get("text") or n.get("content-desc","") for n in root.iter("node") if n.get("focused")=="true"),"")
+            if actual==label:return
+        time.sleep(.25)
+    raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
+
+# Check the two-episode flow before the longer navigation suite. A touch on a
+# focusable-in-touch-mode poster highlights it. Use the remote to open it.
+adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
+type_in("Username","fixture")
+type_in("Password","fixture")
+visible("Sign in",click=True)
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
+visible("Filter: Series",click=True);visible("40 titles")
+visible("Grid Series 0",click=True);focused("Grid Series 0");key("DPAD_CENTER")
+visible("First chapter");visible("Next chapter");visible("Play S1 E1",click=True)
+visible("Play now","Up next • S1 E2 • Next chapter",timeout=25);shot("up-next")
+deadline=time.monotonic()+25
+while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
+assert {"901.mp4","902.mp4"}<=TV.vod and blue_frame(10),"Autoplay did not open and render the next episode"
+print("::notice title=Android TV autoplay::Up next countdown played the second episode and rendered video.",flush=True)
+# Restore the untouched test fixture so the other tests start without any watch history.
+assert "Success" in adb("shell","pm","clear","net.streamnova.tv.preview")
+assert "fixture=ready" in adb("shell","am","instrument","-w","net.streamnova.fixture/.SeedGuide")
+TV.vod.clear()
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-signin.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
@@ -127,20 +176,6 @@ deadline=time.monotonic()+40
 while not TV.segments:
     if time.monotonic()>deadline:raise RuntimeError("Player never requested the HLS segment")
     time.sleep(.3)
-def key(name):
-    adb("shell","input","keyevent","KEYCODE_"+name)
-def blue_frame(seconds,red=False):
-    end=time.monotonic()+seconds
-    while time.monotonic()<end:
-        png=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
-        colour=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-f","image2pipe","-i","pipe:0",
-              "-vf","crop=32:32,scale=1:1","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
-              input=png,stdout=subprocess.PIPE,check=True,timeout=10).stdout
-        if len(colour)==3:
-            if red and colour[0]>160 and max(colour[1:])<80:return True
-            if not red and colour[2]>160 and max(colour[:2])<80:return True
-        time.sleep(.25)
-    return False
 def check_vod_badge():
     result=adb("shell","am","instrument","-w","net.streamnova.fixture/.QualityProbe")
     assert "quality=passed" in result,result
@@ -149,9 +184,6 @@ def wait_tune(name):
     while name not in TV.tuned:
         if time.monotonic()>end:raise RuntimeError("Missing tune "+name)
         time.sleep(.4)
-def shot(name):
-    with (Path(os.environ["RUNNER_TEMP"])/("tv-"+name+".png")).open("wb") as f:
-        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,check=True)
 key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
 time.sleep(1);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
@@ -198,18 +230,6 @@ visible("Serie A",click=True);visible("No scheduled events")
 visible("Movies",click=True);visible("Movie details")
 # The initial remote target is the pinned shortcut. Verify each focus transition
 # before sending OK, so activating an adjacent top navigation item cannot pass.
-import xml.etree.ElementTree as ET
-def focused(label):
-    end=time.monotonic()+10
-    actual=""
-    while time.monotonic()<end:
-        tree=adb("exec-out","uiautomator","dump","/dev/tty")
-        if "<hierarchy" in tree and "</hierarchy>" in tree:
-            root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
-            actual=next((n.get("text") or n.get("content-desc","") for n in root.iter("node") if n.get("focused")=="true"),"")
-            if actual==label:return
-        time.sleep(.25)
-    raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
 def traverse_categories(section):
     focused("Browse all");key("DPAD_RIGHT");focused("All "+section.lower())
     # Drive the real Android input path through recycled/offscreen chips, including fast repeats.
@@ -392,15 +412,6 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
-# Exercise autoplay from the top navigation before opening the full-screen category manager.
-visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
-visible("Filter: Series",click=True);visible("Grid Series 0")
-visible("Grid Series 0",click=True);visible("First chapter",click=True)
-visible("Play now","PLAY NOW",timeout=25);shot("up-next")
-deadline=time.monotonic()+25
-while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
-assert "902.mp4" in TV.vod and blue_frame(10),"Autoplay did not open the next episode"
-key("BACK")
 visible("Live TV",click=True);visible("Regional");hold("Regional")
 visible("Move to top",click=True);visible("Regional")
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
