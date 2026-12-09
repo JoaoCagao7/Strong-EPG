@@ -20,7 +20,7 @@ jobs:
           STRONG_EPG_URL: ${{ secrets.STRONG_EPG_URL }}
         run: |
           python - <<'PY'
-          import contextlib, os, sys, tempfile, traceback
+          import contextlib, os, sys, tempfile, traceback, urllib.error
           from pathlib import Path
           import build
           stages = {
@@ -36,6 +36,13 @@ jobs:
           if not os.environ.get('STRONG_EPG_URL'):
               print('DIAGNOSTIC: configured primary feed not available')
               raise SystemExit(1)
+          source = 'not started'
+          original_read = build.read
+          def checked_read(src):
+              global source
+              source = 'Strong' if src == os.environ['STRONG_EPG_URL'].strip() else ('Portugal' if src == build.PORTUGAL else 'secondary')
+              return original_read(src)
+          build.read = checked_read
           with tempfile.TemporaryDirectory() as temp:
               sys.argv = ['build.py', '--output', str(Path(temp) / 'guide.gz'), '--audit', str(Path(temp) / 'audit.csv')]
               try:
@@ -43,7 +50,12 @@ jobs:
                       build.main()
               except Exception as exc:
                   frames = [f.lineno for f in traceback.extract_tb(exc.__traceback__) if Path(f.filename).name == 'build.py']
-                  print('DIAGNOSTIC: ' + stages.get(str(exc), 'other build error') + '; build lines ' + ','.join(map(str, frames)))
+                  if isinstance(exc, urllib.error.HTTPError):
+                      print('DIAGNOSTIC: ' + source + ' download returned HTTP ' + str(exc.code))
+                  elif isinstance(exc, urllib.error.URLError):
+                      print('DIAGNOSTIC: ' + source + ' connection failed')
+                  else:
+                      print('DIAGNOSTIC: ' + stages.get(str(exc), 'other build error') + '; build lines ' + ','.join(map(str, frames)))
                   raise SystemExit(1)
           print('DIAGNOSTIC: all production validations passed; nothing published')
           PY
