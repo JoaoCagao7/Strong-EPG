@@ -22,21 +22,56 @@ final class GuideRepository {
     private volatile boolean ready=false;
 
     private final android.util.LruCache<String,GuideRepository> windows=new android.util.LruCache<>(8);
+    private volatile Thread warm;
+    private String warming="";
+    synchronized void cancelWarm(){
+        if(warm!=null)warm.interrupt();
+        warm=null;warming="";
+    }
+    synchronized void preload(Context ctx,List<Models.Channel> rows){
+        if(rows.isEmpty()||!ready)return;
+        Context app=ctx.getApplicationContext();
+        Calendar date=Calendar.getInstance();date.add(Calendar.DAY_OF_MONTH,1);
+        date.set(Calendar.HOUR_OF_DAY,8);date.set(Calendar.MINUTE,0);date.set(Calendar.SECOND,0);
+        long start=date.getTimeInMillis()/PreviewGuide.HALF*PreviewGuide.HALF;
+        String key=windowKey(app,rows,start);
+        if(windows.get(key)!=null||key.equals(warming))return;
+        cancelWarm();warming=key;
+        warm=new Thread(()->{
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            try{Thread.sleep(1800);window(app,rows,start,start+PreviewGuide.SPAN);}
+            catch(Exception ignored){/* normal foreground lookup can retry */}
+            finally{synchronized(GuideRepository.this){if(warm==Thread.currentThread()){warm=null;warming="";}}}
+        },"Tomorrow guide");
+        warm.start();
+    }
+    private String windowKey(Context context,List<Models.Channel> channels,long start){
+        StringBuilder key=new StringBuilder().append(lastRefresh(context)).append('/').append(start/21600000L);
+        for(Models.Channel ch:channels)key.append('/').append(ch.id);
+        return key.toString();
+    }
+    private final Object windowLock=new Object();
     GuideRepository window(Context context,List<Models.Channel> channels,long start,long end)throws Exception{
         long interval=6*3600000L;
         long base=start/interval*interval;
-        StringBuilder key=new StringBuilder().append(lastRefresh(context)).append('/').append(base);
-        for(Models.Channel channel:channels)key.append('/').append(channel.id);
-        String name=key.toString();
+        String name=windowKey(context,channels,start);
+        GuideRepository cached=windows.get(name);
+        if(cached!=null)return cached;
+        if(Thread.currentThread()!=warm){
+            synchronized(this){if(!name.equals(warming))cancelWarm();}
+        }
+        synchronized(windowLock){
+        if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         GuideRepository found=windows.get(name);
         if(found!=null)return found;
         GuideRepository slice=new GuideRepository();
         slice.readWindow(context,channels,base,base+interval+PreviewGuide.SPAN);
         windows.put(name,slice);
         return slice;
+        }
     }
     boolean hasSchedule(){return ready;}
-    void clearMemory(){windows.evictAll();ready=false;byId=Collections.emptyMap();idByName=Collections.emptyMap();}
+    void clearMemory(){cancelWarm();windows.evictAll();ready=false;byId=Collections.emptyMap();idByName=Collections.emptyMap();}
 
     interface ProgressListener { void onProgress(int percent); }
     private static void progress(ProgressListener listener,int percent) {

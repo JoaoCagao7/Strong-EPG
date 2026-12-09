@@ -250,7 +250,7 @@ public final class MainActivity extends Activity {
 
     private enum Screen { HOME,LIVE,GUIDE,SPORTS,MOVIES,SERIES,SEARCH,SETTINGS }
     private Screen screen=Screen.HOME;
-    private PreviewGuide grid;
+    PreviewGuide grid;
     private String lastChannel="";
     private static final int PREVIEW_PLAYER=731;
     static java.lang.ref.WeakReference<MainActivity> playerHost=new java.lang.ref.WeakReference<>(null);
@@ -284,7 +284,7 @@ public final class MainActivity extends Activity {
                 (ch,list)->playFrom(ch,list)));
         status=home.progress;setStatus(guideStatus);
     }
-    private LibraryPage library;
+    LibraryPage library;
     private Catalogue movies,series;
     private String catalogueAccount="",playingKey="",restoreKey="";
     private boolean restoreAuto;
@@ -493,7 +493,7 @@ public final class MainActivity extends Activity {
         for (Models.Channel member : tuneList) if (member.id.equals(channel.id)) return;
         tuneList = multiChannels("ALL");
     }
-    private void remember(String id){
+    void remember(String id){
         lastChannel=id;
         String key="recent_"+cacheIdentity;
         java.util.LinkedHashSet<String> history=new java.util.LinkedHashSet<>();
@@ -508,7 +508,7 @@ public final class MainActivity extends Activity {
     }
     private void showGrid(){
         screen=Screen.GUIDE;
-        grid=makeGrid(this,lastChannel,this::play,this::showHome);
+        grid=makeGrid(this,lastChannel,ch->play(ch,true),this::showHome);
         GuideReminders.activate(this, watchAccount());
         mount(grid.root);
     }
@@ -649,6 +649,13 @@ public final class MainActivity extends Activity {
             for(int i=0;i<topics.length;i++){final int n=i;options.addView(ui.action(topics[i],()->new android.app.AlertDialog.Builder(this)
                 .setTitle(topics[n]).setMessage(instructions[n]).setPositiveButton("Close",null).show()),margins(-1,46,4));}
         }else if(tab==4){
+            int quality=preferences.getInt("multiview_quality",0);
+            options.addView(ui.action("Multiview quality   •   "+GridPolicy.NAMES[quality],()->{
+                new android.app.AlertDialog.Builder(this).setTitle("Multiview quality")
+                    .setSingleChoiceItems(GridPolicy.NAMES,quality,(d,i)->{
+                        preferences.edit().putInt("multiview_quality",i).apply();d.dismiss();settings(4);
+                    }).show();
+            }),margins(-1,48,4));
             int value=preferences.getInt("rewind_minutes",30);
             options.addView(ui.action("Live rewind   •   "+(value==0?"Off":value+" minutes"),()->{
                 int[] minutes={0,10,30,60};
@@ -886,11 +893,15 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void play(Models.Channel channel) {
+    private void play(Models.Channel channel){play(channel,false);}
+    private void play(Models.Channel channel,boolean preview) {
         GuideReminders.activate(this,watchAccount());
         remember(channel.id);
         playerHost=new java.lang.ref.WeakReference<>(this);
         if(client==null||lineup==null)return;
+        startActivityForResult(liveIntent(channel).putExtra("guide_preview",preview),PREVIEW_PLAYER);
+    }
+    Intent liveIntent(Models.Channel channel){
         Intent intent=new Intent(this,PlayerActivity.class);
         String first="m3u8".equals(lineup.streamExtension)?"m3u8":"ts";
         String second="ts".equals(first)?"m3u8":"ts";
@@ -900,7 +911,7 @@ public final class MainActivity extends Activity {
             intent.putExtra("url_alt_ts",client.liveUrlAt(channel,first,lineup.playbackServer));
             intent.putExtra("url_alt_hls",client.liveUrlAt(channel,second,lineup.playbackServer));
         }
-        intent.putExtra("channel",channel.display);intent.putExtra("channel_id",channel.id);startActivityForResult(intent,PREVIEW_PLAYER);
+        intent.putExtra("channel",channel.display);intent.putExtra("channel_id",channel.id);return intent;
     }
 
     private void refreshChannels() {
@@ -942,7 +953,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     guideLoading=false;
                     if(lineup!=null){
-                        prepareSports(true);
+                        prepareSports(true);warmGuide();
                         if(screen==Screen.LIVE){
                             channelRows.notifyItemRangeChanged(0,channelRows.getItemCount());
                         }
@@ -982,14 +993,27 @@ public final class MainActivity extends Activity {
         });
     }
     @Override protected void onStop(){updateGeneration++;super.onStop();}
+    private boolean foreground;
+    private void warmGuide(){
+        if(!foreground||lineup==null||!guide.hasSchedule())return;
+        if(grid!=null)return;
+        List<Models.Channel> rows=new ArrayList<>();
+        CategorySettings prefs=categories();
+        for(Models.Channel ch:lineup.channels){
+            if(!prefs.hidden(ch.categoryId))rows.add(ch);
+            if(rows.size()==PreviewGuide.ROWS)break;
+        }
+        guide.preload(this,rows);
+    }
     @Override protected void onResume(){
-        super.onResume();
+        super.onResume();foreground=true;warmGuide();
         if(lineup!=null)GuideReminders.activate(this,watchAccount());
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
         refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
+        foreground=false;guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);
         GuideReminders.pause();
         super.onPause();

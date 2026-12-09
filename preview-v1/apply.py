@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
+             "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "MultiView", "SportsCache", "BulkCategories", "MediaCategories", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 values=app/"src/main/res/values"
 values.mkdir(exist_ok=True)
@@ -41,8 +41,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 27")
-change(gradle,"versionName '0.9.0'","versionName '1.5.1'" if production else "versionName '1.5.1-preview.1'")
+change(gradle,"versionCode 9","versionCode 28")
+change(gradle,"versionName '0.9.0'","versionName '1.6.0'" if production else "versionName '1.6.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

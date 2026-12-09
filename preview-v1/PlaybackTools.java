@@ -1,0 +1,114 @@
+package net.streamnova.tv;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.view.*;
+import android.widget.*;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.*;
+import androidx.media3.ui.*;
+import java.util.ArrayList;
+import java.util.Locale;
+
+/** Controls shared by live and on-demand playback. Track IDs are scoped to the current stream. */
+final class PlaybackTools extends TvDesign {
+    private final Activity owner;
+    private final PlayerView view;
+    private final SharedPreferences prefs;
+    private ExoPlayer player;
+    private volatile int delayMs;
+    PlaybackTools(Activity owner,PlayerView view){
+        super(owner);this.owner=owner;this.view=view;
+        prefs=owner.getSharedPreferences("tv_settings",0);
+        style();
+    }
+    void bind(ExoPlayer player){this.player=player;}
+    RenderersFactory timed(DefaultRenderersFactory factory){
+        return (handler,video,audio,text,metadata)->{
+            Renderer[] renderers=factory.createRenderers(handler,video,audio,text,metadata);
+            for(int i=0;i<renderers.length;i++){
+                Renderer delegate=renderers[i];
+                if(delegate.getTrackType()!=C.TRACK_TYPE_TEXT)continue;
+                // Offset only subtitle presentation. Video, audio and media timestamps stay untouched.
+                renderers[i]=(Renderer)java.lang.reflect.Proxy.newProxyInstance(Renderer.class.getClassLoader(),
+                    new Class<?>[]{Renderer.class},(proxy,method,args)->{
+                        if(method.getName().equals("render")&&args!=null&&args.length>=2&&delayMs!=0)
+                            args[0]=(Long)args[0]-delayMs*1000L;
+                        try{return method.invoke(delegate,args);}
+                        catch(java.lang.reflect.InvocationTargetException error){throw error.getCause();}
+                    });
+            }
+            return renderers;
+        };
+    }
+    private void style(){
+        SubtitleView sv=view.getSubtitleView();if(sv==null)return;
+        int size=prefs.getInt("caption_size",1),theme=prefs.getInt("caption_theme",0);
+        sv.setApplyEmbeddedStyles(false);
+        sv.setFractionalTextSize(new float[]{.038f,.053f,.068f,.083f}[size]);
+        sv.setStyle(new CaptionStyleCompat(theme==2?Color.YELLOW:Color.WHITE,
+            theme==1?0xd9000000:Color.TRANSPARENT,Color.TRANSPARENT,
+            CaptionStyleCompat.EDGE_TYPE_OUTLINE,Color.BLACK,Typeface.DEFAULT_BOLD));
+    }
+    private void list(String title,String[] options,int checked,java.util.function.IntConsumer choice){
+        new AlertDialog.Builder(owner).setTitle(title).setSingleChoiceItems(options,checked,(d,n)->{
+            d.dismiss();choice.accept(n);
+        }).setNegativeButton("Back",null).show();
+    }
+    void languages(){
+        list("Audio & subtitles",new String[]{"Audio track","Subtitles","Subtitle size","Subtitle appearance",
+            "Subtitle timing   •   "+(delayMs>0?"+":"")+delayMs+" ms"},-1,i->{
+            if(i<2){tracks(i==0?C.TRACK_TYPE_AUDIO:C.TRACK_TYPE_TEXT);return;}
+            if(i==4){
+                String[] choices=new String[41];
+                for(int n=0;n<41;n++)choices[n]=n==20?"In sync":Math.abs(n-20)*250+" ms "+(n<20?"earlier":"later");
+                list("Subtitle timing",choices,20+delayMs/250,n->delayMs=(n-20)*250);return;
+            }
+            String key=i==2?"caption_size":"caption_theme";
+            list(i==2?"Subtitle size":"Subtitle appearance",i==2?new String[]{"Small","Medium","Large","Extra large"}:
+                new String[]{"White outline","White on black","Yellow outline"},prefs.getInt(key,i==2?1:0),
+                n->{prefs.edit().putInt(key,n).apply();style();});
+        });
+    }
+    private void tracks(int type){
+        boolean captions=type==C.TRACK_TYPE_TEXT;
+        ArrayList<String> labels=new ArrayList<>();ArrayList<TrackSelectionOverride> overrides=new ArrayList<>();
+        labels.add(captions?"Off":"Automatic");int selected=0;
+        for(Tracks.Group g:player.getCurrentTracks().getGroups()){
+            if(g.getType()!=type)continue;
+            for(int j=0;j<g.length;j++){
+                if(!g.isTrackSupported(j))continue;
+                Format f=g.getTrackFormat(j);
+                String name=f.language==null||"und".equals(f.language)?"":Locale.forLanguageTag(f.language).getDisplayLanguage();
+                if(f.label!=null&&!f.label.equalsIgnoreCase(name))name+=(name.isEmpty()?"":" • ")+f.label;
+                if(name.isEmpty())name="Track "+labels.size();
+                if(!captions&&f.channelCount>0)name+="  ·  "+f.channelCount+" ch";
+                if(g.isTrackSelected(j))selected=labels.size();
+                labels.add(name);overrides.add(new TrackSelectionOverride(g.getMediaTrackGroup(),j));
+            }
+        }
+        if(overrides.isEmpty()){
+            new AlertDialog.Builder(owner).setTitle(captions?"No subtitles available":"No audio tracks available")
+                .setMessage("This stream has no supported "+(captions?"subtitle":"audio")+" tracks.").setPositiveButton("Close",null).show();return;
+        }
+        list(captions?"Subtitles":"Audio track",labels.toArray(new String[0]),selected,n->{
+            TrackSelectionParameters.Builder b=player.getTrackSelectionParameters().buildUpon()
+                .clearOverridesOfType(type).setTrackTypeDisabled(type,captions&&n==0);
+            if(n>0)b.setOverrideForType(overrides.get(n-1));
+            player.setTrackSelectionParameters(b.build());
+        });
+    }
+    void aspect(){
+        int[] modes={AspectRatioFrameLayout.RESIZE_MODE_FIT,AspectRatioFrameLayout.RESIZE_MODE_ZOOM,AspectRatioFrameLayout.RESIZE_MODE_FILL};
+        int current=view.getResizeMode();
+        list("Picture size",new String[]{"Fit • original proportions","Zoom • crop edges","Stretch to fill"},current==modes[1]?1:current==modes[2]?2:0,
+            n->view.setResizeMode(modes[n]));
+    }
+    void speed(){
+        float[] rates={.5f,.75f,1f,1.25f,1.5f,1.75f,2f};
+        int selected=2;for(int i=0;i<rates.length;i++)if(player.getPlaybackParameters().speed==rates[i])selected=i;
+        list("Playback speed",new String[]{"0.5×","0.75×","Normal • 1×","1.25×","1.5×","1.75×","2×"},selected,
+            n->player.setPlaybackSpeed(rates[n]));
+    }
+}

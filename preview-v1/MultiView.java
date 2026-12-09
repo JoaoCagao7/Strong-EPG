@@ -16,8 +16,17 @@ final class MultiView extends TvDesign {
     private final List<Tile> tiles=new ArrayList<>();
     private Tile selected;
     private boolean expanded;
+    private final int mode;
+    private final boolean small,fast;
     MultiView(Activity owner,MainActivity host,Models.Channel first,Runnable closed){
         super(owner);this.owner=owner;this.host=host;
+        mode=owner.getSharedPreferences("tv_settings",0).getInt("multiview_quality",0);
+        android.app.ActivityManager am=(android.app.ActivityManager)owner.getSystemService(Activity.ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo ram=new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(ram);
+        small=am.isLowRamDevice()||ram.totalMem<1800L*1024*1024;
+        fast=!small&&(android.os.Build.MODEL.toLowerCase(Locale.ROOT).contains("shield")||
+            (ram.totalMem>=2600L*1024*1024&&Runtime.getRuntime().availableProcessors()>=4));
         dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
         LinearLayout page=column();page.setBackgroundColor(INK);
         canvas=column();page.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
@@ -58,10 +67,18 @@ final class MultiView extends TvDesign {
                 tiles.get(target).frame.requestFocus();return true;
             });
             frame.setOnClickListener(v->{select(this);expanded=!expanded;layout();});
-            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280,720).build());
+            player.addAnalyticsListener(new androidx.media3.exoplayer.analytics.AnalyticsListener(){
+                @Override public void onDroppedVideoFrames(EventTime t,int count,long elapsed){
+                    if(count>=15&&elapsed<=5000)stress();
+                }
+            });
             player.addListener(new Player.Listener(){
                 boolean retry=true;
-                @Override public void onPlaybackStateChanged(int state){describe();}
+                @Override public void onPlaybackStateChanged(int state){
+                    if(state==Player.STATE_READY)started=true;
+                    if(started&&state==Player.STATE_BUFFERING)stress();
+                    describe();
+                }
 
                 @Override public void onPlayerError(PlaybackException error){
                     if(retry){retry=false;start("ts");}
@@ -87,10 +104,22 @@ final class MultiView extends TvDesign {
                 }
             });start("m3u8");
         }
-        void constrain(boolean many){
+        boolean started;
+        int pressure,incidents;
+        long lastChange,lastIncident;
+        void stress(){
+            long now=android.os.SystemClock.elapsedRealtime();
+            if(mode!=0||expanded||tiles.size()<2||!tiles.contains(this)||pressure>=2||now-lastChange<10000)return;
+            if(now-lastIncident>45000)incidents=0;
+            lastIncident=now;
+            if(++incidents>=2){pressure++;lastChange=now;incidents=0;constrain();}
+        }
+        void constrain(){
+            int height=GridPolicy.height(mode,tiles.size(),expanded&&this==selected,small,fast,pressure);
+            int width=height==480?854:height==720?1280:height==1080?1920:Integer.MAX_VALUE;
+            int bitrate=height==480?1600000:height==720?4000000:height==1080?10000000:Integer.MAX_VALUE;
             player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
-                .setMaxVideoSize(many?854:1280,many?480:720)
-                .setMaxVideoBitrate(many?1600000:4000000).build());
+                .setMaxVideoSize(width,height).setMaxVideoBitrate(bitrate).build());
         }
         void describe(){
             String state=player.getPlaybackState()==Player.STATE_READY?"playing":"loading";
@@ -107,7 +136,7 @@ final class MultiView extends TvDesign {
         for(Tile x:tiles){x.player.setVolume(x==t?1f:0f);x.describe();x.frame.setBackgroundColor(x==t?0xffed304b:INK);}
     }
     private void layout(){
-        for(Tile tile:tiles)tile.constrain(tiles.size()>2);
+        for(Tile tile:tiles)tile.constrain();
         Tile target=selected;canvas.removeAllViews();toolbar.setVisibility(expanded?View.GONE:View.VISIBLE);
         LinearLayout row=null;
         for(int i=0;i<tiles.size();i++){

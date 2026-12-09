@@ -158,7 +158,10 @@ with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
 visible("Settings",click=True);visible("Help",click=True);visible("Live TV and rewind",click=True);visible("Close",click=True)
-visible("Playback",click=True);visible("Rewind step   •   10 seconds",click=True);visible("5 seconds",click=True);visible("Rewind step   •   5 seconds")
+visible("Playback",click=True)
+visible("Multiview quality   •   Automatic",click=True);visible("High Quality",click=True)
+visible("Multiview quality   •   High Quality",click=True);visible("Automatic",click=True)
+visible("Rewind step   •   10 seconds",click=True);visible("5 seconds",click=True);visible("Rewind step   •   5 seconds")
 visible("Manage categories",click=True);visible("Movie categories")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
@@ -176,6 +179,8 @@ visible("Evening highlights",click=True)
 visible("Remind me in app",click=True)
 visible("Evening highlights",click=True)
 visible("Remove reminder",click=True)
+assert TV.segments==0,"Guide tuned on highlight"
+visible("QA Channel",click=True);visible("Full screen");shot("manual-preview")
 visible("QA Channel",click=True)
 deadline=time.monotonic()+40
 while not TV.segments:
@@ -193,13 +198,13 @@ key("DPAD_UP");wait_tune("12.m3u8")
 time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
 time.sleep(2);key("DPAD_LEFT");time.sleep(.5)
 assert 'text="TV guide"' not in adb("exec-out","uiautomator","dump","/dev/tty")
-key("DPAD_RIGHT");time.sleep(1);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
+key("DPAD_RIGHT");time.sleep(1);key("DPAD_CENTER");time.sleep(.8);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
 visible("Pause",click=True);visible("Resume")
 count=TV.segments
 deadline=time.monotonic()+16
 while TV.segments<count+2 and time.monotonic()<deadline:time.sleep(.2)
 assert TV.segments>=count+2,"Recording stopped while paused"
-visible("Rewind timeline",click=True);key("DPAD_LEFT");visible("Go Live",click=True);visible("Pause")
+visible("Rewind timeline",click=True);key("DPAD_LEFT");time.sleep(.4);key("BACK");key("DPAD_CENTER");visible("Go Live",click=True);visible("Pause")
 visible("Multiview",click=True);visible("QA Channel, playing, sound on")
 tiles=["QA Sports Two","NHL | Toronto vs Boston | Canada","NHL | Toronto vs Boston | US"]
 for name in tiles:
@@ -271,6 +276,16 @@ while "32.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "32.mp4" in TV.vod and blue_frame(12),"No rendered 720p movie frame"
 check_vod_badge()
 assert blue_frame(18,red=True),"Movie did not reach its second scene"
+key("DPAD_RIGHT");key("DPAD_RIGHT");key("DPAD_RIGHT");time.sleep(.4)
+shot("scrub")
+assert "3×" in adb("exec-out","uiautomator","dump","/dev/tty"),"Calculated scrub rate missing"
+key("DPAD_LEFT");time.sleep(.3)
+assert "1×" in adb("exec-out","uiautomator","dump","/dev/tty"),"Direction did not reset"
+key("BACK")
+assert blue_frame(5,red=True),"Cancel lost playback"
+key("DPAD_CENTER");time.sleep(.4);shot("premium")
+visible("Audio & subtitles",click=True);visible("Subtitle timing   •   0 ms");key("BACK")
+key("BACK")
 key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
 assert blue_frame(6,red=True),"Resume started before the saved scene"

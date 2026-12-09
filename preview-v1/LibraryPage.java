@@ -59,6 +59,20 @@ final class LibraryPage extends TvDesign {
 
     static final int EPISODE_REQUEST=512;
     private Entry upNext, nextAlternate;
+    private final List<Entry> choices=new ArrayList<>();
+    void chooseEpisode(Activity activity){
+        String[] names=new String[choices.size()];int selected=0;
+        for(int i=0;i<choices.size();i++){
+            Entry ep=choices.get(i);
+            names[i]="S"+ep.season+" E"+ep.episode+"   "+ep.name;
+            if(ep.key().equals(activity.getIntent().getStringExtra("watch_media")))selected=i;
+        }
+        final int current=selected;
+        new AlertDialog.Builder(activity).setTitle("Episodes").setSingleChoiceItems(names,current,(d,n)->{
+            d.dismiss();if(n==current)return;
+            upNext=choices.get(n);activity.setResult(Activity.RESULT_OK);activity.finish();
+        }).setNegativeButton("Back",null).show();
+    }
     private final Cinema cinema;
     private List<Entry> newTitles=Collections.emptyList(), popular=Collections.emptyList(), trending=Collections.emptyList();
 
@@ -657,6 +671,7 @@ final class LibraryPage extends TvDesign {
             seasons.add(entries);
         }
         if(seasons.isEmpty()){status.setText("No playable episodes listed");return;}
+        choices.clear();for(List<Entry> season:seasons)choices.addAll(season);
         if(saved!=null && history.completed(saved.key()) && saved.next!=null)saved=saved.next;
         final Entry current=saved==null?seasons.get(0).get(0):saved;
         long position=history.position(current.key());
@@ -729,6 +744,7 @@ final class LibraryPage extends TvDesign {
         intent.putExtra("url",api.media(e.type.equals("Movie"),source.id,source.ext));launched=true;
         if(e.series!=null){
             if(upNext!=null)intent.putExtra("next_episode","S"+upNext.season+" E"+upNext.episode+" • "+upNext.name);
+            MainActivity.playerHost=new java.lang.ref.WeakReference<>(owner);
             owner.startActivityForResult(intent,EPISODE_REQUEST);
         }else owner.startActivity(intent);
     }

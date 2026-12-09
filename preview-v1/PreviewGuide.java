@@ -117,6 +117,13 @@ final class PreviewGuide extends TvDesign {
         channels=visible;channelFocus=channel;timeFocus=System.currentTimeMillis();
         for(int i=0;i<channels.size();i++)if(channels.get(i).id.equals(channel)){page=i/ROWS;break;}
         mini=activity instanceof PlayerActivity;
+        if(mini){
+            MainActivity host=MainActivity.playerHost.get();
+            if(host!=null&&host.grid!=null&&host.grid.channels.contains(host.channelById(channel))){
+                channels=host.grid.channels;filter=host.grid.filter;
+                page=channels.indexOf(host.channelById(channel))/ROWS;
+            }
+        }
         root=column();
         root.setBackgroundColor(INK);
         root.setPadding(dp(17),dp(8),dp(17),dp(8));
@@ -151,7 +158,10 @@ final class PreviewGuide extends TvDesign {
         long cachedUntil=guide.lastRefresh(context)+16*60*60_000L;
         boolean distant=end>cachedUntil && guide.lastRefresh(context)>0 && page*ROWS<channels.size();
         draw(start,end,distant);
-        if(!distant)return;
+        if(!distant){
+            if(!mini&&page*ROWS<channels.size())guide.preload(context,new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS))));
+            return;
+        }
         List<Models.Channel> slice=new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS)));
         Thread request=new Thread(()->{
 
