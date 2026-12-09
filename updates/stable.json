@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 24,
-  "version": "1.4.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.4.0/StreamNovaTV-v1.4.0.apk",
-  "sha256": "03a5fc349b293c35764c48565c732e9428afed745c8a72fbe64557a81b0c5b39",
-  "notes": "Cleaner channel names, a country-filtered category picker with review and undo, and video quality inside live, movie and series controls. Hold OK on a Live TV category for quick actions."
+  "versionCode": 25,
+  "version": "1.4.1",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.4.1/StreamNovaTV-v1.4.1.apk",
+  "sha256": "2cb3335c37de04e3556421c82b343c8bb5d7d4bd1e2dc185961c958288350467",
+  "notes": "The TV guide refreshes every two hours while browsing. Reopening StreamNova keeps the original refresh time. If a download fails, the saved guide stays available while StreamNova retries."
 }
