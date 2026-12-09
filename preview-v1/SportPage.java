@@ -174,10 +174,55 @@ final class SportPage extends TvDesign {
     private final ScrollView scroll;
     private final Map<Sport,TextView> buttons=new EnumMap<>(Sport.class);
     Sport selected=Sport.ALL;
+    // Every visible content row participates exactly once in vertical D-pad travel.
+    private final List<View> levels=new ArrayList<>();
+    private final Map<View,View> last=new IdentityHashMap<>();
+    private int activeLevel(){
+        for(int i=0;i<levels.size();i++)if(levels.get(i).hasFocus())return i;
+        return -1;
+    }
+    private boolean enterLevel(int i){
+        if(i<0||i>=levels.size())return false;
+        View target=levels.get(i),prior=last.get(target);
+        if(prior!=null&&prior.getParent()==target&&prior.requestFocus())return true;
+        if(target==filters)return buttons.get(selected).requestFocus();
+        if(target==soccerBar){
+            for(int j=0;j<soccerBar.getChildCount();j++){
+                TextView league=(TextView)soccerBar.getChildAt(j);
+                if(subleague.contentEquals(league.getText()))return league.requestFocus();
+            }
+        }
+        if(target instanceof RecyclerView){
+            RecyclerView row=(RecyclerView)target;
+            if(row.getChildCount()==0)return false;
+            return row.getChildAt(0).requestFocus();
+        }
+        return target.requestFocus();
+    }
+    private void vertical(int step){
+        int at=activeLevel();
+        if(at<0){enterLevel(0);return;}
+        View current=levels.get(at);
+        if(current instanceof ViewGroup)last.put(current,((ViewGroup)current).getFocusedChild());
+        int next=at+step;
+        if(next<0||next>=levels.size())return;
+        if(!enterLevel(next))root.postOnAnimation(()->{if(activeLevel()==at)enterLevel(next);});
+        if(levels.get(next)==filters||levels.get(next)==soccerBar)scrollTop();
+    }
     private final Runnable tick=()->render();
     SportPage(MainActivity owner,Index data,PreviewHome.Watch watch,Sport initialSport,String initialLeague){
         super(owner);selected=initialSport;subleague=initialLeague;this.owner=owner;index=data;events=data.events;this.watch=watch;
-        root=column();root.setBackgroundColor(INK);
+        root=new LinearLayout(owner){
+            @Override public boolean dispatchKeyEvent(KeyEvent e){
+                int key=e.getKeyCode();
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_UP){
+                    if(e.getAction()==KeyEvent.ACTION_DOWN)vertical(key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1);
+                    return true;
+                }
+                return super.dispatchKeyEvent(e);
+            }
+        };
+        root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(INK);
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
         filters=new LinearLayout(owner);filters.setPadding(dp(16),dp(3),dp(8),dp(3));strip.addView(filters);root.addView(strip,-1,dp(37));
         for(Sport sport:Sport.values()){
@@ -198,7 +243,14 @@ final class SportPage extends TvDesign {
         scroll=new ScrollView(owner);scroll.setVerticalScrollBarEnabled(false);body=column();scroll.addView(body);root.addView(scroll);
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewDetachedFromWindow(View v){v.removeCallbacks(tick);}
-            public void onViewAttachedToWindow(View v){render();}
+            public void onViewAttachedToWindow(View v){
+                render();
+                v.post(()->{
+                    if(!v.isAttachedToWindow())return;
+                    TextView current=buttons.get(selected);
+                    current.setFocusableInTouchMode(true);current.requestFocus();
+                });
+            }
         });
     }
     private void scrollTop(){scroll.scrollTo(0,0);}
@@ -208,7 +260,10 @@ final class SportPage extends TvDesign {
         return day.get(Calendar.YEAR)==other.get(Calendar.YEAR)&&day.get(Calendar.DAY_OF_YEAR)==other.get(Calendar.DAY_OF_YEAR);
     }
     private void render(){
+        int restore=body.hasFocus()?activeLevel():-1;
         root.removeCallbacks(tick);body.removeAllViews();
+        levels.clear();last.clear();levels.add(filters);
+        if(selected==Sport.SOCCER)levels.add(soccerBar);
         for(Sport s:buttons.keySet())focus(buttons.get(s),s==selected?0xffaa1530:INK);
         leaguesStrip.setVisibility(selected==Sport.SOCCER?View.VISIBLE:View.GONE);
         for(int i=0;i<soccerBar.getChildCount();i++){
@@ -230,6 +285,9 @@ final class SportPage extends TvDesign {
         hero(feature,onAir);
         shelf("On now",live,true);shelf("Later today",later,false);shelf("Tomorrow",tomorrow,false);shelf("Time unconfirmed",unscheduled,false);
         if(selected==Sport.SOCCER&&subleague.equals("Liga Portugal"))portugueseShelf();
+        if(restore>=0)root.post(()->{
+            if(root.isAttachedToWindow())enterLevel(Math.min(restore,levels.size()-1));
+        });
         if(next!=Long.MAX_VALUE&&root.isAttachedToWindow()){
             Calendar midnight=Calendar.getInstance();midnight.add(Calendar.DATE,1);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);midnight.set(Calendar.SECOND,0);
             root.postDelayed(tick,Math.max(1000,Math.min(next,midnight.getTimeInMillis())-now+50));
@@ -267,14 +325,14 @@ final class SportPage extends TvDesign {
         copy.addView(label(airtime+(e.round.isEmpty()?"":"   •   "+e.round),15,live?ICE:WHITE,true));
         TextView open=action(live?"Watch event":"Event details",()->choose(e));focus(open,0xffaf1029);
         copy.addView(open,dp(145),dp(38));
-        if(selected==Sport.ALL&&root.isAttachedToWindow()&&!root.hasFocus())open.requestFocus();
+        levels.add(open);
     }
     private void shelf(String heading,List<Event> entries,boolean live){
         if(entries.isEmpty())return;
         TextView text=label(heading,21,WHITE,true);text.setPadding(dp(20),0,0,0);body.addView(text,-1,dp(34));
         RecyclerView row=new RecyclerView(owner);row.setPadding(dp(16),0,dp(16),0);row.setClipToPadding(false);
         row.setLayoutManager(new LinearLayoutManager(owner,LinearLayoutManager.HORIZONTAL,false));row.setItemAnimator(null);
-        row.setAdapter(new Cards(entries,live));body.addView(row,-1,dp(110));
+        row.setAdapter(new Cards(entries,live,heading));body.addView(row,-1,dp(110));levels.add(row);
     }
     private void portugueseShelf(){
         if(index.portugueseChannels.isEmpty())return;
@@ -288,7 +346,7 @@ final class SportPage extends TvDesign {
                 Models.Channel ch=index.portugueseChannels.get(i);tile.text.setText(ch.display);tile.text.setOnClickListener(v->watch.play(ch));
             }
         });
-        body.addView(row,-1,dp(50));
+        body.addView(row,-1,dp(50));levels.add(row);
     }
     private final class ChannelTile extends RecyclerView.ViewHolder{
         final TextView text;
@@ -319,13 +377,14 @@ final class SportPage extends TvDesign {
     }
     private final class Cards extends RecyclerView.Adapter<Tile>{
         final List<Event> entries;final boolean live;
-        Cards(List<Event> entries,boolean live){this.entries=entries;this.live=live;}
+        final String heading;
+        Cards(List<Event> entries,boolean live,String heading){this.entries=entries;this.live=live;this.heading=heading;}
         public int getItemCount(){return entries.size();}
         public Tile onCreateViewHolder(ViewGroup parent,int type){return new Tile(new FrameLayout(owner));}
         public void onBindViewHolder(Tile tile,int pos){
             Event e=entries.get(pos);int badge=e.badge();setBadge(tile.picture,badge);tile.divider.setVisibility(badge==0?View.GONE:View.VISIBLE);tile.picture.setVisibility(badge==0?View.GONE:View.VISIBLE);
             tile.meta.setText((live?"LIVE   •   ":e.start==Long.MAX_VALUE?"":clock(e.start)+"   •   ")+e.caption());
-            tile.title.setText(e.name);tile.frame.setOnClickListener(v->choose(e));
+            tile.title.setText(e.name);tile.frame.setContentDescription(heading+", "+e.name);tile.frame.setOnClickListener(v->choose(e));
         }
     }
     void choose(Event e){

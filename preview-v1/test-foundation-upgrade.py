@@ -22,12 +22,12 @@ visible("Close",click=True)
 visible("★ "+CATEGORY)
 import json
 baseline=json.loads(Path("updates/stable.json").read_text())["versionCode"]
-if 9 < baseline < 30:
+if 9 < baseline < 31:
     assert "Success" in adb("install","-r",str(temp/"baseline.apk"))
     assert version()==baseline
     start();visible("Live TV",click=True);visible("★ "+CATEGORY)
 assert "Success" in adb("install","-r",str(temp/"production-v1.apk"))
-assert version()==30
+assert version()==31
 assert adb("shell","pm","list","packages","-U","net.streamnova.tv")==uid
 start();visible("Live TV",click=True);visible("★ "+CATEGORY)
 visible("Settings",click=True);visible("App & updates",click=True);visible("Check for updates")

@@ -257,38 +257,24 @@ public final class MainActivity extends Activity {
 
     private void showHome(){
         screen=Screen.HOME;grid=null;
-        List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>(),live=new ArrayList<>();
+        List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
         Set<String> restricted=new HashSet<>();
-        Models.Lineup sports=new Models.Lineup();
-        Set<String> sportIds=new HashSet<>();
         CategorySettings prefs=categories();
-        java.util.regex.Pattern sportNames=java.util.regex.Pattern.compile(
-                "(?i)\\b(sports?|nhl|nfl|nba|mlb|ufc|f1|formula (one|1)|soccer|football|hockey|baseball|premier league|la liga|serie a|liga portugal|primeira liga)\\b");
-        for(Models.Category cat:lineup.categories){
-            if(Discovery.adult(cat.name)){restricted.add(cat.id);continue;}
-            if(!prefs.hidden(cat.id)&&sportNames.matcher(cat.name).find()){
-                sports.categories.add(cat);sportIds.add(cat.id);
-            }
-        }
+        for(Models.Category cat:lineup.categories)if(Discovery.adult(cat.name))restricted.add(cat.id);
         Set<String> saved=favourites();
         Map<String,Models.Channel> remembered=new HashMap<>();
         String[] history=preferences.getString("recent_"+cacheIdentity,"").split(",");
         Set<String> ids=new HashSet<>(java.util.Arrays.asList(history));
         for(Models.Channel c:lineup.channels){
-            if(prefs.hidden(c.categoryId))continue;
-            if(restricted.contains(c.categoryId))continue;
-            if((live.size()<16||sports.channels.size()<96||saved.contains(c.id)||ids.contains(c.id))&&Discovery.adult(c.name))continue;
-            if(live.size()<16||saved.contains(c.id)||ids.contains(c.id)){
-                if(Discovery.adult(guide.nowText(c)))continue;
-                if(live.size()<16)live.add(c);
-            }
-            if(sports.channels.size()<96&&(sportIds.contains(c.categoryId)||SportPage.SPORTS.matcher(c.name).find()))sports.channels.add(c);
+            if(!saved.contains(c.id)&&!ids.contains(c.id))continue;
+            if(prefs.hidden(c.categoryId)||restricted.contains(c.categoryId)
+                    ||Discovery.adult(c.name)||Discovery.adult(guide.nowText(c)))continue;
             if(saved.contains(c.id)&&fav.size()<24)fav.add(c);
             if(ids.contains(c.id))remembered.put(c.id,c);
         }
         for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
-        mount(home.build(fav,recent,live,sports.channels,guide,this::showGrid,()->{selectedCategory="ALL";showLive();},this::openSports,
+        mount(home.build(fav,recent,guide,()->navigate(Screen.GUIDE),()->{selectedCategory="ALL";showLive();},()->navigate(Screen.SPORTS),
                 (ch,list)->playFrom(ch,list)));
         status=home.progress;setStatus(guideStatus);
     }
@@ -731,7 +717,7 @@ public final class MainActivity extends Activity {
             choice(options,"Subtitle size","caption_size",new String[]{"Small","Medium","Large","Extra large"},null,1);
             choice(options,"Subtitle appearance","caption_theme",new String[]{"White outline","White on black","Yellow outline"},null,0);
         }else if(tab==10){
-            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{ChannelArt.clear();settings(10);}),margins(-1,46,6));
+            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{ChannelArt.clear(this);settings(10);}),margins(-1,46,6));
             options.addView(ui.action("Clear movie and series cache",()->new android.app.AlertDialog.Builder(this)
                 .setTitle("Clear catalogues?").setMessage("Movies and series will download again the next time you open them.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{clearCatalogues();Toast.makeText(this,"Catalogues cleared",Toast.LENGTH_SHORT).show();}).show()),margins(-1,46,6));
@@ -743,7 +729,7 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                clearCatalogues();GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);lastChannel="";liveSelection=Collections.emptyList();client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);lastChannel="";liveSelection=Collections.emptyList();client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.

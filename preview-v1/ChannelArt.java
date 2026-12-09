@@ -16,7 +16,63 @@ final class ChannelArt {
     private static final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>((int)Math.min(14*1024*1024,Runtime.getRuntime().maxMemory()/12)){
         protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
     };
-    static void clear(){cache.evictAll();}
+    // Only retain a small decoded thumbnail for titles the viewer actually played.
+    // Account-scoped filenames contain neither provider URLs nor title text.
+    private static final Object disk=new Object();
+    private static volatile int generation;
+    private static File thumb(android.content.Context c,String account,String title){
+        String id=java.util.UUID.nameUUIDFromBytes((account+"|"+title).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        return new File(new File(c.getCacheDir(),"watch-images"),id+".jpg");
+    }
+    static void clear(android.content.Context c){
+        cache.evictAll();
+        synchronized(disk){
+            generation++;
+            File[] files=new File(c.getCacheDir(),"watch-images").listFiles();
+            if(files!=null)for(File f:files)f.delete();
+        }
+    }
+    static void remember(android.content.Context c,String account,String title,String url){
+        if(url==null||url.isEmpty())return;
+        Bitmap art=cache.get("hero/"+url);
+        final Bitmap source=art==null?cache.get(url):art;
+        if(source==null)return;
+        File dest=thumb(c,account,title);
+        int epoch=generation;
+        jobs.execute(()->{
+            try{
+                int w=source.getWidth(),h=source.getHeight();
+                float scale=Math.min(1f,384f/Math.max(w,h));
+                Bitmap tiny=Bitmap.createScaledBitmap(source,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),true);
+                ByteArrayOutputStream data=new ByteArrayOutputStream();
+                if(!tiny.compress(Bitmap.CompressFormat.JPEG,82,data))return;
+                synchronized(disk){
+                    if(epoch!=generation)return;
+                    File dir=dest.getParentFile();dir.mkdirs();
+                    try(FileOutputStream out=new FileOutputStream(dest)){data.writeTo(out);}
+                    File[] files=dir.listFiles();
+                    if(files!=null&&files.length>32){
+                        java.util.Arrays.sort(files,(a,b)->Long.compare(a.lastModified(),b.lastModified()));
+                        for(int i=0;i<files.length-32;i++)files[i].delete();
+                    }
+                }
+            }catch(IOException|RuntimeException ignored){}
+        });
+    }
+    static void history(String account,String title,String url,ImageView view){
+        File path=thumb(view.getContext(),account,title);
+        String binding=path.getName();
+        view.setTag(binding);
+        int epoch=generation;
+        jobs.execute(()->{
+            Bitmap stored=BitmapFactory.decodeFile(path.getPath());
+            view.post(()->{
+                if(epoch!=generation||!binding.equals(view.getTag()))return;
+                if(stored!=null)display(view,stored,false,true);
+                else landscape(url,view);
+            });
+        });
+    }
     static int bytes(){return cache.size();}
     static void load(String url,ImageView view){load(url,view,false,false);}
     static void landscape(String url,ImageView view){load(url,view,false,true);}

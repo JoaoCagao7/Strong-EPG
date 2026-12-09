@@ -13,7 +13,12 @@ final class MediaCategories extends TvDesign {
     interface Selection { void choose(String id); }
     final LinearLayout root;
     private final MainActivity activity;
-    private final Runnable enterPosters,enterShortcuts;
+    private final Runnable enterPosters;
+    private final ImageButton search;
+    private final int firstProvider;
+    private static final String SHELF="@library/";
+    private int returnCursor;
+    static String shelfName(String id){return id.startsWith(SHELF)?id.substring(SHELF.length()):"";}
     private final View hero;
     private final CategorySettings prefs;
     private final Selection selection;
@@ -23,9 +28,12 @@ final class MediaCategories extends TvDesign {
     private final Chips chips=new Chips();
     private String selected="";
     private int cursor;
-    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,Runnable enterShortcuts,View hero){
-        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.enterShortcuts=enterShortcuts;this.hero=hero;
+    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,Runnable findTitle,View hero){
+        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
+        for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched"})
+            categories.add(new Models.Category(SHELF+name,name));
+        firstProvider=categories.size();
         root=new LinearLayout(activity){
             @Override public boolean dispatchKeyEvent(KeyEvent e){
                 if(handleRemote(e))return true;
@@ -45,6 +53,18 @@ final class MediaCategories extends TvDesign {
         strip.setOnFocusChangeListener((v,has)->redraw(cursor));
         strip.setOnClickListener(v->choose(categories.get(cursor)));
         root.addView(strip,new LinearLayout.LayoutParams(0,-1,1));
+        search=new ImageButton(activity);
+        search.setImageResource(android.R.drawable.ic_menu_search);
+        search.setColorFilter(WHITE);search.setContentDescription("Find a title");
+        focus(search,INK);search.setOnClickListener(v->findTitle.run());
+        root.addView(search,dp(42),-1);
+    }
+    void focusSearch(){
+        returnCursor=cursor;
+        search.requestFocus();
+    }
+    void showFavourites(){
+        selected=SHELF+"Favourites";chips.notifyDataSetChanged();strip.scrollToPosition(0);
     }
     private boolean handleRemote(KeyEvent e){
         int key=e.getKeyCode();
@@ -57,18 +77,22 @@ final class MediaCategories extends TvDesign {
                 &&key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return true;
         if(key==KeyEvent.KEYCODE_DPAD_UP){
-            if(!onStrip||hero==null||!hero.requestFocus())activity.focusActiveTab();
+            if(browseButton.hasFocus()||hero==null||!hero.requestFocus())activity.focusActiveTab();
             return true;
         }
         if(key==KeyEvent.KEYCODE_DPAD_DOWN){
-            // Browse all leads to the shelf controls. A category still goes directly to its posters.
-            if(onStrip)enterPosters.run();else enterShortcuts.run();
+            enterPosters.run();
+            return true;
+        }
+        if(search.hasFocus()){
+            if(key==KeyEvent.KEYCODE_DPAD_LEFT)focusChip(returnCursor);
             return true;
         }
         int dest=(onStrip?cursor:-1)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
         if(dest< -1)activity.focusActiveTab();
         else if(dest<0)browseButton.requestFocus();
-        else focusChip(Math.min(dest,categories.size()-1));
+        else if(dest==categories.size())focusSearch();
+        else focusChip(dest);
         return true;
     }
     private void focusChip(int index){
@@ -90,10 +114,12 @@ final class MediaCategories extends TvDesign {
     }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
-        categories.subList(1,categories.size()).clear();
-        categories.addAll(prefs.ordered(source,false));chips.notifyDataSetChanged();
+        categories.subList(firstProvider,categories.size()).clear();
+        categories.addAll(prefs.ordered(source,false));
+        for(String name:new String[]{"Popular","Trending"})categories.add(new Models.Category(SHELF+name,name));
+        chips.notifyDataSetChanged();
     }
-    private String name(Models.Category cat){return (prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
+    private String name(Models.Category cat){return cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
     private void choose(Models.Category cat){
         selected=cat.id;
         for(int i=0;i<strip.getChildCount();i++){
@@ -121,8 +147,8 @@ final class MediaCategories extends TvDesign {
     private final class Chips extends RecyclerView.Adapter<Chip>{
         public int getItemCount(){return categories.size();}
         public Chip onCreateViewHolder(ViewGroup parent,int type){
-            TextView text=label("",15,WHITE,true);text.setFocusable(false);text.setSingleLine();text.setGravity(Gravity.CENTER);
-            text.setPadding(dp(14),0,dp(14),0);text.setMaxWidth(dp(230));
+            TextView text=label("",14,WHITE,true);text.setFocusable(false);text.setSingleLine();text.setGravity(Gravity.CENTER);
+            text.setPadding(dp(10),0,dp(10),0);text.setMaxWidth(dp(230));
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-2,-1);lp.leftMargin=dp(5);text.setLayoutParams(lp);
             return new Chip(text);
         }
@@ -136,7 +162,9 @@ final class MediaCategories extends TvDesign {
         LinearLayout panel=column();panel.setPadding(dp(18),0,dp(18),0);
         EditText filter=new EditText(activity);filter.setSingleLine();filter.setHint("Find a category");panel.addView(filter);
         ListView list=new ListView(activity);panel.addView(list,-1,dp(262));
-        List<Models.Category> filtered=new ArrayList<>(categories);
+        List<Models.Category> groups=new ArrayList<>();groups.add(categories.get(0));
+        groups.addAll(categories.subList(firstProvider,categories.size()));
+        List<Models.Category> filtered=new ArrayList<>(groups);
         BaseAdapter adapter=new BaseAdapter(){
             public int getCount(){return filtered.size();}
             public Models.Category getItem(int i){return filtered.get(i);}
@@ -156,7 +184,7 @@ final class MediaCategories extends TvDesign {
             public void afterTextChanged(Editable e){}
             public void onTextChanged(CharSequence s,int a,int b,int c){
                 String term=s.toString().trim().toLowerCase(Locale.ROOT);filtered.clear();
-                for(Models.Category cat:categories)if(name(cat).toLowerCase(Locale.ROOT).contains(term))filtered.add(cat);
+                for(Models.Category cat:groups)if(name(cat).toLowerCase(Locale.ROOT).contains(term))filtered.add(cat);
                 adapter.notifyDataSetChanged();list.setSelection(0);
             }
         });

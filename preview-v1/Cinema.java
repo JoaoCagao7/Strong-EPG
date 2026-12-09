@@ -94,10 +94,13 @@ final class Cinema extends TvDesign {
         LinearLayout copy=heading(hero,e,true);
         LinearLayout row=new LinearLayout(context);
         row.setPadding(0,dp(12),0,0);
-        if(e.type.equals("Movie") || history.position(mediaKey(e))>0)
-            item(row,primary(history.position(mediaKey(e))>0?"▶  Resume":"▶  Play",play),106,35);
+        boolean resume=history.position(mediaKey(e))>0;
+        String episode=e.type.equals("Series")?history.episodeLabel(e.key()):"";
+        if(resume||e.type.equals("Movie"))
+            item(row,primary(resume?("▶  Resume "+episode).trim():"▶  Play",play),episode.isEmpty()?106:178,35);
         item(row,action(e.type.equals("Movie")?"Movie details":"Choose season",details),141,35);
         copy.addView(row);
+        if(resume)copy.addView(meter(history.percent(mediaKey(e))),dp(episode.isEmpty()?106:178),dp(6));
         return hero;
     }
 

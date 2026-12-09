@@ -127,7 +127,7 @@ def section_link(label):
                     return
         time.sleep(.3)
     raise RuntimeError("Navigation rail unavailable: "+label)
-def focused(label):
+def focused(label,prefix=False):
     end=time.monotonic()+10
     actual=""
     while time.monotonic()<end:
@@ -135,7 +135,7 @@ def focused(label):
         if "<hierarchy" in tree and "</hierarchy>" in tree:
             root=ET.fromstring(tree[tree.index("<hierarchy"):tree.index("</hierarchy>")+len("</hierarchy>")])
             actual=next((n.get("text") or n.get("content-desc","") for n in root.iter("node") if n.get("focused")=="true"),"")
-            if actual==label:return
+            if actual==label or (prefix and actual.startswith(label)):return
         time.sleep(.25)
     raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
 
@@ -165,12 +165,28 @@ with (Path(os.environ["RUNNER_TEMP"])/"tv-signin.png").open("wb") as screen:
 type_in("Username","fixture")
 type_in("Password","fixture")
 visible("Sign in",click=True)
-section_link("Sports");visible("NFL")
-section_link("Home")
-visible("Match details")
-visible("Open TV guide");visible("My favourites");visible("☆   Choose favourite channels")
-assert "Live channels" not in adb("exec-out","uiautomator","dump","/dev/tty")
-visible("Toronto vs Boston")
+def check_home(returning=False):
+    visible("STREAMNOVA SPORTS");visible("Explore Sports");visible("TV guide");visible("My favourites")
+    tree=adb("exec-out","uiautomator","dump","/dev/tty")
+    assert not any(x in tree for x in ('text="Live now"','text="Live channels"','text="Live & Upcoming Sports"','FEATURED MOVIE','FEATURED SERIES'))
+    if returning:
+        assert tree.index('text="My favourites"')<tree.index('text="Recently watched"')<tree.index('text="Continue Watching"')
+        assert "Continue Watching, Alpine Journey" in tree
+    else:visible("☆   Choose favourite channels")
+    # The upper right must contain actual art even before the first catalogue request.
+    frame=subprocess.check_output(["adb","exec-out","screencap","-p"],timeout=10)
+    region=subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-f","image2pipe","-i","pipe:0",
+        "-vf","crop=iw*0.34:ih*0.19:iw*0.59:ih*0.10,scale=48:20","-frames:v","1","-f","rawvideo","-pix_fmt","gray","pipe:1"],
+        input=frame,stdout=subprocess.PIPE,check=True).stdout
+    assert len(region)==960 and max(region)-min(region)>45,"Missing Home banner"
+check_home()
+focused("Explore Sports");key("DPAD_CENTER");visible("NFL");focused("All sports")
+key("DPAD_DOWN");focused("Watch event")
+key("DPAD_DOWN");focused("On now, ",prefix=True);shot("sports-down")
+key("DPAD_UP");focused("Watch event");key("DPAD_UP");focused("All sports")
+section_link("Home");check_home()
+assert not any(TV.catalogue_requests.values()),TV.catalogue_requests
+print("Built-in Home banner and remote-only Explore Sports → Watch event → On now and back passed.",flush=True)
 with (Path(os.environ["RUNNER_TEMP"])/"preview-home.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 assert TV.segments==0
@@ -284,10 +300,15 @@ section_link("Movies");visible("Movie details")
 def traverse_categories(section):
     focused("Browse all");key("DPAD_RIGHT");focused("All "+section.lower())
     # Drive the real Android input path through recycled/offscreen chips, including fast repeats.
+    for shelf in ("Favourites","Recently Added" if section=="Movies" else "Recently Updated","Continue Watching","Recently watched"):
+        key("DPAD_RIGHT");focused(shelf)
     for _ in range(5):adb("shell","input","keyevent",*(["22"]*30))
     focused("4K-TOP")
     assert 'text="4K-TOP"' in adb("exec-out","uiautomator","dump","/dev/tty"),"Final chip is offscreen"
-    adb("shell","input","keyevent","--longpress","22");focused("4K-TOP")
+    key("DPAD_RIGHT");focused("Popular");key("DPAD_RIGHT");focused("Trending")
+    adb("shell","input","keyevent","--longpress","22");focused("Find a title")
+    key("DPAD_LEFT");focused("Trending");key("DPAD_LEFT");focused("Popular")
+    key("DPAD_LEFT");focused("4K-TOP")
     key("DPAD_CENTER");visible("1 title");focused("4K-TOP")
     if section=="Series":
         key("DPAD_UP");focused("Choose season");key("DPAD_DOWN");focused("4K-TOP")
@@ -303,9 +324,9 @@ traverse_categories("Movies")
 section_link("Series");visible("42 titles");traverse_categories("Series")
 section_link("Movies");visible("41 titles")
 focused("Browse all");key("DPAD_UP");focused("Movies");shot("rail");key("DPAD_RIGHT");focused("Browse all");key("DPAD_UP");focused("Movies");key("DPAD_CENTER");visible("41 titles")
-focused("Browse all");key("DPAD_RIGHT");focused("All movies");key("DPAD_RIGHT");focused("Collection 1")
+focused("Browse all");key("DPAD_RIGHT");focused("All movies");adb("shell","input","keyevent",*(["22"]*5));focused("Collection 1")
 key("DPAD_CENTER");visible("1 title");focused("Collection 1")
-key("DPAD_LEFT");focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
+adb("shell","input","keyevent",*(["21"]*5));focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
 type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
 visible("1 title");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Quality");visible("Cast   River Park");shot("movie-details");visible("Play movie",click=True)
 end=time.monotonic()+25
@@ -360,8 +381,8 @@ assert "Recently Added, Grid Movie 39" not in adb("exec-out","uiautomator","dump
 assert max(TV.catalogue_requests.values())==1,TV.catalogue_requests
 print("Titles only, cached catalogues and filtered discovery passed.",flush=True)
 section_link("Search");type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
-section_link("Home");visible("Continue Watching");shot("returning-home")
-key("DPAD_DOWN");key("DPAD_DOWN");key("DPAD_DOWN");visible("Recently watched");shot("combined-history")
+section_link("Home");check_home(True);shot("returning-home")
+key("DPAD_DOWN");key("DPAD_DOWN");key("DPAD_DOWN");focused("Continue Watching, ",prefix=True);visible("Recently watched");shot("combined-history")
 section_link("Settings");visible("Movie categories",click=True)
 visible("Collection 1",click=True);visible("Hide category",click=True);visible("Hidden categories (1)")
 assert "Collection 1  (hidden)" not in adb("exec-out","uiautomator","dump","/dev/tty")
@@ -416,6 +437,7 @@ visible("Merge selected",click=True);type_in("Category name","Combined");visible
 visible("Combined");key("BACK")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
+check_home(True);shot("cold-home")
 section_link("Live TV");visible("Combined",click=True);visible("COMBINED  (15004)")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Formula 1"')<tree.index('text="NBA TV"'),"Merged channels are not sorted"
@@ -457,8 +479,8 @@ visible("Add to favourites",click=True)
 section_link("Favourites");visible("My favourites");visible("Favourite series",click=True)
 visible("Favourites, Harbour Street")
 section_link("Series");visible("42 titles");focused("Browse all")
-key("DPAD_DOWN");focused("Favourites");key("DPAD_CENTER");visible("Favourites, Harbour Street")
-key("DPAD_DOWN");focused("Favourites, Harbour Street");key("DPAD_UP");focused("All series")
+key("DPAD_RIGHT");focused("All series");key("DPAD_RIGHT");focused("Favourites");key("DPAD_CENTER");visible("Favourites, Harbour Street")
+key("DPAD_DOWN");focused("Favourites, Harbour Street");key("DPAD_UP");focused("Favourites")
 print("Favourites picker and remote-only Series shortcuts both restored the saved title.")
 section_link("Search");type_in("Search channels, programmes, movies and series","Alpine")
 visible("Filter: Live TV",click=True);visible("No matches")
