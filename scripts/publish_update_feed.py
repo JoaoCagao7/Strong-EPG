@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Rewind live TV with Left. Find channels sooner, see recent movies and series on Home, and check episode details before playing. Includes improvements to buffering, recommendations and Multiview diagnostics."
+    "notes":"New player with 10×, 30× and 60× seeking, manual timeline controls, audio and subtitles. Multiview adapts to your device. Scroll through the full TV guide and press OK once to preview a channel, twice for full screen."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)
