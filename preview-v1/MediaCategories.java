@@ -58,7 +58,8 @@ final class MediaCategories extends TvDesign {
         if(key==KeyEvent.KEYCODE_DPAD_UP){activity.focusActiveTab();return true;}
         if(key==KeyEvent.KEYCODE_DPAD_DOWN){enterPosters.run();return true;}
         int dest=(onStrip?cursor:-1)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
-        if(dest<0)browseButton.requestFocus();
+        if(dest< -1)activity.focusActiveTab();
+        else if(dest<0)browseButton.requestFocus();
         else focusChip(Math.min(dest,categories.size()-1));
         return true;
     }
@@ -74,6 +75,10 @@ final class MediaCategories extends TvDesign {
     void focusSelected(){
         for(int i=0;i<categories.size();i++)if(categories.get(i).id.equals(selected)){focusChip(i);return;}
         initialFocus();
+    }
+    void reset(){
+        selected="";cursor=0;strip.setContentDescription(name(categories.get(0)));
+        chips.notifyDataSetChanged();strip.scrollToPosition(0);
     }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source){
@@ -93,7 +98,13 @@ final class MediaCategories extends TvDesign {
         boolean highlighted=strip.hasFocus()&&cursor==index;
         boolean active=selected.equals(categories.get(index).id);
         text.setSelected(active);
-        text.setBackground(shape(highlighted?FOCUS:active?0xff862435:TILE,highlighted?WHITE:0x33777777));
+        text.setTextColor(active||highlighted?WHITE:MIST);
+        android.graphics.drawable.Drawable base=shape(highlighted?FOCUS:0,highlighted?WHITE:0);
+        if(active){
+            android.graphics.drawable.LayerDrawable bg=new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{base,shape(0xffed173b,0)});
+            bg.setLayerInset(1,dp(13),dp(34),dp(13),dp(1));text.setBackground(bg);
+        }else text.setBackground(base);
     }
     private final class Chip extends RecyclerView.ViewHolder{
         final TextView text;

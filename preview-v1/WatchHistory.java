@@ -31,7 +31,8 @@ final class WatchHistory {
         if(source.hasExtra("history_name")){
             edits.putString("name/"+title,source.getStringExtra("history_name"));
             edits.putString("category/"+title,source.getStringExtra("history_category"));
-        }else edits.remove("name/"+title).remove("category/"+title);
+            edits.putString("art/"+title,source.getStringExtra("history_art"));
+        }else edits.remove("art/"+title).remove("name/"+title).remove("category/"+title);
         long duration=source.getLongExtra("watch_length",0);
         if(duration>0)edits.putLong("length/"+media,duration);
         edits.putBoolean("done/"+media,completed);

@@ -33,7 +33,7 @@ final class LibraryPage extends TvDesign {
         Entry e=index.get(pendingId);pendingId=null;
         if(e==null||prefs.get(type).hidden(e.category))return;
         if(pendingAuto&&type.equals("Series")){resumeNext=true;}
-        select(e,false);
+        select(e,pendingAuto);
     }
     private boolean resumeNext;
     private final Map<String,Map<String,Entry>> byId=new ConcurrentHashMap<>();
@@ -42,7 +42,41 @@ final class LibraryPage extends TvDesign {
     private final Map<String,CategorySettings> prefs=new HashMap<>();
     private MediaCategories rail;
     private boolean categoriesLoaded;
-    private String selectedGroup="";
+    private String selectedGroup="",collection="";
+    private final Map<String,TextView> shortcuts=new LinkedHashMap<>();
+    private List<Entry> catalogueMatches=Collections.emptyList();
+    private int columns;
+    void showFavourites(){collection="Favourites";if(categoriesLoaded)applyCollection();}
+    private void applyCollection(){
+        if(featured==null)return;
+        for(Map.Entry<String,TextView> chip:shortcuts.entrySet()){
+            boolean active=chip.getKey().equals(collection);
+            focus(chip.getValue(),active?0xff42202b:0);chip.getValue().setTextColor(active?WHITE:MIST);
+        }
+        if(collection.isEmpty())matches=catalogueMatches;
+        else if(collection.startsWith("Recently A")||collection.equals("Recently Updated"))matches=newTitles;
+        else if(collection.equals("Popular"))matches=popular;
+        else if(collection.equals("Trending"))matches=trending;
+        else{
+            String type=section.equals("Movies")?"Movie":"Series";
+            Map<String,Entry> index=byId.get(type);
+            List<Entry> list=new ArrayList<>();
+            boolean fav=collection.equals("Favourites");
+            String prefix=(fav?"fav/":"recent/")+type+"/";
+            if(index!=null)for(String key:history.store.getAll().keySet()){
+                if(!key.startsWith(prefix))continue;
+                Entry e=index.get(key.substring(prefix.length()));
+                if(e==null||!e.safe()||prefs.get(type).hidden(e.category))continue;
+                if(fav&&!history.favourite(e.key()))continue;
+                if(collection.equals("Continue Watching")&&history.position(cinema.mediaKey(e))<=0)continue;
+                list.add(e);
+            }
+            if(fav)Collections.sort(list,(a,b)->a.name.compareToIgnoreCase(b.name));
+            else Collections.sort(list,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
+            matches=list;
+        }
+        render();grid.scrollToPosition(0);
+    }
     private RecyclerView grid;
     private final Posters posters=new Posters();
     private FrameLayout featured;
@@ -156,7 +190,8 @@ final class LibraryPage extends TvDesign {
     void close(){closed=true;generation++;worker.shutdownNow();liveWorker.shutdownNow();}
     View open(String mode){
         section=mode;query="";
-        root=column();root.setBackgroundColor(INK);root.setPadding(dp(22),dp(8),dp(22),0);
+        root=column();root.setBackgroundColor(INK);root.setPadding(dp(14),0,dp(15),0);
+        columns=mode.equals("Search")?3:7;
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
         input.setTextSize(18);
@@ -171,14 +206,27 @@ final class LibraryPage extends TvDesign {
         }
         if(!mode.equals("Search")){
             featured=new FrameLayout(context);
-            root.addView(featured,-1,dp(Math.min(175,context.getResources().getConfiguration().screenHeightDp/3)));
+            root.addView(featured,-1,dp(Math.min(255,context.getResources().getConfiguration().screenHeightDp*45/100)));
             boolean movies=mode.equals("Movies");
-            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;search();},this::focusPosters);
+            rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{selectedGroup=id;collection="";search();},this::focusPosters);
             root.addView(rail.root,-1,dp(38));
         }
         status=label("",14,MIST,false);
         LinearLayout summary=new LinearLayout(context);root.addView(summary,-1,dp(32));
         summary.addView(status,new LinearLayout.LayoutParams(0,-1,1));
+        status.setSingleLine();status.setPadding(dp(7),0,0,0);
+        if(rail!=null){
+            for(String name:new String[]{"Favourites",mode.equals("Movies")?"Recently Added":"Recently Updated","Continue Watching","Recently watched","More"}){
+                TextView shortcut=action(name,()->{
+                    if(name.equals("More")){
+                        String[] choices={"Trending","Popular","All titles"};
+                        new AlertDialog.Builder(owner).setTitle("Browse "+mode).setItems(choices,(d,i)->pick(i==2?"":choices[i],input)).show();
+                    }else pick(collection.equals(name)?"":name,input);
+                });
+                shortcut.setTextSize(13);focus(shortcut,0);shortcuts.put(name,shortcut);
+                summary.addView(shortcut,dp(26+name.length()*6),-1);
+            }
+        }
         if(rail!=null){
             TextView find=action("Find a title",()->{
                 if(input.getParent()!=null)((ViewGroup)input.getParent()).removeView(input);
@@ -187,9 +235,9 @@ final class LibraryPage extends TvDesign {
             });findTitle=find;summary.addView(find,dp(112),-1);
         }
         grid=new RecyclerView(context);
-        GridLayoutManager layout=new GridLayoutManager(context,5);
+        GridLayoutManager layout=new GridLayoutManager(context,columns);
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
-            public int getSpanSize(int position){return position==0?5:1;}
+            public int getSpanSize(int position){return position==0?columns:1;}
         });
         grid.setLayoutManager(layout);grid.setItemAnimator(null);grid.setAdapter(posters);
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
@@ -198,18 +246,20 @@ final class LibraryPage extends TvDesign {
         input.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){
-                query=s.toString().trim().toLowerCase(Locale.ROOT);generation++;delay.removeCallbacks(update);delay.postDelayed(update,150);
+                collection="";query=s.toString().trim().toLowerCase(Locale.ROOT);generation++;delay.removeCallbacks(update);delay.postDelayed(update,150);
             }
             public void afterTextChanged(Editable e){}
         });
         search();if(rail!=null)root.post(rail::initialFocus);return root;
     }
+    private void pick(String choice,EditText input){
+        boolean reset=!selectedGroup.isEmpty()||!query.isEmpty();selectedGroup="";
+        if(input.length()>0)input.setText("");
+        collection=choice;rail.reset();
+        if(reset||!categoriesLoaded)search();else applyCollection();
+    }
     private void focusPosters(){
         if(matches.isEmpty()){findTitle.requestFocus();return;}
-        if(selectedGroup.isEmpty()&&query.isEmpty()){
-            RecyclerView.ViewHolder header=grid.findViewHolderForAdapterPosition(0);
-            if(header!=null && header.itemView.requestFocus(View.FOCUS_DOWN))return;
-        }
         RecyclerView.ViewHolder first=grid.findViewHolderForAdapterPosition(1);
         if(first!=null){first.itemView.requestFocus();return;}
         grid.scrollToPosition(1);grid.postOnAnimation(()->{
@@ -331,7 +381,7 @@ final class LibraryPage extends TvDesign {
                     List<Models.Category> available=groups.get(section.equals("Movies")?"Movie":"Series");
                     if(available!=null){rail.load(available);categoriesLoaded=true;}
                 }
-                matches=results;render();grid.scrollToPosition(0);openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
+                catalogueMatches=results;applyCollection();openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
             }});
         });
     }
@@ -377,18 +427,24 @@ final class LibraryPage extends TvDesign {
     }
     private Entry featuredEntry;
     private void feature(Entry item){
-        if(featured==null || item==featuredEntry)return;
+        if(featured==null||item==featuredEntry||!item.safe())return;
         featuredEntry=item;
         featured.removeAllViews();
         View hero=cinema.feature(item,()->select(item),()->select(item,true));
         featured.addView(hero,-1,-1);
+        TextView heading=label(section,20,WHITE,true);heading.setPadding(dp(14),0,0,0);featured.addView(heading,-2,dp(39));
     }
     private void render(){
         posters.notifyDataSetChanged();
         int count=matches.size();
         status.setText(count==0?"No matches":count+(count==1?" title":" titles"));
         if(featured!=null){
-            featured.setVisibility(count>0?View.VISIBLE:View.GONE);
+            featured.setVisibility(View.VISIBLE);
+            if(count==0){
+                featuredEntry=null;featured.removeAllViews();
+                TextView empty=label(collection.isEmpty()?"No titles to display":collection+"   •   No titles yet",24,WHITE,true);
+                empty.setGravity(Gravity.CENTER);featured.addView(empty,-1,-1);
+            }
             if(count>0){
                 Entry pick=null;
                 for(Entry entry:matches)if(entry.safe()){pick=entry;break;}
@@ -397,47 +453,20 @@ final class LibraryPage extends TvDesign {
             }
         }
     }
-    private void bindShelves(LinearLayout results){
-        results.removeAllViews();
-        if(featured!=null&&query.isEmpty()){
-            List<Entry> fav=new ArrayList<>(),recent=new ArrayList<>();
-            String type=section.equals("Movies")?"Movie":"Series";
-            Map<String,Entry> indexed=byId.get(type);
-            String favKey="fav/"+type+"/",recentKey="recent/"+type+"/";
-            if(indexed!=null)for(Map.Entry<String,?> record:history.store.getAll().entrySet()){
-                String key=record.getKey();boolean starred=key.startsWith(favKey)&&Boolean.TRUE.equals(record.getValue());
-                if(!starred&&!key.startsWith(recentKey))continue;
-                Entry e=indexed.get(key.substring(starred?favKey.length():recentKey.length()));
-                if(e!=null&&e.safe()&&!prefs.get(type).hidden(e.category))(starred?fav:recent).add(e);
-            }
-            Collections.sort(fav,(a,b)->a.name.compareToIgnoreCase(b.name));
-            Collections.sort(recent,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
-            List<Entry> unfinished=new ArrayList<>();
-            for(Entry item:recent)if(history.position(cinema.mediaKey(item))>0&&(selectedGroup.isEmpty()||prefs.get(type).contains(selectedGroup,item.category)))unfinished.add(item);
-            shelf(results,"Continue Watching",unfinished,true);
-            if(!selectedGroup.isEmpty())return;
-            shelf(results,"Favourites",fav,false);
-            shelf(results,type.equals("Movie")?"Recently Added":"Recently Updated",newTitles,false);
-            shelf(results,"Trending",trending,false);
-            shelf(results,"Popular",popular,false);
-            shelf(results,"Recently watched",recent,true);
-            if(results.getChildCount()>0)results.addView(label("All "+section,17,WHITE,true));
-
-        }
-    }
-
     private final class Card extends RecyclerView.ViewHolder {
         final ImageView image;
         final TextView name,kind,badge;
         Card(LinearLayout tile,boolean header){
             super(tile);
-            if(header){image=null;name=null;kind=null;badge=null;return;}
-            focus(tile,TILE);tile.setFocusableInTouchMode(true);tile.setPadding(dp(6),dp(5),dp(6),dp(4));
-            FrameLayout cover=new FrameLayout(context);tile.addView(cover,-1,dp(104));
+            if(header){tile.setLayoutParams(new RecyclerView.LayoutParams(-1,0));image=null;name=null;kind=null;badge=null;return;}
+            focus(tile,0);spotlight(tile);tile.setFocusableInTouchMode(true);tile.setPadding(dp(3),dp(3),dp(3),dp(3));
+            FrameLayout cover=new FrameLayout(context);cover.setBackground(shape(TILE,0));cover.setClipToOutline(true);
+            int width=context.getResources().getConfiguration().screenWidthDp;
+            tile.addView(cover,-1,dp(section.equals("Search")?99:Math.max(117,((width-84)/columns-10)*3/2)));
             image=new ImageView(context);image.setScaleType(ImageView.ScaleType.CENTER_CROP);cover.addView(image,-1,-1);
-            badge=label(" 4K ",12,0xffffd568,true);badge.setBackgroundColor(INK);
+            badge=label("",11,WHITE,true);badge.setBackground(shape(0xcc0b0b0e,0));
             cover.addView(badge,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));
-            name=label("",16,WHITE,true);name.setMaxLines(2);tile.addView(name);
+            name=label("",13,WHITE,true);name.setSingleLine();tile.addView(name,-1,dp(21));
             kind=label("",13,MIST,false);kind.setMaxLines(2);tile.addView(kind);
             RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(-1,-2);lp.setMargins(dp(2),dp(2),dp(2),dp(2));tile.setLayoutParams(lp);
         }
@@ -447,9 +476,10 @@ final class LibraryPage extends TvDesign {
         public int getItemViewType(int position){return position==0?0:1;}
         public Card onCreateViewHolder(ViewGroup parent,int type){return new Card(column(),type==0);}
         public void onBindViewHolder(Card card,int position){
-            if(position==0){bindShelves((LinearLayout)card.itemView);return;}
+            if(position==0)return;
             Entry e=matches.get(position-1);card.name.setText(e.name);
-            card.image.setImageDrawable(null);ChannelArt.load(e.art,card.image);
+            card.image.setImageDrawable(null);card.image.setScaleType(e.channel==null?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
+            ChannelArt.load(e.art,card.image);
             String rating=Metadata.score(e.meta.rating)>0?"★ "+e.meta.stars():"";
             String tag=(e.quality+"  "+rating).trim();
             card.badge.setText(" "+tag+" ");
@@ -457,14 +487,14 @@ final class LibraryPage extends TvDesign {
             card.itemView.setOnFocusChangeListener((v,focused)->{if(focused)feature(e);});
             card.kind.setVisibility(section.equals("Search")?View.VISIBLE:View.GONE);
             card.kind.setText(e.channel==null?e.type:"Live TV  •  "+e.summary);
-            card.itemView.setContentDescription(e.name);
+            card.itemView.setContentDescription(collection.isEmpty()?e.name:collection+", "+e.name);
             card.itemView.setOnKeyListener((v,k,event)->{
                 int at=card.getBindingAdapterPosition();
-                if(rail==null||k!=KeyEvent.KEYCODE_DPAD_UP||at<1||at>5)return false;
+                if(rail==null||k!=KeyEvent.KEYCODE_DPAD_UP||at<1||at>columns)return false;
                 if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSelected();
                 return true;
             });
-            attachMenu(card.itemView,e,false);card.itemView.setOnClickListener(v->select(e));
+            attachMenu(card.itemView,e,collection.equals("Recently watched")||collection.equals("Continue Watching"));card.itemView.setOnClickListener(v->select(e));
         }
     }
     void returnFromPlayback(){
@@ -479,23 +509,10 @@ final class LibraryPage extends TvDesign {
         }
     }
     private void refreshShelves(){
-        if(featured!=null){
-            // Rebind even if a formerly empty header was recycled at zero height.
-            posters.notifyItemChanged(0);grid.requestLayout();
-        }
+        if(featured!=null&&!collection.isEmpty())applyCollection();
     }
     private String favouriteText(Entry e){return history.favourite(e.key())?"Remove from favourites":"Add to favourites";}
     private void toggle(Entry e){history.toggle(e.key());refreshShelves();}
-    private void shelf(LinearLayout results,String title,List<Entry> items,boolean recent){
-        if(items.isEmpty())return;
-        results.addView(label(title,18,WHITE,true));
-        results.addView(cinema.strip(items,title,(v,e)->{
-            v.setContentDescription(title+", "+e.name);
-            v.setOnClickListener(view->select(e));
-            v.setOnFocusChangeListener((view,focused)->{if(focused)feature(e);});
-            attachMenu(v,e,recent);
-        }),-1,dp(103));
-    }
     private void attachMenu(View view,Entry e,boolean recent){
         view.setOnLongClickListener(v->{
             v.requestFocus();
@@ -736,6 +753,9 @@ final class LibraryPage extends TvDesign {
         intent.putExtra("watch_title",parent.key());
         if(parent.safe()){
             intent.putExtra("history_name",parent.name);intent.putExtra("history_category",parent.category);
+            android.net.Uri art=android.net.Uri.parse(parent.image()==null?"":parent.image());
+            if(art.getHost()!=null&&art.getUserInfo()==null&&art.getQuery()==null&&art.getHost().endsWith(".tmdb.org"))
+                intent.putExtra("history_art",art.toString());
         }
         owner.markMedia(parent);
         intent.putExtra("watch_episode",e.series==null?"":"S"+e.season+" E"+e.episode);

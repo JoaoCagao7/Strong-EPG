@@ -1,0 +1,99 @@
+package net.streamnova.tv;
+
+import android.content.Intent;
+import android.view.*;
+import android.widget.*;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.*;
+import androidx.media3.ui.PlayerView;
+
+/** A single user-tuned preview. Browsing and binding rows never open a stream. */
+final class LivePanel extends TvDesign {
+    private final MainActivity host;
+    private final GuideRepository guide;
+    final LinearLayout root;
+    private final TextView title,station,following,note,full,multi;
+    private final ImageView art;
+    private final ProgressBar progress;
+    private final PlayerView surface;
+    private Models.Channel shown,tuned;
+    private ExoPlayer player;
+    private MultiView grid;
+    private final Runnable tick=new Runnable(){
+        public void run(){if(shown!=null&&root.isAttachedToWindow()){describe();root.postDelayed(this,30000);}}
+    };
+    LivePanel(MainActivity host,GuideRepository guide,int width){
+        super(host);this.host=host;this.guide=guide;
+        root=column();root.setPadding(dp(16),dp(8),0,0);
+        FrameLayout frame=new FrameLayout(host);
+        root.addView(frame,-1,dp(Math.max(145,(width-16)*9/16)));frame.setBackgroundColor(TILE);
+        art=new ImageView(host);art.setScaleType(ImageView.ScaleType.FIT_CENTER);art.setPadding(dp(20),dp(20),dp(20),dp(38));
+        frame.addView(art,-1,-1);
+        surface=new PlayerView(host);surface.setUseController(false);surface.setFocusable(false);
+        surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        surface.setVisibility(View.GONE);frame.addView(surface,-1,-1);
+        note=label("Select a channel to preview",14,WHITE,true);note.setGravity(Gravity.CENTER);
+        note.setBackgroundColor(0xbb08080a);frame.addView(note,new FrameLayout.LayoutParams(-1,dp(32),Gravity.BOTTOM));
+        title=label("",22,WHITE,true);title.setSingleLine();root.addView(title,-1,dp(39));
+        station=label("",14,MIST,false);station.setSingleLine();root.addView(station,-1,dp(25));
+        progress=(ProgressBar)meter(0);root.addView(progress,-1,dp(6));
+        following=label("",14,MIST,false);following.setSingleLine();root.addView(following,-1,dp(37));
+        LinearLayout buttons=new LinearLayout(host);buttons.setGravity(Gravity.CENTER);root.addView(buttons,-1,dp(42));
+        full=action("Full screen",()->{if(shown!=null)host.openLive(shown);});
+        multi=action("Multiview",()->{
+            if(shown==null||grid!=null)return;
+            release();grid=new MultiView(host,host,shown,()->{grid=null;if(host.hasWindowFocus())resume();else root.post(this::resume);});
+        });
+        item(buttons,full,130,36);item(buttons,multi,130,36);highlight(null);
+    }
+    void highlight(Models.Channel channel){
+        if(tuned!=null)return;
+        shown=channel;art.setImageDrawable(null);ChannelArt.load(channel==null?null:channel.logo,art);
+        full.setEnabled(channel!=null);multi.setEnabled(channel!=null);
+        describe();
+    }
+    private void describe(){
+        if(shown==null){title.setText("Choose a channel");station.setText("");following.setText("");progress.setProgress(0);return;}
+        long now=System.currentTimeMillis();Models.Programme p=host.programmeAt(shown,now);
+        title.setText(p==null?shown.display:p.title);
+        java.text.DateFormat fmt=android.text.format.DateFormat.getTimeFormat(host);
+        station.setText(p==null?guide.nowText(shown):shown.display+"    •    "+fmt.format(new java.util.Date(p.start))+" – "+fmt.format(new java.util.Date(p.end)));
+        progress.setProgress(p==null?0:(int)(100*(now-p.start)/Math.max(1,p.end-p.start)));
+        String next=guide.nextText(shown);following.setText(next.isEmpty()?"":("Up next    "+next));
+    }
+    void select(Models.Channel channel){
+        if(tuned!=null&&tuned.id.equals(channel.id)&&player!=null){host.openLive(channel);return;}
+        release();tuned=null;highlight(channel);tuned=channel;resume();
+    }
+    void resume(){
+        if(tuned==null||player!=null||grid!=null||!root.isAttachedToWindow()||!host.inForeground())return;
+        describe();root.removeCallbacks(tick);root.postDelayed(tick,30000);
+        Intent source=host.liveIntent(tuned);
+        String[] urls={source.getStringExtra("url_ts"),source.getStringExtra("url_hls"),source.getStringExtra("url_alt_ts"),source.getStringExtra("url_alt_hls")};
+        ExoPlayer current=new ExoPlayer.Builder(host,new DefaultRenderersFactory(host).setEnableDecoderFallback(true))
+            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(5000,15000,850,1700).setTargetBufferBytes(16*1024*1024).build()).build();
+        player=current;surface.setPlayer(player);surface.setVisibility(View.VISIBLE);
+        note.setText("Opening preview…");note.setVisibility(View.VISIBLE);
+        current.addListener(new Player.Listener(){
+            int index;
+            public void onPlaybackStateChanged(int state){
+                if(player!=current)return;
+                if(state==Player.STATE_READY)note.setVisibility(View.GONE);
+                if(state==Player.STATE_ENDED)retry();
+            }
+            public void onPlayerError(PlaybackException error){if(player==current)retry();}
+            private void retry(){
+                if(++index<urls.length&&urls[index]!=null){
+                    current.setMediaItem(MediaItem.fromUri(urls[index]));current.prepare();current.play();
+                }else{release();tuned=null;note.setText("Preview unavailable  •  Press OK to retry");note.setVisibility(View.VISIBLE);}
+            }
+        });
+        current.setMediaItem(MediaItem.fromUri(urls[0]));current.prepare();current.play();
+    }
+    private void release(){
+        root.removeCallbacks(tick);surface.setPlayer(null);surface.setVisibility(View.GONE);
+        ExoPlayer old=player;player=null;if(old!=null)old.release();
+    }
+    void pause(){if(grid!=null)grid.close();release();}
+    void close(){tuned=null;pause();}
+}
