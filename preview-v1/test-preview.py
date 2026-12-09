@@ -522,8 +522,10 @@ assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
 hold("Regional");visible("Hide category",click=True)
 section_link("Settings");visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
 visible("Regional  (hidden)");key("BACK")
+# Back first exits the hidden-only filter. A second Back closes category management.
+visible("Hidden categories (1)");key("BACK");visible("Live TV categories")
 # A second local fixture playlist reuses the same channel IDs but must not inherit stars or history.
-section_link("Settings");visible("Account",click=True);visible("Sign out",click=True)
+visible("Account",click=True);visible("Sign out",click=True)
 type_in("Username","fixture2");type_in("Password","fixture")
 visible("Sign in",click=True)
 section_link("Live TV");visible("Add to favourites: QA Channel")
