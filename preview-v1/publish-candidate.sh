@@ -22,6 +22,6 @@ if [[ "${1:-}" == "--private" ]]; then
   sha256sum tv.apk
   exit 0
 fi
-gh release create v1.6.0-preview1 tv.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StreamNova TV 1.5 Entertainment preview" --notes "StreamNova Preview for Android TV. Press Back during live TV for the mini guide, double Back for the previous channel. Explore the redesigned Movies and Series screens."
+gh release create v1.6.0-preview1 tv.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StreamNova TV 1.6 Player preview" --notes "StreamNova Preview for Android TV. Test staged seeking, audio and subtitle controls, manual guide previews and adaptive Multiview."
 curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.6.0-preview1/tv.apk" -o public.apk
 cmp tv.apk public.apk

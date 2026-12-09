@@ -68,6 +68,7 @@ class TV(Fixture):
             TV.vod.add(path.rsplit("/",1)[-1]);base=Path(os.environ["RUNNER_TEMP"])
             if path.endswith("901.mp4"):payload=(base/"episode-short.mp4").read_bytes()
             elif self.real_uhd and path.endswith("31.mp4"):payload=(base/"fixture-2160p.mp4").read_bytes()
+            elif path.endswith("44.mp4"):payload=(base/"tracks.mp4").read_bytes()
             elif path.endswith(("31.mp4","42.mp4")):payload=b"fixture format failure"
             else:payload=(base/"fixture.mp4").read_bytes()
             mime="video/mp4"
@@ -299,6 +300,15 @@ end=time.monotonic()+25
 while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
 check_vod_badge()
+key("DPAD_CENTER");visible("Audio & subtitles",click=True);visible("Audio track",click=True)
+visible("French  ·  2 ch","French  ·  1 ch",click=True,timeout=12)
+visible("Audio & subtitles",click=True);visible("Subtitles",click=True);visible("English",click=True)
+visible("Audio & subtitles",click=True);visible("Subtitle timing   •   0 ms",click=True)
+visible("250 ms later",click=True)
+visible("Audio & subtitles",click=True);visible("Subtitle timing   •   +250 ms");key("BACK")
+visible("Episodes",click=True);visible("S1 E1   The Return");shot("episode-picker");key("BACK")
+key("BACK");time.sleep(1.2);shot("captions")
+assert blue_frame(5,red=True),"Track change interrupted video"
 key("BACK")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","River");visible("No matches")
 visible("Movies",click=True);visible("Continue Watching");shot("movie-shelves")

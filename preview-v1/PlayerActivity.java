@@ -428,12 +428,21 @@ public final class PlayerActivity extends Activity {
             }else labelIfChanged(stamp,recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
             mainHandler.postDelayed(this,2000);
         }};
-        Runnable dismiss=()->{if(current.isShowing()&&player!=null&&player.isPlaying())current.dismiss();};
-        current.setOnKeyListener((d,k,e)->{mainHandler.removeCallbacks(dismiss);mainHandler.postDelayed(dismiss,7500);return false;});
-        current.setOnShowListener(d->{refresh.run();if(local)pause.requestFocus();mainHandler.postDelayed(dismiss,7500);});
-        current.setOnDismissListener(d->{mainHandler.removeCallbacks(refresh);mainHandler.removeCallbacks(dismiss);liveQuality=null;});
+        current.setOnShowListener(d->{refresh.run();if(local)pause.requestFocus();extendBanner();});
+        current.setOnDismissListener(d->{mainHandler.removeCallbacks(refresh);mainHandler.removeCallbacks(closeBanner);liveQuality=null;});
     }
     private android.app.Dialog banner;
+    private final Runnable closeBanner=new Runnable(){public void run(){
+        if(banner==null||!banner.isShowing()||player==null)return;
+        if(player.isPlaying())banner.dismiss();else extendBanner();
+    }};
+    private void extendBanner(){
+        mainHandler.removeCallbacks(closeBanner);mainHandler.postDelayed(closeBanner,10000);
+    }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+        if(panel!=null&&panel.getVisibility()==View.VISIBLE)resetFade();
+        return super.dispatchTouchEvent(event);
+    }
     private boolean vod(){return getIntent().getBooleanExtra("vod",false);}
     private void tune(Models.Channel ch){
         if(ch==null||ch.id.equals(getIntent().getStringExtra("channel_id")))return;
@@ -525,7 +534,14 @@ public final class PlayerActivity extends Activity {
     private void banner(MainActivity host){
         String id=getIntent().getStringExtra("channel_id");
         TvDesign ui=new TvDesign(this);
-        banner=new android.app.Dialog(this);banner.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        banner=new android.app.Dialog(this){
+            @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+                extendBanner();return super.dispatchTouchEvent(event);
+            }
+            @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
+                extendBanner();return super.dispatchKeyEvent(event);
+            }
+        };banner.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box=ui.column();box.setPadding(ui.dp(32),ui.dp(12),ui.dp(32),ui.dp(14));box.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xbf08090e,0xf7090a0f}));
         android.widget.TextClock clock=new android.widget.TextClock(this);

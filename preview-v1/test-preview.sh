@@ -27,6 +27,18 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=5 -t 
   -pix_fmt yuv420p -c:v libx265 -preset ultrafast -x265-params 'pools=2:frame-threads=1:log-level=error' \
   -tag:v hvc1 -movflags faststart "$RUNNER_TEMP/fixture-2160p.mp4"
 ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/fixture.mp4" -t 4 -c copy -movflags faststart "$RUNNER_TEMP/episode-short.mp4"
+cat > "$RUNNER_TEMP/qa.srt" <<'SRT'
+1
+00:00:00,300 --> 00:00:44,900
+North station
+
+2
+00:00:45,100 --> 00:00:59,900
+South station
+SRT
+ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/fixture.mp4" -i "$RUNNER_TEMP/qa.srt" -f lavfi -i anullsrc=r=44100:cl=stereo \
+  -map 0:v -map 2:a -map 2:a -map 1:s -t 60 -c:v copy -c:a aac -c:s mov_text -metadata:s:s:0 language=eng \
+  -metadata:s:a:0 language=eng -metadata:s:a:1 language=fra -movflags faststart "$RUNNER_TEMP/tracks.mp4"
 bash preview-v1/instrumentation/install.sh
 adb reverse tcp:18889 tcp:18889
 if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then
