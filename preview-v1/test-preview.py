@@ -461,7 +461,8 @@ visible("Regional  (hidden)")
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
-logs=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
+logs=(Path(os.environ["RUNNER_TEMP"])/"navigation-timings.log").read_text(errors="replace")
+logs+=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
 assert "open memory ms=" in logs and "StreamNovaSports: restore ms=" in logs,logs
 assert "match and parse ms=" in logs and "save ms=" in logs,logs
 for line in logs.splitlines():

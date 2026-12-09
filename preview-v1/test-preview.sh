@@ -41,6 +41,10 @@ ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/fixture.mp4" -i "$RUNNER_TE
   -metadata:s:a:0 language=eng -metadata:s:a:1 language=fra -movflags faststart "$RUNNER_TEMP/tracks.mp4"
 bash preview-v1/instrumentation/install.sh
 adb reverse tcp:18889 tcp:18889
+# Preserve timing records for the whole run, including before the device log wraps.
+adb logcat -s StreamNovaGuide:I StreamNovaSports:I > "$RUNNER_TEMP/navigation-timings.log" &
+collector=$!
+trap 'kill "$collector" 2>/dev/null || true' EXIT
 if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then
   adb exec-out screencap -p > "$RUNNER_TEMP/tv-failure.png" || true
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -4 || true
