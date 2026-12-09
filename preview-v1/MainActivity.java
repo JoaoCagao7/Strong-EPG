@@ -482,6 +482,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==LibraryPage.EPISODE_REQUEST && library!=null)library.returnEpisode(result==RESULT_OK);
         if(request==PREVIEW_PLAYER&&result==RESULT_OK&&lineup!=null&&data!=null){
             String id=data.getStringExtra("tune");
             for(Models.Channel channel:lineup.channels)if(channel.id.equals(id)){play(channel);break;}

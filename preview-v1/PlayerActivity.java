@@ -72,6 +72,7 @@ public final class PlayerActivity extends Activity {
     private void saveProgress(){
         if(history==null||player==null||!played||ended)return;
         long position=player.getCurrentPosition();
+        getIntent().putExtra("watch_length",player.getDuration());
         history.record(getIntent(),position,false);getIntent().putExtra("watch_position",position);
     }
     private final Runnable slowBufferNotice=()->{
@@ -191,7 +192,7 @@ public final class PlayerActivity extends Activity {
                     mainHandler.removeCallbacks(slowBufferNotice);
                     mainHandler.postDelayed(slowBufferNotice,3000);
                 }else if(state==Player.STATE_ENDED && playbackStarted){
-                    if(vod()){ended=true;if(history!=null&&played)history.record(getIntent(),0,true);finish();return;}
+                    if(vod()){ended=true;if(history!=null&&played)history.record(getIntent(),0,true);offerNext();return;}
                     mainHandler.removeCallbacks(slowBufferNotice);
                     info.setVisibility(View.VISIBLE);
                     label.setText(channelName);
@@ -233,6 +234,26 @@ public final class PlayerActivity extends Activity {
         playOption();
     }
 
+    private android.app.AlertDialog nextPrompt;
+    private final Runnable countdown=new Runnable(){
+        int seconds=10;
+        public void run(){
+            if(nextPrompt==null || !nextPrompt.isShowing())return;
+            if(seconds==0){nextPrompt.getButton(android.app.Dialog.BUTTON_POSITIVE).performClick();return;}
+            nextPrompt.setMessage("Playing in "+seconds--+" seconds");
+            mainHandler.postDelayed(this,1000);
+        }
+    };
+    private void offerNext(){
+        String next=getIntent().getStringExtra("next_episode");
+        if(next==null || isFinishing()){finish();return;}
+        nextPrompt=new android.app.AlertDialog.Builder(this).setTitle("Up next • "+next)
+            .setMessage("Playing in 10 seconds")
+            .setPositiveButton("Play now",(d,w)->{setResult(RESULT_OK);finish();})
+            .setNegativeButton("Cancel",(d,w)->finish())
+            .setOnCancelListener(d->finish()).show();
+        countdown.run();
+    }
     private boolean isHls(String url){
         return url!=null && url.toLowerCase(Locale.US).contains(".m3u8");
     }
@@ -514,15 +535,18 @@ public final class PlayerActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         GuideReminders.resume();
+        if(nextPrompt!=null)countdown.run();
     }
     @Override protected void onPause(){
         cancelBack();
+        mainHandler.removeCallbacks(countdown);
         GuideReminders.pause();
         super.onPause();
     }
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}
 
     @Override protected void onStop(){
+        if(nextPrompt!=null){nextPrompt.dismiss();nextPrompt=null;finish();}
         saveProgress();mainHandler.removeCallbacks(checkpoint);played=false;
         super.onStop();
         stopRecording();

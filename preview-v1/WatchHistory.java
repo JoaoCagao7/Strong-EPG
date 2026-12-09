@@ -18,10 +18,19 @@ final class WatchHistory {
     long position(String media){return store.getLong("position/"+media,0);}
     String lastEpisode(String title){return store.getString("last/"+title,"");}
     String episodeLabel(String title){return store.getString("label/"+title,"");}
+    boolean completed(String key){return store.getBoolean("done/"+key,false);}
+    int percent(String key){
+        if(completed(key))return 100;
+        long duration=store.getLong("length/"+key,0);
+        return duration<=0?0:(int)Math.min(100,position(key)*100/duration);
+    }
     void record(Intent source,long position,boolean completed){
         String title=source.getStringExtra("watch_title"),media=source.getStringExtra("watch_media");
         if(title==null||media==null)return;
         SharedPreferences.Editor edits=store.edit().putLong("recent/"+title,System.currentTimeMillis());
+        long duration=source.getLongExtra("watch_length",0);
+        if(duration>0)edits.putLong("length/"+media,duration);
+        edits.putBoolean("done/"+media,completed);
         if(completed)edits.remove("position/"+media);else edits.putLong("position/"+media,Math.max(0,position));
         if(media.startsWith("Episode/")){
             edits.putString("last/"+title,media);

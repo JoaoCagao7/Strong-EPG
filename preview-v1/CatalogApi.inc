@@ -23,9 +23,19 @@
                     if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
                     if(json.peek()!=android.util.JsonToken.BEGIN_OBJECT){json.skipValue();continue;}
                     String name="",id="",art="",ext="mp4",summary="",category="";
+                    LibraryPage.Metadata meta=new LibraryPage.Metadata();
                     json.beginObject();
                     while(json.hasNext()){
                         String field=json.nextName();android.util.JsonToken token=json.peek();
+                        if(field.equals("backdrop_path") && token==android.util.JsonToken.BEGIN_ARRAY){
+                            json.beginArray();
+                            while(json.hasNext()){
+                                if(meta.backdrop.isEmpty() && json.peek()==android.util.JsonToken.STRING)meta.backdrop=json.nextString();
+                                else json.skipValue();
+                            }
+                            json.endArray();
+                            continue;
+                        }
                         if(token!=android.util.JsonToken.STRING&&token!=android.util.JsonToken.NUMBER){json.skipValue();continue;}
                         switch(field){
                             case "category_id":category=json.nextString();break;
@@ -34,12 +44,26 @@
                             case "cover":case "stream_icon":art=json.nextString();break;
                             case "container_extension":ext=json.nextString();break;
                             case "plot":String raw=json.nextString();summary=raw.substring(0,Math.min(raw.length(),420));break;
+                            case "year":case "releaseDate":case "release_date":meta.setYear(json.nextString());break;
+                            case "genre":meta.genre=json.nextString();break;
+                            case "cast":case "actors":meta.cast=json.nextString();break;
+                            case "director":meta.director=json.nextString();break;
+                            case "rating":meta.rating=json.nextString();break;
+                            case "duration":meta.duration=json.nextString();break;
+                            case "backdrop_path":meta.backdrop=json.nextString();break;
+                            case "added":case "last_modified":meta.added=Math.max(meta.added,LibraryPage.Metadata.timestamp(json.nextString()));break;
+                            case "popularity":meta.popularity=LibraryPage.Metadata.score(json.nextString());break;
+                            case "trending_rank":meta.rank=LibraryPage.Metadata.score(json.nextString());break;
+                            case "youtube_trailer":meta.trailer=json.nextString();break;
                             default:json.skipValue();
                         }
                     }
                     json.endObject();
-                    if(!id.isEmpty()&&android.text.TextUtils.isDigitsOnly(id)&&!name.isEmpty())
-                        titles.add(new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary,category));
+                    if(!id.isEmpty()&&android.text.TextUtils.isDigitsOnly(id)&&!name.isEmpty()){
+                        LibraryPage.Entry entry=new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary,category);
+                        entry.meta=meta;
+                        titles.add(entry);
+                    }
                 }
                 json.endArray();
             }

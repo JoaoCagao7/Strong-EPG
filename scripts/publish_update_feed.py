@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"The TV guide refreshes every two hours while browsing. Reopening StreamNova keeps the original refresh time. If a download fails, the saved guide stays available while StreamNova retries."
+    "notes":"Browse the guide while watching live TV. Double-tap Back for the previous channel. Explore movie qualities, series episodes, watch progress and recommendations."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

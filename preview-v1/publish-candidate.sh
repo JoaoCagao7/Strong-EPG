@@ -7,6 +7,7 @@ key=$(mktemp "$RUNNER_TEMP/candidate.XXXXXX")
 trap 'rm -f "$key"' EXIT
 printf %s "$KEYSTORE_B64" | base64 -d > "$key"
 unset KEYSTORE_B64
+delivery="$PWD/preview-v1/delivery.pem"
 cd "$RUNNER_TEMP"
 "$sdk/zipalign" -f 4 preview-unsigned.apk candidate-aligned.apk
 "$sdk/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias streamnova --ks-pass env:KEYSTORE_PASSWORD --out tv.apk candidate-aligned.apk
@@ -16,6 +17,11 @@ unset KEYSTORE_PASSWORD
 grep -F "package: name='net.streamnova.tv.preview' versionCode='26' versionName='1.5.0-preview.1'" candidate-badging
 grep '^leanback-launchable-activity:' candidate-badging
 "$sdk/zipalign" -c 4 tv.apk
+if [[ "${1:-}" == "--private" ]]; then
+  openssl cms -encrypt -aes-256-cbc -binary -in tv.apk -outform DER -out signed-preview.cms "$delivery"
+  sha256sum tv.apk
+  exit 0
+fi
 gh release create v1.5.0-preview1 tv.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StreamNova TV 1.5 Entertainment preview" --notes "StreamNova Preview for Android TV. Press Back during live TV for the mini guide, double Back for the previous channel. Explore the redesigned Movies and Series screens."
 curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.5.0-preview1/tv.apk" -o public.apk
 cmp tv.apk public.apk

@@ -193,3 +193,18 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
           GH_TOKEN: ${{ github.token }}
         run: bash preview-v1/publish-candidate.sh
+
+      - name: Encrypt signed preview for private device testing
+        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
+        env:
+          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
+        run: bash preview-v1/publish-candidate.sh --private
+      - name: Retain signed device preview
+        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamNova-signed-device-preview
+          path: ${{ runner.temp }}/signed-preview.cms
+          if-no-files-found: error
+          retention-days: 3

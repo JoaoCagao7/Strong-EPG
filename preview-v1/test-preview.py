@@ -25,7 +25,7 @@ class TV(Fixture):
             "get_vod_categories":self.groups,"get_series_categories":self.groups,
             "get_live_streams":[{"stream_id":11,"category_id":"7","name":"CA EN: QA Channel"},{"stream_id":12,"category_id":"7","name":"QA Sports Two"},{"stream_id":13,"category_id":"7","name":"NHL | Toronto vs Boston | Canada"},{"stream_id":14,"category_id":"7","name":"NHL | Toronto vs Boston | US"}],
             "get_vod_streams":[{"stream_id":31,"name":"4K:TOP - Alpine Journey","category_id":"150","container_extension":"mp4"},{"stream_id":32,"name":"HD - Alpine Journey","category_id":"1","container_extension":"mp4"}],
-            "get_vod_info":{"info":{"plot":"A winter journey."}},
+            "get_vod_info":{"info":{"plot":"A winter journey.","rating":"8.3","cast":"River Park","director":"Jamie Lee","genre":"Adventure","year":"2026"}},
             "get_series":[{"series_id":41,"name":"4K-NF - Harbour Street","category_id":"150"},{"series_id":43,"name":"HD - Harbour Street","category_id":"1"}],
             "get_series_info":{"episodes":{"1":[{"id":("44" if "series_id=43" in self.path else "42"),"episode_num":1,"title":"The Return","container_extension":"mp4"}]}}
         }
@@ -39,7 +39,9 @@ class TV(Fixture):
             channel["epg_channel_id"]=epg
             channel["stream_icon"]=base+epg+".webp"
         if action=="get_live_streams":replies[action].extend(self.large)
-        replies["get_vod_streams"][0]["stream_icon"]=base+"mountains.webp"
+        replies["get_vod_streams"][0].update(stream_icon=base+"mountains.webp",backdrop_path=[base+"mountains.webp"],genre="Adventure",cast="River Park",added="1720000000")
+        replies["get_series_info"]["info"]={"plot":"A detective returns to the coast.","genre":"Drama","backdrop_path":[base+"stadium.webp"]}
+        replies["get_series_info"]["episodes"]["1"][0]["info"]={"movie_image":base+"mountains.webp","plot":"The town wakes to a storm.","duration":"44 min"}
         replies["get_series"][0]["cover"]=base+"stadium.webp"
         if path.startswith("/art/"):
             art="aurora.webp" if path.endswith("mountains.webp") else "stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
@@ -160,15 +162,14 @@ key("DPAD_LEFT");visible(tiles[1]+", playing, sound on");visible(tiles[2]+", pla
 key("DPAD_CENTER");visible(tiles[1]+", playing, sound on");key("BACK");visible("Exit Multiview",click=True)
 time.sleep(2);key("DPAD_CENTER");visible("TV guide",click=True);visible("Categories");shot("guide")
 key("BACK")
-# The guide is a separate window on the player. Wait for window focus to
-# return before sending a second physical key through the input dispatcher.
-end=time.monotonic()+15
-while time.monotonic()<end:
-    windows=adb("shell","dumpsys","window","windows")
-    current=next((line for line in windows.splitlines() if "mCurrentFocus=" in line),"")
-    if "PlayerActivity" in current:break
-    time.sleep(.2)
-time.sleep(.5)
+time.sleep(.6)
+key("BACK");visible("Full screen");visible("Recent");visible("Jump to date")
+count=TV.segments
+deadline=time.monotonic()+15
+while TV.segments==count and time.monotonic()<deadline:time.sleep(.2)
+assert TV.segments>count,"Preview stopped receiving live segments"
+visible("Jump to date",click=True);visible("Tomorrow morning");key("BACK")
+visible("Recent",click=True);visible("Recently watched");key("BACK")
 key("BACK");visible("Categories")
 visible("Sports",click=True);visible("NFL");shot("sports")
 visible("On now");visible("Watch event")
@@ -218,13 +219,13 @@ def traverse_categories(section):
     print(section+": traversed 150 categories, held Right at the boundary and entered the selected catalogue.")
 traverse_categories("Movies")
 visible("Series",click=True);visible("42 titles");traverse_categories("Series")
-visible("Movies",click=True);visible("42 titles")
-focused("Browse all");key("DPAD_UP");focused("Movies");key("DPAD_CENTER");visible("42 titles")
+visible("Movies",click=True);visible("41 titles")
+focused("Browse all");key("DPAD_UP");focused("Movies");key("DPAD_CENTER");visible("41 titles")
 focused("Browse all");key("DPAD_RIGHT");focused("All movies");key("DPAD_RIGHT");focused("Collection 1")
 key("DPAD_CENTER");visible("1 title");focused("Collection 1")
 key("DPAD_LEFT");focused("All movies");key("DPAD_LEFT");focused("Browse all");key("DPAD_CENTER")
 type_in("Find a category","TOP");shot("categories");visible("4K-TOP",click=True)
-visible("1 title");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Play movie",click=True)
+visible("1 title");shot("movies");visible("Movie details",click=True);visible("A winter journey.");visible("Quality");visible("Cast   River Park");shot("movie-details");visible("Play movie",click=True)
 end=time.monotonic()+25
 while "31.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "31.mp4" in TV.vod
@@ -238,7 +239,7 @@ key("BACK")
 visible("Movie details",click=True);visible("Start over");visible("Play HD version",click=True)
 assert blue_frame(6,red=True),"Resume started before the saved scene"
 key("BACK")
-visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The Return",click=True)
+visible("Series",click=True);visible("Choose season");shot("series");visible("Choose season",click=True);visible("Season 1",click=True);visible("The town wakes to a storm.");shot("series-details");visible("The Return",click=True)
 end=time.monotonic()+25
 while "42.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "42.mp4" in TV.vod
@@ -256,7 +257,7 @@ assert "Collection 1  (hidden)" not in adb("exec-out","uiautomator","dump","/dev
 key("BACK");visible("Movies",click=True);visible("41 titles")
 visible("Series",click=True);visible("42 titles")
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Hidden categories (1)",click=True);visible("Collection 1  (hidden)",click=True)
-visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");visible("Movies",click=True);visible("42 titles")
+visible("Show category",click=True);visible("Select multiple");visible("Collection 1");key("BACK");visible("Movies",click=True);visible("41 titles")
 # Save a draft across country and text filters. Undo restores the previous visibility.
 visible("Settings",click=True);visible("Movie categories",click=True);visible("Choose what I see",click=True)
 visible("Start empty",click=True);visible("All countries",click=True);visible("Portugal",click=True)
@@ -335,7 +336,7 @@ else:
     print("Emulator could not render the 2160p fixture and displayed the matching HD option.")
 key("BACK")
 # The source EPG, media and credentials are all disposable fixtures.
-visible("Series",click=True);visible("Recently watched");visible("Choose season",click=True)
+visible("Series",click=True);visible("Continue Watching");visible("Recently watched");visible("Choose season",click=True)
 visible("Start episode over")
 assert "Resume S1 E1 from" in adb("exec-out","uiautomator","dump","/dev/tty")
 visible("Add to favourites",click=True);visible("Favourites, Harbour Street")
