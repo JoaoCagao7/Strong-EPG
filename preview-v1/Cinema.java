@@ -119,7 +119,6 @@ final class Cinema extends TvDesign {
             card.setOrientation(LinearLayout.VERTICAL);
             focus(card,0xff1c1e25);
             card.setPadding(dp(3),dp(3),dp(3),dp(3));
-            card.setFocusableInTouchMode(true);
             FrameLayout picture=new FrameLayout(context);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             picture.addView(image,-1,-1);
@@ -200,7 +199,6 @@ final class Cinema extends TvDesign {
         final LinearLayout body=column();
         final LinearLayout actions=new LinearLayout(context);
         final Entry entry;
-        final LinearLayout copy;
         final boolean movie;
         Details(Entry e) {
             entry=e;
@@ -211,7 +209,7 @@ final class Cinema extends TvDesign {
             dialog.setContentView(scroll);
             FrameLayout hero=background(e);
             body.addView(hero,-1,dp(movie?244:185));
-            copy=heading(hero,e,false);
+            LinearLayout copy=heading(hero,e,false);
             if(movie && !e.meta.cast.isEmpty())copy.addView(lines("Cast   "+e.meta.cast,13,MIST,1));
             if(movie && !e.meta.director.isEmpty())copy.addView(lines("Director   "+e.meta.director,13,MIST,1));
             int seen=history.percent(mediaKey(e));

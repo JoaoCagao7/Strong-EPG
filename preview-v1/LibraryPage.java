@@ -43,7 +43,7 @@ final class LibraryPage extends TvDesign {
 
     static final int EPISODE_REQUEST=512;
     private Entry upNext, nextAlternate;
-    private Cinema cinema;
+    private final Cinema cinema;
     private List<Entry> newTitles=Collections.emptyList(), popular=Collections.emptyList(), trending=Collections.emptyList();
 
     static class Metadata {
@@ -90,16 +90,19 @@ final class LibraryPage extends TvDesign {
         private static final java.util.regex.Pattern HD=java.util.regex.Pattern.compile("(?i)\\b(fhd|hd|1080p|720p)\\b");
         private static final java.util.regex.Pattern PREFIX=java.util.regex.Pattern.compile("(?i)^\\s*(?:4K(?:[-:](?:TOP|NF))?|FHD|HD|1080P|720P|UHD)\\s*[-|:]\\s*");
         Metadata meta = new Metadata();
-        String quality="";
+        String quality="",catalogueYear="";
         List<Entry> variants;
         Entry next;
         String image(){return meta.backdrop.startsWith("http")?meta.backdrop:art;}
+        private static final java.util.regex.Pattern FULL_HD=java.util.regex.Pattern.compile("(?i)\\b(1080p|fhd)\\b");
+        private static final java.util.regex.Pattern HD_720=java.util.regex.Pattern.compile("(?i)\\b720p\\b");
+        private static final java.util.regex.Pattern SD=java.util.regex.Pattern.compile("(?i)\\b(sd|480p)\\b");
         void detectQuality(String text){
             if(UHD.matcher(text).find())quality="4K UHD";
-            else if(text.matches("(?i).*\\b(1080p|fhd)\\b.*"))quality="1080p";
-            else if(text.matches("(?i).*\\b720p\\b.*"))quality="720p";
+            else if(FULL_HD.matcher(text).find())quality="1080p";
+            else if(HD_720.matcher(text).find())quality="720p";
             else if(HD.matcher(text).find())quality="HD";
-            else if(text.matches("(?i).*\\b(sd|480p)\\b.*"))quality="SD";
+            else if(SD.matcher(text).find())quality="SD";
         }
         Models.Channel channel;
         Entry series;
@@ -193,6 +196,7 @@ final class LibraryPage extends TvDesign {
         for(Models.Category c:categories)labels.put(c.id,c.name);
         Map<String,Entry> indexed=new HashMap<>();
         for(Entry e:list){
+            e.catalogueYear=e.meta.year;
             indexed.put(e.id,e);
             if(!e.category.isEmpty()&&!labels.containsKey(e.category)){
                 Models.Category missing=new Models.Category(e.category,"Category "+e.category);
@@ -275,7 +279,7 @@ final class LibraryPage extends TvDesign {
     private static final java.util.regex.Pattern QUALITY_TAG=java.util.regex.Pattern.compile(
             "(?i)\\s*[-|:]?\\s*[\\[(]?(?:4k|uhd|fhd|hd|1080p|720p|2160p)[\\])]?$");
     private String identity(Entry e){
-        return QUALITY_TAG.matcher(e.name).replaceFirst("").trim().toLowerCase(Locale.ROOT)+"|"+e.meta.year;
+        return QUALITY_TAG.matcher(e.name).replaceFirst("").trim().toLowerCase(Locale.ROOT)+"|"+e.catalogueYear;
     }
 
     // Only combine unambiguous, explicitly labelled qualities. Keep every provider ID for history.
@@ -301,6 +305,7 @@ final class LibraryPage extends TvDesign {
             Collections.sort(ordered,(a,b)->Integer.compare(qualityOrder(a),qualityOrder(b)));
             Entry first=ordered.get(0);
             Entry card=new Entry(first.name,first.id,first.type,first.art,first.ext,first.summary,first.category);
+            card.catalogueYear=first.catalogueYear;
             card.meta=first.meta;card.ultraHD=first.ultraHD;card.quality=first.quality;card.variants=ordered;
             result.add(card);
         }
@@ -389,7 +394,16 @@ final class LibraryPage extends TvDesign {
             attachMenu(card.itemView,e,false);card.itemView.setOnClickListener(v->select(e));
         }
     }
-    void returnFromPlayback(){if(launched){launched=false;refreshShelves();}}
+    void returnFromPlayback(){
+        if(!launched)return;
+        launched=false;
+        refreshShelves();
+        if(featuredEntry!=null){
+            Entry current=featuredEntry;
+            featuredEntry=null;
+            feature(current);
+        }
+    }
     private void refreshShelves(){if(featured!=null)posters.notifyItemChanged(0);}
     private String favouriteText(Entry e){return history.favourite(e.key())?"Remove from favourites":"Add to favourites";}
     private void toggle(Entry e){history.toggle(e.key());refreshShelves();}
@@ -466,7 +480,7 @@ final class LibraryPage extends TvDesign {
 
     private List<Entry> suggestions(Entry e,JSONObject info){
         String genre=info==null?e.meta.genre:info.optString("genre",e.meta.genre);
-        String first=genre.split("[,/] ",2)[0].trim().toLowerCase(Locale.ROOT);
+        String first=genre.split("[,/]",2)[0].trim().toLowerCase(Locale.ROOT);
         List<Entry> related=new ArrayList<>();
         Set<String> names=new HashSet<>();
         names.add(identity(e));
@@ -577,7 +591,7 @@ final class LibraryPage extends TvDesign {
         Entry found=null;
         for(Entry other:cache.get(title.type)){
             if(other.ultraHD||!other.hd||other.id.equals(title.id)||prefs.get(title.type).hidden(other.category)
-                    ||!title.name.equalsIgnoreCase(other.name))continue;
+                    ||!identity(title).equals(identity(other)))continue;
             if(found!=null)return null;
             found=other;
         }

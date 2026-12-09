@@ -22,6 +22,7 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i color=blue:s=1280x720:r=24:d=10 
 ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=blue:s=3840x2160:r=5 -t 10 \
   -pix_fmt yuv420p -c:v libx265 -preset ultrafast -x265-params 'pools=2:frame-threads=1:log-level=error' \
   -tag:v hvc1 -movflags faststart "$RUNNER_TEMP/fixture-2160p.mp4"
+ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/fixture.mp4" -t 4 -c copy -movflags faststart "$RUNNER_TEMP/episode-short.mp4"
 bash preview-v1/instrumentation/install.sh
 adb reverse tcp:18889 tcp:18889
 if ! PYTHONPATH=scripts python3 preview-v1/test-preview.py; then

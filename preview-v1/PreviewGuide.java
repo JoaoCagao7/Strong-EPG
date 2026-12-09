@@ -22,7 +22,7 @@ final class PreviewGuide extends TvDesign {
     final DateFormat clock;
     List<Models.Channel> channels;
     String filter=null;
-    int page=0,window=0;
+    int page=0;
     long base=System.currentTimeMillis()/HALF*HALF;
     String channelFocus="";
     long timeFocus=0;
@@ -46,18 +46,17 @@ final class PreviewGuide extends TvDesign {
         if(current)elapsed.setProgress((int)(1000*(now-selectedStart)/(selectedEnd-selectedStart)));
     }
     private void describe(Models.Channel station,Models.Programme programme) {
-        headline.setText(programme==null?station.display:SportsListing.label(programme.title,programme.subtitle,programme.description));
+        headline.setText(programme==null?"No listing":SportsListing.label(programme.title,programme.subtitle,programme.description));
         selectedStart=programme==null?0:programme.start;
         selectedEnd=programme==null?0:programme.end;
         String range=programme==null?"":time(selectedStart)+" – "+time(selectedEnd);
-        timing.setText(station.display+(range.isEmpty()?"":"   •   "+range));
+        timing.setText(station.display+"   •   "+(range.isEmpty()?time(timeFocus):range));
         detail.setText(programme==null?"No programme listed":programme.description);
         progress();
     }
     private void jump(long when) {
         long now=System.currentTimeMillis();
         base=Math.max(now,when)/HALF*HALF;
-        window=0;
         timeFocus=Math.max(now,when);
         render();
     }
@@ -148,7 +147,7 @@ final class PreviewGuide extends TvDesign {
         if(lookup!=null)lookup.interrupt();
         lookup=null;
         pageGuide=guide;
-        long start=base+window*SPAN,end=start+SPAN;
+        long start=base,end=start+SPAN;
         long cachedUntil=guide.lastRefresh(context)+16*60*60_000L;
         boolean distant=end>cachedUntil && guide.lastRefresh(context)>0 && page*ROWS<channels.size();
         draw(start,end,distant);
@@ -222,7 +221,16 @@ final class PreviewGuide extends TvDesign {
             station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
             if(activity instanceof MainActivity)station.setOnLongClickListener(v->{
                 ((MainActivity)activity).channelOptions(ch,()->watch.play(ch));return true;});
-            station.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;describe(ch,null);}});
+            station.setOnFocusChangeListener((v,focused)->{
+                if(!focused)return;
+                channelFocus=ch.id;
+                Models.Programme current=null;
+                List<Models.Programme> listings=pageGuide.forChannel(ch);
+                if(listings!=null)for(Models.Programme listing:listings){
+                    if(listing.start<=timeFocus && listing.end>timeFocus){current=listing;break;}
+                }
+                describe(ch,current);
+            });
             long cursor=start;List<Models.Programme> shows=pageGuide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;

@@ -43,6 +43,10 @@ class TV(Fixture):
         replies["get_series_info"]["info"]={"plot":"A detective returns to the coast.","genre":"Drama","backdrop_path":[base+"stadium.webp"]}
         replies["get_series_info"]["episodes"]["1"][0]["info"]={"movie_image":base+"mountains.webp","plot":"The town wakes to a storm.","duration":"44 min"}
         replies["get_series"][0]["cover"]=base+"stadium.webp"
+        if action=="get_series_info" and "series_id=201" in self.path:
+            replies[action]["episodes"]["1"]=[
+                {"id":"901","title":"First chapter","episode_num":1,"container_extension":"mp4"},
+                {"id":"902","title":"Next chapter","episode_num":2,"container_extension":"mp4"}]
         if path.startswith("/art/"):
             art="aurora.webp" if path.endswith("mountains.webp") else "stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
             payload=(Path("preview-v1")/art).read_bytes();mime="image/webp"
@@ -58,7 +62,8 @@ class TV(Fixture):
             mime="application/vnd.apple.mpegurl"
         elif path.startswith(("/movie/","/series/")):
             TV.vod.add(path.rsplit("/",1)[-1]);base=Path(os.environ["RUNNER_TEMP"])
-            if self.real_uhd and path.endswith("31.mp4"):payload=(base/"fixture-2160p.mp4").read_bytes()
+            if path.endswith("901.mp4"):payload=(base/"episode-short.mp4").read_bytes()
+            elif self.real_uhd and path.endswith("31.mp4"):payload=(base/"fixture-2160p.mp4").read_bytes()
             elif path.endswith(("31.mp4","42.mp4")):payload=b"fixture format failure"
             else:payload=(base/"fixture.mp4").read_bytes()
             mime="video/mp4"
@@ -113,6 +118,10 @@ visible("QA Channel","QA Channel, Schedule unavailable")
 visible("TV guide",click=True)
 visible("Later",click=True)
 visible("Now",click=True)
+visible("Evening highlights",click=True)
+visible("Remind me in app",click=True)
+visible("Evening highlights",click=True)
+visible("Remove reminder",click=True)
 visible("QA Channel",click=True)
 deadline=time.monotonic()+40
 while not TV.segments:
@@ -249,6 +258,8 @@ while "44.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.2)
 assert "44.mp4" in TV.vod and blue_frame(12),"No rendered 720p episode frame"
 check_vod_badge()
 key("BACK")
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","River");visible("Alpine Journey")
+visible("Movies",click=True);visible("Continue Watching");shot("movie-shelves")
 visible("Search",click=True);type_in("Search channels, programmes, movies and series","Alpine");visible("Alpine Journey");shot("search")
 visible("Home",click=True);visible("Recently watched")
 visible("Settings",click=True);visible("Movie categories",click=True)
@@ -388,6 +399,14 @@ assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
 hold("Regional");visible("Hide category",click=True)
 visible("Settings",click=True);visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
 visible("Regional  (hidden)")
+visible("Search",click=True);type_in("Search channels, programmes, movies and series","Grid")
+visible("Filter: Series",click=True);visible("Grid Series 0")
+hold("Grid Series 0");visible("Open",click=True);visible("First chapter",click=True)
+visible("Play now",timeout=25);shot("up-next")
+deadline=time.monotonic()+25
+while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
+assert "902.mp4" in TV.vod and blue_frame(10),"Autoplay did not open the next episode"
+key("BACK")
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
