@@ -94,6 +94,8 @@ Press OK during live, movie or episode playback to see the current video resolut
 
 The TV guide is due for refresh two hours after its last successful download. StreamNova checks when you return to browsing and every 15 minutes while browsing. A stale fallback keeps the 30-minute retry delay. The channel list keeps its four-hour schedule. Use Settings → Guide & refresh → Refresh TV guide for an immediate check.
 
+[Android TV upgrade and navigation tests for 1.4.1](https://github.com/JoaoCagao7/Strong-EPG/actions/runs/48229075060)
+
 ### Customer installation
 
 Open Downloader on Google TV or Android TV and enter the stable APK address below.
