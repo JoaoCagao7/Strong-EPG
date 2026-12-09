@@ -1,0 +1,27 @@
+name: Publish verified StreamNova preview
+on:
+  push:
+    branches: [preview]
+    paths: ['tv.apk', '.github/workflows/preview-download.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed preview only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'cb0e86f27db89a51d2c05d085a590b7a5c48f85287413cbb0f4af6c633200c87  tv.apk' | sha256sum -c -
+          gh release create v1.5.0-preview1 tv.apk --repo "$GITHUB_REPOSITORY" --target 44a39b22729b59bfab43fe1ce8369790fd395a23 --prerelease --latest=false --title 'StreamNova TV 1.5.0 Preview 1' --notes 'Install tv.apk as StreamNova Preview alongside StreamNova TV. Includes the mini guide, redesigned Movies and Series sections and episode autoplay.'
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.5.0-preview1/tv.apk" -o check.apk
+          cmp tv.apk check.apk
+          echo 'Verified public release download'
+          curl -fsSL --retry 5 --retry-all-errors "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/preview/tv.apk" -o direct.apk
+          cmp tv.apk direct.apk
+          echo 'Verified direct Downloader link'
