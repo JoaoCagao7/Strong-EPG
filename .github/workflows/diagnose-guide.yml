@@ -54,6 +54,15 @@ jobs:
                       print('DIAGNOSTIC: ' + source + ' download returned HTTP ' + str(exc.code))
                   elif isinstance(exc, urllib.error.URLError):
                       print('DIAGNOSTIC: ' + source + ' connection failed')
+                  elif str(exc) == 'stale or empty source':
+                      tb = exc.__traceback__
+                      while tb and not (tb.tb_frame.f_code is build.main.__code__ and 'ix' in tb.tb_frame.f_locals):
+                          tb = tb.tb_next
+                      ix = tb.tb_frame.f_locals['ix'] if tb else None
+                      if ix is None:
+                          print('DIAGNOSTIC: source freshness; source counts unavailable')
+                      else:
+                          print('DIAGNOSTIC: usable programme counts: Strong=' + str(sum(map(len, ix[0].values()))) + ', secondary=' + str(sum(map(len, ix[1].values()))))
                   else:
                       print('DIAGNOSTIC: ' + stages.get(str(exc), 'other build error') + '; build lines ' + ','.join(map(str, frames)))
                   raise SystemExit(1)
