@@ -19,6 +19,18 @@ if [[ "$PUBLISH" == true ]]; then
   bash scripts/verify-release.sh "$output" "$STREAMNOVA_VERSION_CODE" "$STREAMNOVA_VERSION"
 fi
 
+# Exercise the repaired updater on Android 9 against the already-public 1.7.1 feed.
+# This lower-code test copy stays in runner storage. Use the release signing identity
+# so Android exercises the same in-place installation as a customer device.
+if [[ "$PUBLISH" == true && "$STREAMNOVA_VERSION" == "1.7.2" ]]; then
+  fixture="$RUNNER_TEMP/pie-updater"
+  mkdir -p "$fixture"
+  tar -C StreamNovaTV --exclude=.gradle --exclude=build -cf - . | tar -C "$fixture" -xf -
+  sed -i 's/versionCode 34/versionCode 32/' "$fixture/app/build.gradle"
+  env -u KEYSTORE_PASSWORD gradle --no-daemon -p "$fixture" :app:assembleRelease
+  sign "$fixture/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/pie-fixed.apk"
+fi
+
 # The first release has no eligible predecessor. Build unchanged production source
 # with a lower version code for the private emulator only. Never publish this APK.
 if [[ ! -f "$RUNNER_TEMP/previous-feed.json" ]]; then

@@ -4,10 +4,11 @@ set -euo pipefail
 : "${GITHUB_ACTIONS:?CI runner required}" "${RUNNER_TEMP:?}"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-36;android-tv;x86_64'
+if [[ "${PIE_UPDATER:-false}" == true ]]; then image='system-images;android-28;android-tv;x86'; fi
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
-export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds-${PIE_UPDATER:-false}"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n streamnova-upgrade -k "$image" --force
 emulator="$ANDROID_HOME/emulator/emulator"
@@ -42,6 +43,30 @@ adb shell wm size 1920x1080
 adb shell wm density 180
 if [[ "${PREVIEW_QA:-false}" == true ]]; then
   bash preview-v1/test-preview.sh
+  exit 0
+fi
+if [[ "${PIE_UPDATER:-false}" == true ]]; then
+  test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 28
+  curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/streamnova-tv-v1.7.0/StreamNovaTV-v1.7.0.apk" -o "$RUNNER_TEMP/pie-original.apk"
+  echo "689d80fb7955e194f5119ef4218fa9dfc64747981af0b05ef58812f5727a1c18  $RUNNER_TEMP/pie-original.apk" | sha256sum -c -
+  adb install "$RUNNER_TEMP/pie-original.apk"
+  owner=$(adb shell pm list packages -U net.streamnova.tv)
+  adb shell appops set net.streamnova.tv REQUEST_INSTALL_PACKAGES allow
+  PYTHONPATH=scripts python3 - <<'PYTEST'
+from tv_fixture import start,visible
+start()
+visible("Download & install",click=True)
+visible("Update package identity or signature does not match this app.")
+print("Reproduced the customer error on Android TV 9 with public 1.7.0.")
+PYTEST
+  adb install -r "$RUNNER_TEMP/pie-fixed.apk"
+  adb shell am force-stop net.streamnova.tv
+  python3 scripts/test-update-ui.py 33 1.7.1
+  test "$owner" = "$(adb shell pm list packages -U net.streamnova.tv)"
+  installed=$(adb shell pm path net.streamnova.tv | tr -d '\r' | sed -n 's/^package://p')
+  adb pull "$installed" "$RUNNER_TEMP/pie-installed.apk"
+  echo "61cd2711c46625e7548127c371962bc7f0a8105f63f326b7e2bc3e9f6b80ef71  $RUNNER_TEMP/pie-installed.apk" | sha256sum -c -
+  echo "Fixed Android 9 updater installed the public APK in place."
   exit 0
 fi
 if [[ -f "$RUNNER_TEMP/previous-feed.json" ]]; then

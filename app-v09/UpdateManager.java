@@ -240,7 +240,10 @@ final class UpdateManager {
         int flags=Build.VERSION.SDK_INT>=28?
             PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
         PackageInfo installed=pm.getPackageInfo(activity.getPackageName(),flags);
-        PackageInfo candidate=pm.getPackageArchiveInfo(apk.getAbsolutePath(),flags);
+        // Android 9 only collects archive certificates when GET_SIGNATURES is set.
+        // Keep requesting modern signingInfo as well to compare the actual current signers.
+        int archiveFlags=flags | PackageManager.GET_SIGNATURES;
+        PackageInfo candidate=pm.getPackageArchiveInfo(apk.getAbsolutePath(),archiveFlags);
         if(candidate==null || !activity.getPackageName().equals(candidate.packageName))return false;
         long newVersion=Build.VERSION.SDK_INT>=28?candidate.getLongVersionCode():candidate.versionCode;
         long oldVersion=Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode;

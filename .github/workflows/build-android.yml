@@ -134,6 +134,12 @@ jobs:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
         run: bash scripts/sign-release.sh
+      - name: Reproduce and verify the Android 9 updater fix
+        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.2'
+        env:
+          PIE_UPDATER: 'true'
+        timeout-minutes: 14
+        run: bash scripts/test-signed-upgrade.sh
       - name: Publish APK and verify anonymous download before updating feed
         if: env.PUBLISH == 'true'
         env:

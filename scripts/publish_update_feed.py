@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Live playback can start reading while the rewind buffer fills. Favouriting a search result keeps its details open. Mark episodes or seasons as watched or unwatched, look up missing episode details, and skip recaps when timing markers are available."
+    "notes":"Fixes in-app update verification on Android 9 and affected Fire TV devices. If your older version rejects this update, install the official APK once over the existing app with Downloader. Your login, favourites and settings carry over."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)
