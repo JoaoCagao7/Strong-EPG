@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Home has new sports artwork, favourites and viewing history. Browse Movies and Series with faster remote scrolling, full season lists and Next Episode controls. Includes NBA filtering and improved live playback buffering."
+    "notes":"Live playback can start reading while the rewind buffer fills. Favouriting a search result keeps its details open. Mark episodes or seasons as watched or unwatched, look up missing episode details, and skip recaps when timing markers are available."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)
