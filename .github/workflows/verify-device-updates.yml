@@ -1,0 +1,22 @@
+name: Verify StreamNova device upgrades
+on:
+  push:
+    branches: [verify-updater-android-devices]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['system-images;android-25;android-tv;x86', 'system-images;android-30;android-tv;x86', 'system-images;android-34;android-tv;x86', 'system-images;android-34;google_apis;x86_64']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify public update
+        env:
+          DEVICE_IMAGE: ${{ matrix.image }}
+        run: bash scripts/test-device-172.sh
