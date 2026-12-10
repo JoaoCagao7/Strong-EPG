@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 29,
-  "version": "1.6.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.6.0/StreamNovaTV-v1.6.0.apk",
-  "sha256": "73d0e3eb3b2700afe4e720b0684e02aeec5180c744a6d623c6b5a09b6ec1919b",
-  "notes": "New player with 10\u00d7, 30\u00d7 and 60\u00d7 seeking, manual timeline controls, audio and subtitles. Multiview adapts to your device. Scroll through the full TV guide and press OK once to preview a channel, twice for full screen."
+  "versionCode": 32,
+  "version": "1.7.0",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.0/StreamNovaTV-v1.7.0.apk",
+  "sha256": "689d80fb7955e194f5119ef4218fa9dfc64747981af0b05ef58812f5727a1c18",
+  "notes": "Home has new sports artwork, favourites and viewing history. Browse Movies and Series with faster remote scrolling, full season lists and Next Episode controls. Includes NBA filtering and improved live playback buffering."
 }
