@@ -47,7 +47,7 @@ curl -fsSL --retry 4 "${release}1.7.1/tv.apk" -o "$RUNNER_TEMP/previous.apk"
 echo "61cd2711c46625e7548127c371962bc7f0a8105f63f326b7e2bc3e9f6b80ef71  $RUNNER_TEMP/previous.apk" | sha256sum -c -
 adb install "$RUNNER_TEMP/previous.apk"
 adb shell am start -W -n net.streamnova.tv/.MainActivity
-PYTHONPATH=scripts python3 -c 'from tv_fixture import visible;visible("Sign in", "Download & install")' || { adb logcat -b crash -d | tail -70; exit 1; }
+PYTHONPATH=scripts python3 -c 'from tv_fixture import visible;visible("Username","Password","Welcome back","Download & install")' || { adb logcat -b crash -d | tail -70; exit 1; }
 adb shell am force-stop net.streamnova.tv
 for i in {1..100}; do
   if curl -fsSL --max-time 30 "${release}1.7.2/tv.apk" -o "$RUNNER_TEMP/downloaded.apk"; then break; fi

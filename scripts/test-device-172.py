@@ -7,7 +7,7 @@ if api<26: adb("shell","settings","put","secure","install_non_market_apps","1")
 else: adb("shell","appops","set","net.streamnova.tv","REQUEST_INSTALL_PACKAGES","allow")
 def uid():
     import re
-    return re.search(r'userId=(\d+)',adb("shell","dumpsys","package","net.streamnova.tv")).group(1)
+    return re.search(r'(?:userId|appId)=(\d+)',adb("shell","dumpsys","package","net.streamnova.tv")).group(1)
 original=uid()
 start()
 visible("Update available — 1.7.2")
@@ -25,5 +25,10 @@ while time.monotonic()<end and version()!=34:
     elif 'text="Update"' in tree or 'text="UPDATE"' in tree:visible("Update",click=True)
     time.sleep(.3)
 assert version()==34 and original==uid(), "Update failed to preserve app identity"
-start();visible("Sign in")
+for attempt in range(3):
+    adb("shell","am","force-stop","net.streamnova.tv");start()
+    try:
+        visible("Welcome back","Sign in","Password",timeout=10);break
+    except RuntimeError:
+        if attempt==2:raise
 print("Verified public 1.7.2 on API",api,"via", "one-time in-place recovery" if recovery else "in-app update",flush=True)
