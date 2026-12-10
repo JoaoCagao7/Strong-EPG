@@ -46,7 +46,7 @@ if baseline<=9:
 else:
     for attempt in range(3):
         try:
-            visible("Sign in",timeout=8)
+            visible("Welcome back","Sign in","Password",timeout=8)
             break
         except RuntimeError:
             print(adb("shell","dumpsys","activity","activities")[-1400:],flush=True)
