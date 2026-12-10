@@ -4,6 +4,7 @@ set -euo pipefail
 : "${GITHUB_ACTIONS:?CI runner required}" "${RUNNER_TEMP:?}"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image="${DEVICE_IMAGE:?}"
+yes | "$sdk/sdkmanager" --licenses >/dev/null || true
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
