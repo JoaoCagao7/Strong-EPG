@@ -33,7 +33,9 @@ while version() != EXPECTED:
         raise RuntimeError("Android did not install the published version")
     time.sleep(1)
 server.shutdown()
-visible("Open",click=True)
+# Some TV installers return to Home after replacing the running app.
+# The version check above already confirmed installation.
+start()
 if baseline<=9:
     visible("Live TV",click=True)
     visible("★ " + CATEGORY)
