@@ -25,10 +25,17 @@ while time.monotonic()<end and version()!=34:
     elif 'text="Update"' in tree or 'text="UPDATE"' in tree:visible("Update",click=True)
     time.sleep(.3)
 assert version()==34 and original==uid(), "Update failed to preserve app identity"
-for attempt in range(3):
-    adb("shell","am","force-stop","net.streamnova.tv");start()
+# The package installer either exposes Open or returns to Home.
+for attempt in range(4):
+    tree=adb("exec-out","uiautomator","dump","/dev/tty").lower()
+    if 'text="open"' in tree and "installed" in tree:
+        visible("Open",click=True)
+    else:
+        start()
     try:
-        visible("Welcome back","Sign in","Password",timeout=10);break
+        visible("Welcome back","Sign in","Username","Password",timeout=7)
+        break
     except RuntimeError:
-        if attempt==2:raise
+        if attempt==3:raise
+        time.sleep(1)
 print("Verified public 1.7.2 on API",api,"via", "one-time in-place recovery" if recovery else "in-app update",flush=True)
