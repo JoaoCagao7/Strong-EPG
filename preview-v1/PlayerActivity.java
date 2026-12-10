@@ -95,6 +95,7 @@ public final class PlayerActivity extends Activity {
             long delay=now-stalledAt;stalledAt=0;
             if(delay<300)return;
             stallCount++;stallMillis+=delay;
+            if(!vod())android.util.Log.i("StreamNovaTune","rebuffer ms="+delay);
             androidx.media3.common.Format f=player.getVideoFormat();
             String quality=f==null||f.height<=0?"":(" • "+f.height+"p");
             getSharedPreferences("support",0).edit().putString("stalls",(vod()?"Last affected video":"Last affected live channel")+quality+" • "+
@@ -170,6 +171,7 @@ public final class PlayerActivity extends Activity {
             String url=getIntent().getStringExtra("hd_url");
             if(url==null||player==null)return;
             getIntent().removeExtra("hd_url");getIntent().putExtra("url",url);
+            getIntent().removeExtra("recap_end");updateRecap();
             player.stop();options.clear();addOption(url);optionIndex=0;lastError="";
             hdButton.setVisibility(View.GONE);playOption();
         });
@@ -209,17 +211,21 @@ public final class PlayerActivity extends Activity {
         playerView.setPlayer(player);tools.bind(player);
         buildPanel();
         player.addListener(new Player.Listener(){
+            @Override public void onRenderedFirstFrame(){
+                if(!vod())android.util.Log.i("StreamNovaTune","first frame ms="+(android.os.SystemClock.elapsedRealtime()-openingAt));
+            }
             @Override public void onVideoSizeChanged(androidx.media3.common.VideoSize size){
                 updateQuality(size.width,size.height);
             }
             @Override public void onIsPlayingChanged(boolean playing){
+                refreshRecap();
                 if(history==null)return;
                 mainHandler.removeCallbacks(checkpoint);
                 if(playing){played=true;checkpoint.run();}else saveProgress();
             }
             @Override public void onPositionDiscontinuity(Player.PositionInfo oldPosition,Player.PositionInfo position,int reason){
                 if(reason==Player.DISCONTINUITY_REASON_SEEK){
-                    lastSeek=android.os.SystemClock.elapsedRealtime();stalledAt=0;
+                    lastSeek=android.os.SystemClock.elapsedRealtime();stalledAt=0;refreshRecap();
                     mainHandler.removeCallbacks(finishVod);
                 }
             }
@@ -292,7 +298,35 @@ public final class PlayerActivity extends Activity {
         }
     }
 
-    private TextView nextChip;
+    private TextView nextChip,recapChip,recapAction;
+    private boolean recapDismissed;
+    private boolean insideRecap(){
+        if(player==null||!getIntent().hasExtra("recap_end")||ended||scrubbing)return false;
+        long start=getIntent().getLongExtra("recap_start",-1),end=getIntent().getLongExtra("recap_end",-1);
+        long pos=player.getCurrentPosition();
+        return start>=0&&end>start&&end<player.getDuration()&&pos>=start&&pos<end;
+    }
+    private void skipRecap(){
+        if(insideRecap())player.seekTo(getIntent().getLongExtra("recap_end",0));
+        updateRecap();
+    }
+    private void updateRecap(){
+        if(recapChip==null)return;
+        boolean active=insideRecap();
+        if(!active)recapDismissed=false;
+        recapAction.setVisibility(active?View.VISIBLE:View.GONE);
+        recapChip.setVisibility(active&&!recapDismissed&&panel.getVisibility()!=View.VISIBLE?View.VISIBLE:View.GONE);
+    }
+    private final Runnable recapTick=new Runnable(){public void run(){
+        updateRecap();
+        if(player!=null&&player.isPlaying()&&insideOrBeforeRecap())mainHandler.postDelayed(this,300);
+    }};
+    private boolean insideOrBeforeRecap(){
+        return getIntent().hasExtra("recap_end")&&player.getCurrentPosition()<getIntent().getLongExtra("recap_end",0);
+    }
+    private void refreshRecap(){
+        mainHandler.removeCallbacks(recapTick);if(recapChip!=null)recapTick.run();
+    }
     private boolean dismissedNext,runCountdown;
     private void nextEpisode(){
         if(isFinishing()||!getIntent().hasExtra("next_episode"))return;
@@ -395,7 +429,11 @@ public final class PlayerActivity extends Activity {
                         tunedAt=windowStart;local=true;
                         MediaItem item=new MediaItem.Builder().setUri(android.net.Uri.fromFile(playlist)).setMimeType(MimeTypes.APPLICATION_M3U8)
                             .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(LiveBuffer.LIVE_MS).setMaxPlaybackSpeed(1f).build()).build();
-                        player.setMediaItem(item);player.prepare();player.play();
+                        LiveBuffer sessionBuffer=recording;
+                        androidx.media3.datasource.DefaultDataSource.Factory files=new androidx.media3.datasource.DefaultDataSource.Factory(PlayerActivity.this);
+                        androidx.media3.exoplayer.hls.HlsMediaSource live=new androidx.media3.exoplayer.hls.HlsMediaSource.Factory(
+                            ()->new RewindSource(files.createDataSource(),sessionBuffer)).createMediaSource(item);
+                        player.setMediaSource(live);player.prepare();player.play();
                     });}
                     public void unavailable(){runOnUiThread(()->{if(token==session&&player!=null){stopRecording();direct(url);}});}
                 });recording.start();
@@ -651,6 +689,12 @@ public final class PlayerActivity extends Activity {
         MainActivity host=MainActivity.playerHost.get();
         if(episode!=null&&!episode.isEmpty()&&host!=null&&host.library!=null)
             ui.item(actions,ui.action("Episodes",()->{if(host.library!=null)host.library.chooseEpisode(this);}),95,40);
+        if(getIntent().hasExtra("recap_end")){
+            recapAction=ui.action("Skip recap",this::skipRecap);ui.item(actions,recapAction,121,40);
+            recapChip=ui.primary("Skip recap",this::skipRecap);
+            FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(ui.dp(132),ui.dp(44),Gravity.BOTTOM|Gravity.END);
+            pos.setMargins(0,0,ui.dp(26),ui.dp(32));root.addView(recapChip,pos);updateRecap();
+        }
         if(getIntent().hasExtra("next_episode")){
             ui.item(actions,ui.action("Next episode",this::nextEpisode),122,40);
             nextChip=ui.primary("Next episode   ▶",this::nextEpisode);
@@ -672,14 +716,14 @@ public final class PlayerActivity extends Activity {
     }};
     private void showPanel(){
         if(nextChip!=null)nextChip.setVisibility(View.GONE);
-        panel.setVisibility(View.VISIBLE);
+        panel.setVisibility(View.VISIBLE);updateRecap();
         actions.setVisibility(scrubbing?View.GONE:View.VISIBLE);
         if(!scrubbing)pauseAction.requestFocus();else timeline.requestFocus();
         mainHandler.removeCallbacks(pulse);pulse.run();resetFade();
     }
     private void hidePanel(){
         mainHandler.removeCallbacks(pulse);mainHandler.removeCallbacks(fade);
-        if(panel!=null)panel.setVisibility(View.GONE);
+        if(panel!=null)panel.setVisibility(View.GONE);updateRecap();
     }
     private long origin(long len){return vod()||player.getCurrentTimeline().isEmpty()?0:windowStart(len);}
     private long target(long start,long len){
@@ -774,6 +818,12 @@ public final class PlayerActivity extends Activity {
             return super.dispatchKeyEvent(event);
         }
         if(key!=android.view.KeyEvent.KEYCODE_BACK && waitingForBack)cancelBack();
+        if(recapChip!=null&&recapChip.isShown()&&(key==23||key==66||key==160||key==4)){
+            if(event.getAction()==android.view.KeyEvent.ACTION_UP){
+                if(key==4){recapDismissed=true;updateRecap();}else skipRecap();
+            }
+            return true;
+        }
         if(nextChip!=null&&nextChip.isShown()&&(key==23||key==66||key==160||key==4)){
             if(event.getAction()==android.view.KeyEvent.ACTION_UP){
                 if(key==4){dismissedNext=true;nextChip.setVisibility(View.GONE);}else nextEpisode();
@@ -824,7 +874,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onStop(){
         mainHandler.removeCallbacks(finishVod);
         if(nextPrompt!=null){nextPrompt.dismiss();nextPrompt=null;}
-        saveProgress();mainHandler.removeCallbacks(checkpoint);played=false;
+        saveProgress();mainHandler.removeCallbacks(checkpoint);mainHandler.removeCallbacks(recapTick);played=false;
         super.onStop();
         hidePanel();scrubbing=false;
         stopRecording();

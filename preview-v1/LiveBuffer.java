@@ -16,13 +16,13 @@ final class LiveBuffer implements Runnable {
     private final long durationLimit,byteLimit;
     private final Thread worker;
     private final ArrayDeque<Segment> history=new ArrayDeque<>();
-    private volatile boolean closed;
+    private final Map<String,Segment> planned=new HashMap<>();
+    private volatile boolean closed,failed;
     private volatile HttpURLConnection active;
     private long next=-1,bytes,duration,firstClock,discontinuities;
-    static final int LIVE_MS=9500;
+    static final int LIVE_MS=16000;
     private int target=1;
-    // Start with a short cushion of already-published media. Hand off after
-    // ONE download and continue reading sequentially while the player starts.
+    // Start with a short cushion of already-published media. Publish the upstream window before fetching its bytes.
     static int startIndex(long[] lengths){
         int first=lengths.length;
         long ahead=0;
@@ -33,7 +33,7 @@ final class LiveBuffer implements Runnable {
         return first;
     }
     private static final class Segment {
-        long seq,ms,size;boolean cut;URL url;File file;
+        long seq,ms,size;boolean cut,finished;URL url;File file;
     }
     LiveBuffer(File dir,URL source,int minutes,Listener listener){
         this.dir=dir;this.source=source;this.listener=listener;
@@ -41,7 +41,38 @@ final class LiveBuffer implements Runnable {
         worker=new Thread(this,"Live recording");
     }
     void start(){worker.start();}
-    void close(){closed=true;worker.interrupt();}
+    synchronized void close(){closed=true;notifyAll();worker.interrupt();}
+    boolean owns(File file){return dir.equals(file.getParentFile())&&file.getName().endsWith(".ts");}
+
+    final class Cursor implements Closeable {
+        private final Segment segment;
+        private RandomAccessFile input;
+        private long position;
+        Cursor(Segment segment,long position){this.segment=segment;this.position=position;}
+        int read(byte[] data,int offset,int count)throws IOException{
+            int available;
+            synchronized(LiveBuffer.this){
+                while(!closed&&!failed&&!segment.finished&&segment.size<=position){
+                    try{LiveBuffer.this.wait();}catch(InterruptedException ex){
+                        Thread.currentThread().interrupt();throw new InterruptedIOException();
+                    }
+                }
+                if(closed||failed)throw new InterruptedIOException();
+                if(position>=segment.size)return -1;
+                available=(int)Math.min(count,segment.size-position);
+                if(input==null){input=new RandomAccessFile(segment.file,"r");input.seek(position);}
+            }
+            int n=input.read(data,offset,available);
+            if(n<=0)throw new EOFException();
+            position+=n;return n;
+        }
+        public void close()throws IOException{if(input!=null)input.close();}
+    }
+    synchronized Cursor cursor(File file,long position)throws IOException{
+        Segment s=planned.get(file.getName());
+        if(closed||failed||s==null||!owns(file))throw new FileNotFoundException();
+        return new Cursor(s,position);
+    }
     private HttpURLConnection open(URL url)throws IOException{
         for(int i=0;i<6;i++){
             if(closed)throw new InterruptedIOException();
@@ -91,22 +122,36 @@ final class LiveBuffer implements Runnable {
     }
     private URL media;
     private void save(Segment s)throws IOException{
-        s.file=new File(dir,s.seq+".ts");
         if(dir.getUsableSpace()<RESERVE+32*MIB)throw new IOException();
         HttpURLConnection c=open(s.url);
-        try(InputStream in=c.getInputStream();OutputStream out=new BufferedOutputStream(new FileOutputStream(s.file))){
+        try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(s.file)){
             int expected=c.getContentLength();
-            transfer(in,out,32*MIB);
-            out.flush();
-            if(expected>0&&c.getContentEncoding()==null&&s.file.length()!=expected)throw new EOFException();
+            byte[] block=new byte[32768];
+            for(int n;(n=in.read(block))!=-1;){
+                if(closed||s.size+n>32*MIB)throw new IOException();
+                out.write(block,0,n);
+                synchronized(this){s.size+=n;notifyAll();}
+            }
+            if(s.size==0||(expected>0&&c.getContentEncoding()==null&&s.size!=expected))throw new EOFException();
         }finally{c.disconnect();}
-        s.size=s.file.length();s.url=null;
-        history.add(s);bytes+=s.size;duration+=s.ms;target=Math.max(target,(int)((s.ms+999)/1000));
+        synchronized(this){s.finished=true;s.url=null;notifyAll();}
+        bytes+=s.size;
+    }
+    private void schedule(Segment s){
+        s.file=new File(dir,s.seq+".ts");history.add(s);duration+=s.ms;
+        synchronized(this){planned.put(s.file.getName(),s);}
+        target=Math.max(target,(int)((s.ms+999)/1000));
+    }
+    private List<File> prune(){
         List<File> expired=new ArrayList<>();
-        while(history.size()>1&&(duration-history.peek().ms>=durationLimit||bytes>byteLimit)){
+        while(history.size()>1&&history.peek().finished&&(duration-history.peek().ms>=durationLimit||bytes>byteLimit)){
             Segment old=history.remove();duration-=old.ms;bytes-=old.size;firstClock+=old.ms;
+            synchronized(this){planned.remove(old.file.getName());}
             if(old.cut)discontinuities++;expired.add(old.file);
         }
+        return expired;
+    }
+    private File publish(List<File> expired)throws IOException{
         File tmp=new File(dir,"new.m3u8"),playlist=new File(dir,"live.m3u8");
         try(Writer out=new OutputStreamWriter(new FileOutputStream(tmp),StandardCharsets.UTF_8)){
             out.write("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:"+target+"\n#EXT-X-MEDIA-SEQUENCE:"+history.peek().seq+"\n#EXT-X-DISCONTINUITY-SEQUENCE:"+discontinuities+"\n");
@@ -119,8 +164,7 @@ final class LiveBuffer implements Runnable {
         }
         if(!tmp.renameTo(playlist))throw new IOException();
         for(File old:expired)old.delete();
-        if(next<0)listener.ready(playlist,firstClock);
-        next=s.seq+1;
+        return playlist;
     }
     public void run(){
         try{
@@ -142,19 +186,29 @@ final class LiveBuffer implements Runnable {
                     firstClock=System.currentTimeMillis();
                     for(int i=first;i<lengths.length;i++)firstClock-=lengths[i];
                 }
-                for(int i=first;i<segments.size();i++)if(segments.get(i).seq>=next){
+                List<Segment> batch=new ArrayList<>();
+                for(int i=first;i<segments.size();i++){
                     Segment s=segments.get(i);
-                    try{save(s);}
-                    catch(IOException ex){
-                        if(closed||s.url==null)throw ex;
-                        Thread.sleep(180);save(s);
+                    if(s.seq<next)continue;
+                    schedule(s);batch.add(s);
+                }
+                if(!batch.isEmpty()){
+                    File playlist=publish(prune());
+                    if(next<0)listener.ready(playlist,firstClock);
+                    for(Segment s:batch){
+                        try{save(s);}catch(IOException ex){
+                            if(closed||s.size>0)throw ex;
+                            Thread.sleep(180);save(s);
+                        }
+                        next=s.seq+1;last=System.nanoTime();
                     }
-                    last=System.nanoTime();
+                    List<File> expired=prune();
+                    if(!expired.isEmpty())publish(expired);
                 }
                 if(System.nanoTime()-last>Math.max(25L,target*4L)*1000000000L)throw new IOException();
                 Thread.sleep(Math.max(450,Math.min(1700,target*300)));
             }
-        }catch(Exception ex){if(!closed)listener.unavailable();}
+        }catch(Exception ex){synchronized(this){failed=true;notifyAll();}if(!closed)listener.unavailable();}
         finally{if(active!=null)active.disconnect();File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();dir.delete();}
     }
 }

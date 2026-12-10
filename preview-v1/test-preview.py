@@ -16,6 +16,7 @@ class TV(Fixture):
     real_uhd=False
     mountains=0
     catalogue_requests={"get_vod_streams":0,"get_series":0}
+    jitter=False
     segments=0
     tuned=set()
     vod=set()
@@ -54,6 +55,8 @@ class TV(Fixture):
                 {"id":"902","title":"Next chapter","episode_num":2,"container_extension":"mp4"}]
             seasons=replies[action]["episodes"]
             seasons["1"].extend({"id":str(900+n),"title":"Chapter "+str(n),"episode_num":n,"container_extension":"mp4"} for n in range(3,25))
+            seasons["1"][0]["episode_info"]=json.dumps({"overview":"A ferry returns after the storm.","duration_secs":2640,"air_date":"2026-08-12"})
+            seasons["1"][2]["metadata"]={"markers":[{"type":"recap","start":0,"end":19}]}
             seasons["2"]=[{"id":str(950+n),"title":"Return "+str(n),"episode_num":n,"container_extension":"mp4"} for n in range(1,23)]
         if path.startswith("/art/"):
             if path.endswith("mountains.webp"):TV.mountains+=1
@@ -79,6 +82,8 @@ class TV(Fixture):
             mime="video/mp4"
         elif path.startswith("/segment-"):
             TV.segments+=1
+            if TV.jitter and int(path.split("-")[-1].split(".")[0])%9==0:
+                time.sleep(2.5)
             payload=(Path(os.environ["RUNNER_TEMP"])/"fixture.ts").read_bytes()
             mime="video/mp2t"
         else:
@@ -154,6 +159,19 @@ section_link("Search");type_in("Search channels, programmes, movies and series",
 visible("Filter: Series",click=True);visible("40 titles")
 visible("Grid Series 0",click=True);focused("Grid Series 0");key("DPAD_CENTER")
 visible("First chapter");visible("Next chapter");focused("Play S1 E1")
+visible("Add to favourites",click=True);visible("Remove from favourites",click=True)
+visible("Add to favourites");visible("Play S1 E1")
+visible("Mark season as watched",click=True);visible("Play S2 E1")
+# Season 1's toggle reverses the same batch. Returning focus to the first tab selects it.
+visible("Season 1",click=True);visible("Mark season as unwatched",click=True)
+# Explicitly choose the first episode to check nested metadata and reversible status.
+visible("Season 1",click=True);visible("First chapter",click=True)
+tree=adb("exec-out","uiautomator","dump","/dev/tty")
+assert all(value in tree for value in ("A ferry returns after the storm.","44 min","2026-08-12")),tree[-2000:]
+visible("Mark as watched",click=True);visible("Mark as unwatched",click=True);visible("Mark as watched")
+key("BACK")
+visible("Grid Series 0",click=True);key("DPAD_CENTER")
+visible("Season 1",click=True);key("DPAD_UP");focused("Play S1 E1")
 key("DPAD_DOWN");focused("Season 1");key("DPAD_DOWN");focused("First chapter")
 adb("shell","input","keyevent",*(["20"]*23));focused("Chapter 24");shot("episode-24")
 adb("shell","input","keyevent",*(["19"]*24));focused("Season 1")
@@ -175,7 +193,9 @@ time.sleep(38);next_probe("nextOverlay");shot("next-overlay");key("DPAD_CENTER")
 end=time.monotonic()+15
 while "903.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.3)
 assert "903.mp4" in TV.vod and blue_frame(8)
-print("Next episode control, end-of-episode overlay and playback passed.",flush=True)
+next_probe("Skip recap")
+assert blue_frame(7,red=True),"Skip recap did not seek beyond the marked section"
+print("Next episode and marker-based skip recap rendered the expected frames.",flush=True)
 # Restore the untouched test fixture so the other tests start without any watch history.
 assert "Success" in adb("shell","pm","clear","net.streamnova.tv.preview")
 assert "fixture=ready" in adb("shell","am","instrument","-w","net.streamnova.fixture/.SeedGuide")
@@ -257,7 +277,17 @@ def wait_tune(name):
         if time.monotonic()>end:raise RuntimeError("Missing tune "+name)
         time.sleep(.4)
 key("DPAD_UP");wait_tune("12.m3u8")
-time.sleep(1);TV.tuned.clear();key("DPAD_DOWN");wait_tune("11.m3u8")
+time.sleep(1);TV.tuned.clear();adb("logcat","-c")
+TV.jitter=True
+key("DPAD_DOWN");wait_tune("11.m3u8")
+assert blue_frame(12),"Live channel did not render"
+start_segments=TV.segments
+time.sleep(183)
+TV.jitter=False
+report=adb("logcat","-d","-s","StreamNovaTune:I")
+print("Three-minute jitter playback:",report,flush=True)
+assert "HLS rewind ready ms=" in report and "first frame ms=" in report
+assert "rebuffer ms=" not in report and TV.segments>=start_segments+40 and blue_frame(5),report
 time.sleep(2);key("DPAD_LEFT");time.sleep(.5)
 assert 'text="TV guide"' not in adb("exec-out","uiautomator","dump","/dev/tty")
 key("DPAD_RIGHT");time.sleep(1);key("DPAD_CENTER");time.sleep(.8);key("DPAD_CENTER");visible("TV guide");visible("320×180 · SD");shot("player")
@@ -502,7 +532,7 @@ key("BACK")
 section_link("Series");visible("Continue Watching");visible("Recently watched");visible("Choose season",click=True)
 visible("Start episode over")
 assert "Resume S1 E1 from" in adb("exec-out","uiautomator","dump","/dev/tty")
-visible("Add to favourites",click=True)
+visible("Add to favourites",click=True);visible("Remove from favourites");key("BACK")
 # The rail picker and series shortcut share a visible name. Exercise each route.
 section_link("Favourites");visible("My favourites");visible("Favourite series",click=True)
 visible("Favourites, Harbour Street")

@@ -937,7 +937,7 @@ public final class MainActivity extends Activity {
     void channelOptions(Models.Channel channel,Runnable play,boolean recent){
         List<String> options=new ArrayList<>(java.util.Arrays.asList("Play",favouriteLabel(channel.id),"View in TV guide"));
         if(recent)options.add("Remove from recently watched");
-        TitleMenu.show(this,channel.display,options,(d,i)->{
+        TitleMenu.show(this,channel.display,options,screen==Screen.SEARCH,(d,i)->{
                     if(i==0)play.run();
                     else if(i==1)toggleFavourite(channel.id);
                     else if(i==2){lastChannel=channel.id;navigate(Screen.GUIDE);}

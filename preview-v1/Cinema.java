@@ -29,6 +29,7 @@ final class Cinema extends TvDesign {
         this.history = history;
     }
     interface Bind { void bind(View view, Entry item); }
+    interface SeasonMark {void set(List<Entry> season,boolean watched);}
     interface Pick { void open(Entry item); }
 
     String mediaKey(Entry e) {
@@ -249,7 +250,13 @@ final class Cinema extends TvDesign {
                     }
                 }),100,40);
             }
-            option(favourite,toggle);
+            TextView star=action(favourite,()->{});
+            star.setOnClickListener(v->{
+                toggle.run();
+                star.setText(history.favourite(entry.key())?"Remove from favourites":"Add to favourites");
+                star.requestFocus();
+            });
+            spotlight(star);item(actions,star,206,40);
             option("Back",()->{});
         }
         void versions(List<Entry> choices,Pick play) {
@@ -332,7 +339,7 @@ final class Cinema extends TvDesign {
             panel.addView(row,-1,-1);
             if(start>0)manager.scrollToPositionWithOffset(start,0);
         }
-        void seasons(List<List<Entry>> seasons,Entry resume,Pick open) {
+        void seasons(List<List<Entry>> seasons,Entry resume,Pick open,SeasonMark mark) {
             HorizontalScrollView tabs=new HorizontalScrollView(context);
             LinearLayout row=new LinearLayout(context);
             row.setPadding(dp(32),dp(6),dp(32),dp(6));
@@ -345,6 +352,8 @@ final class Cinema extends TvDesign {
             body.addView(panel,-1,dp(235));
             TextView active=null;
             final View[] currentTab={null};
+            TextView seasonStatus=action("",()->{});
+            item(actions,seasonStatus,238,40);
             for(int i=0;i<actions.getChildCount();i++){
                 actions.getChildAt(i).setOnKeyListener((v,k,event)->{
                     if(k!=android.view.KeyEvent.KEYCODE_DPAD_DOWN||currentTab[0]==null)return false;
@@ -358,6 +367,11 @@ final class Cinema extends TvDesign {
                 tab.setOnClickListener(v->{
                     if(currentTab[0]==v)return;
                     currentTab[0]=v;
+                    boolean all=true;
+                    for(Entry ep:season)if(!history.completed(ep.key())){all=false;break;}
+                    final boolean watched=!all;
+                    seasonStatus.setText(watched?"Mark season as watched":"Mark season as unwatched");
+                    seasonStatus.setOnClickListener(btn->mark.set(season,watched));
                     for(int i=0;i<row.getChildCount();i++){
                         View child=row.getChildAt(i);
                         child.setOnKeyListener(null);

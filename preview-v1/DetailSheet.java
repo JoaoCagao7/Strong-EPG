@@ -23,13 +23,23 @@ final class DetailSheet extends TvDesign {
         copy.addView(label(section.toUpperCase(java.util.Locale.ROOT),14,ICE,true));
         TextView heading=label(title,32,WHITE,true);heading.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
         heading.setMaxLines(2);copy.addView(heading);
-        if(description!=null&&!description.isEmpty()){TextView sub=label(description,16,MIST,false);sub.setMaxLines(4);copy.addView(sub);}
+        
         ScrollView scroll=new ScrollView(owner);actions=column();scroll.addView(actions);copy.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        details=label(description,16,MIST,false);actions.addView(details);
         copy.addView(action("Back",dialog::dismiss),dp(96),dp(38));dialog.setContentView(body);
     }
+    private final TextView details;
+    void description(String value){details.setText(value);}
+    TextView stay(String title,Runnable next){
+        TextView button=action(title,next);add(button);return button;
+    }
     void option(String title,Runnable next){
-        TextView button=action(title,()->{dialog.dismiss();next.run();});button.setGravity(Gravity.CENTER_VERTICAL);
+        TextView button=action(title,()->{dialog.dismiss();next.run();});add(button);
+    }
+    private void add(TextView button){button.setGravity(Gravity.CENTER_VERTICAL);
         button.setPadding(dp(14),0,dp(14),0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(46));p.topMargin=dp(5);actions.addView(button,p);
     }
-    void show(){dialog.show();if(actions.getChildCount()>0)actions.getChildAt(0).requestFocus();}
+    boolean showing(){return dialog.isShowing();}
+    void dismiss(){dialog.dismiss();}
+    void show(){dialog.show();if(actions.getChildCount()>1)actions.getChildAt(1).requestFocus();}
 }

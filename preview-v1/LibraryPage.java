@@ -69,7 +69,7 @@ final class LibraryPage extends TvDesign {
                 Entry e=index.get(key.substring(prefix.length()));
                 if(e==null||!e.safe()||prefs.get(type).hidden(e.category))continue;
                 if(fav&&!history.favourite(e.key()))continue;
-                if(collection.equals("Continue Watching")&&history.position(cinema.mediaKey(e))<=0)continue;
+                if(collection.equals("Continue Watching")&&!history.resumable(e.key(),cinema.mediaKey(e)))continue;
                 list.add(e);
             }
             if(fav)Collections.sort(list,(a,b)->a.name.compareToIgnoreCase(b.name));
@@ -172,7 +172,8 @@ final class LibraryPage extends TvDesign {
         }
         Models.Channel channel;
         Entry series;
-        String season="",episode="";
+        String season="",episode="",airDate="",imdb="",credit="";
+        long recapStart=-1,recapEnd=-1;
         Models.Programme programme;
         String key(){return type+"/"+id;}
         Entry(String title,String key,String kind,String image,String extension,String info){
@@ -530,7 +531,7 @@ final class LibraryPage extends TvDesign {
             List<String> actions=new ArrayList<>();actions.add("Open");actions.add(favouriteText(e));
             if(pos>0)actions.add("Resume from "+WatchHistory.time(pos));
             if(recent)actions.add("Remove from recently watched");
-            TitleMenu.show(owner,e.name,actions,(d,i)->{
+            TitleMenu.show(owner,e.name,actions,section.equals("Search"),(d,i)->{
                 if(i==0)select(e);else if(i==1)toggle(e);
                 else if(actions.get(i).startsWith("Resume"))select(e,true);
                 else{history.forget(e.key());refreshShelves();}
@@ -563,6 +564,7 @@ final class LibraryPage extends TvDesign {
                     if(closed||task!=generation)return;
                     status.setText(e.name);
                     e.meta.fill(info);
+                    if(info!=null)e.imdb=info.optString("imdb_id",info.optString("imdb",""));
                     if(info!=null){
                         String plot=info.optString("plot",info.optString("description",""));
                         if(!plot.isEmpty()&&!plot.equals("null"))e.summary=plot;
@@ -639,37 +641,77 @@ final class LibraryPage extends TvDesign {
         sheet.related(related,this::select);
         sheet.show();
     }
-    private String episodeField(JSONObject row,JSONObject info,String... names){
-        for(JSONObject obj:new JSONObject[]{info,row})if(obj!=null)for(String key:names){
-            String s=obj.optString(key,"").trim();
-            if(!s.isEmpty()&&!s.equalsIgnoreCase("null"))return s;
-        }
-        return "";
-    }
     private Entry episode(Entry series,String season,JSONObject row,int index){
         if(row==null||!row.optString("id").matches("[0-9]+"))return null;
-        JSONObject info=row.optJSONObject("info");
-        String still=episodeField(row,info,"movie_image","still_path","image","cover","stream_icon");
-        String plot=episodeField(row,info,"plot","description","overview","summary");
+        EpisodeInfo info=new EpisodeInfo(row);
+        String still=info.field("movie_image","still_path","image","cover","stream_icon");
+        String plot=plain(info.field("plot","description","overview","summary","synopsis","episode_description"));
         if(still.equals(series.art)||still.equals(series.image())||!still.startsWith("http"))still="";
-        String title=row.optString("title","").trim().replaceFirst("(?i)^.*?\\bS\\d{1,3}\\s*E\\d{1,4}\\b\\s*[-:|–.]*\\s*","");
+        String title=info.field("title","name").trim().replaceFirst("(?i)^.*?\\bS\\d{1,3}\\s*E\\d{1,4}\\b\\s*[-:|–.]*\\s*","");
         if(title.isEmpty()||title.equalsIgnoreCase("null"))title="Episode "+row.optString("episode_num",String.valueOf(index+1));
         Entry ep=new Entry(title,row.optString("id"),"Episode",
             still,row.optString("container_extension","mp4"),plot);
-        ep.meta.fill(info);
+        ep.meta.fill(EpisodeInfo.object(row.opt("info")));
+        ep.meta.duration=info.runtime();
+        ep.airDate=info.field("air_date","airdate","release_date","releasedate","releaseDate","first_aired");
+        ep.recapStart=info.recapStart;ep.recapEnd=info.recapEnd;
         ep.meta.added=Metadata.timestamp(row.optString("added",""));
         ep.series=series;
         ep.season=season;
         ep.episode=row.optString("episode_num",String.valueOf(index+1));
         return ep;
     }
+    private static String plain(String value){
+        return value.contains("<")?android.text.Html.fromHtml(value).toString().trim():value.trim();
+    }
+    private String description(Entry ep){
+        String facts="S"+ep.season+" E"+ep.episode;
+        if(!ep.meta.duration.isEmpty())facts+="   •   "+ep.meta.duration;
+        if(!ep.airDate.isEmpty())facts+="   •   "+ep.airDate;
+        return facts+"\n"+(ep.summary.isEmpty()?"Episode synopsis unavailable.":ep.summary)+ep.credit;
+    }
+    private void mark(List<Entry> items,boolean watched){
+        history.mark(items,choices,watched);refreshShelves();
+    }
     private void episodeOptions(Entry ep,Entry alternate){
         long pos=history.position(ep.key());
-        String description=ep.summary.isEmpty()?"No episode description available.":ep.summary;
-        DetailSheet sheet=new DetailSheet(owner,"Season "+ep.season,ep.name,"Episode "+ep.episode+"   "+ep.meta.duration+"\n"+description,ep.art,0);
+        DetailSheet sheet=new DetailSheet(owner,"Season "+ep.season,ep.name,description(ep),ep.art,0);
         if(pos<=0)sheet.option("Play episode",()->playEpisode(ep,alternate,0));
         else sheet.option("Resume from "+WatchHistory.time(pos),()->playEpisode(ep,alternate,pos));
         if(pos>0)sheet.option("Start over",()->playEpisode(ep,alternate,0));
+        TextView watched=sheet.stay(history.completed(ep.key())?"Mark as unwatched":"Mark as watched",()->{});
+        watched.setOnClickListener(v->{
+            mark(Collections.singletonList(ep),!history.completed(ep.key()));
+            // Rebuild actions so old resume positions cannot be selected after a manual change.
+            sheet.dismiss();episodeOptions(ep,alternate);
+        });
+        if(ep.summary.isEmpty()&&ep.series.safe()){
+            TextView lookup=sheet.stay("Find details on TVmaze",()->{});
+            lookup.setOnClickListener(v->{
+                lookup.setEnabled(false);lookup.setText("Looking up episode…");
+                liveWorker.execute(()->{
+                    JSONObject result=null;
+                    try{result=EpisodeLookup.find(ep.series.name,ep.series.meta.year,ep.series.imdb,ep.season,ep.episode);}catch(Exception ignored){}
+                    final JSONObject data=result;
+                    owner.runOnUiThread(()->{
+                        if(closed||!sheet.showing())return;
+                        if(data!=null&&!data.isNull("summary")){
+                            ep.summary=plain(data.optString("summary"));
+                            if(ep.airDate.isEmpty())ep.airDate=data.optString("airdate","");
+                            if(ep.meta.duration.isEmpty()&&data.optInt("runtime")>0)ep.meta.duration=data.optInt("runtime")+" min";
+                            ep.credit="\nEpisode information from TVmaze (CC BY-SA).";
+                            sheet.description(description(ep));lookup.setText("TVmaze episode page");
+                            String link=data.optString("url","");
+                            if(link.startsWith("https://www.tvmaze.com/episodes/")){
+                                lookup.setEnabled(true);lookup.setOnClickListener(x->{try{
+                                    owner.startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link)));
+                                }catch(ActivityNotFoundException ignored){}});
+                            }
+                        }else{lookup.setText("No matching episode details • Retry");lookup.setEnabled(true);}
+                    });
+                });
+            });
+        }
         if(ep.next!=null)sheet.option("Next episode",()->episodeOptions(ep.next,alternate));
         sheet.show();
     }
@@ -701,7 +743,8 @@ final class LibraryPage extends TvDesign {
         }
         if(seasons.isEmpty()){status.setText("No playable episodes listed");return;}
         choices.clear();for(List<Entry> season:seasons)choices.addAll(season);
-        if(saved!=null && history.completed(saved.key()) && saved.next!=null)saved=saved.next;
+        if(saved==null)saved=choices.get(0);
+        while(history.completed(saved.key())&&saved.next!=null)saved=saved.next;
         final Entry current=saved==null?seasons.get(0).get(0):saved;
         long position=history.position(current.key());
         if(resume){playEpisode(current,alternate,position);return;}
@@ -712,7 +755,9 @@ final class LibraryPage extends TvDesign {
             sheet.option("Start episode over",()->playEpisode(current,alternate,0));
         }else sheet.option("Play "+code,()->playEpisode(current,alternate,0));
         sheet.extras(favouriteText(e),()->toggle(e));
-        sheet.seasons(seasons,current,ep->episodeOptions(ep,alternate));
+        sheet.seasons(seasons,current,ep->episodeOptions(ep,alternate),(entries,watched)->{
+            mark(entries,watched);sheet.dialog.dismiss();seasons(e,episodes,alternate,false,related);
+        });
         sheet.related(related,this::select);
         sheet.show();
     }
@@ -776,6 +821,9 @@ final class LibraryPage extends TvDesign {
         if(alternate!=null)intent.putExtra("hd_url",api.media(e.type.equals("Movie"),alternate.id,alternate.ext));
         intent.putExtra("url",api.media(e.type.equals("Movie"),source.id,source.ext));launched=true;
         if(e.series!=null){
+            if(source==e&&e.recapStart>=0&&e.recapEnd>e.recapStart){
+                intent.putExtra("recap_start",e.recapStart);intent.putExtra("recap_end",e.recapEnd);
+            }
             if(upNext!=null)intent.putExtra("next_episode","S"+upNext.season+" E"+upNext.episode+" • "+upNext.name);
             MainActivity.playerHost=new java.lang.ref.WeakReference<>(owner);
             owner.startActivityForResult(intent,EPISODE_REQUEST);

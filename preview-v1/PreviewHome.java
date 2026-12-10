@@ -41,7 +41,7 @@ final class PreviewHome extends TvDesign {
             recentMedia.add(k);
         }
         Collections.sort(recentMedia,(a,b)->Long.compare(history.recent(b),history.recent(a)));
-        for(String k:recentMedia)if(history.position(media(k))>0&&unfinished.size()<12)unfinished.add(k);
+        for(String k:recentMedia)if(history.resumable(k,media(k))&&unfinished.size()<12)unfinished.add(k);
     }
     private String media(String k){return k.startsWith("Movie/")?k:history.lastEpisode(k);}
     private String name(String k){return Entry.cleanTitle(history.store.getString("name/"+k,""));}

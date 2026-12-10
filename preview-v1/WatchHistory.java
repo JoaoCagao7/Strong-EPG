@@ -25,6 +25,30 @@ final class WatchHistory {
         long duration=store.getLong("length/"+key,0);
         return duration<=0?0:(int)Math.min(100,position(key)*100/duration);
     }
+    boolean resumable(String title,String media){
+        return position(media)>0||(settings.getBoolean("resume_enabled",true)&&store.getBoolean("queued/"+title,false));
+    }
+    void mark(java.util.List<LibraryPage.Entry> items,java.util.List<LibraryPage.Entry> order,boolean watched){
+        LibraryPage.Entry parent=items.get(0).series;
+        String title=parent.key(),last=lastEpisode(title);
+        SharedPreferences.Editor edits=store.edit();
+        java.util.Set<String> changed=new java.util.HashSet<>();
+        for(LibraryPage.Entry ep:items){
+            changed.add(ep.key());edits.putBoolean("done/"+ep.key(),watched).remove("position/"+ep.key());
+        }
+        LibraryPage.Entry next=null;
+        for(LibraryPage.Entry ep:order){
+            if(changed.contains(ep.key())?watched:completed(ep.key()))continue;
+            if(!watched&&changed.contains(ep.key())){next=ep;break;}
+            if(next==null||(watched&&ep.key().equals(last))){next=ep;if(ep.key().equals(last))break;}
+        }
+        if(next==null)edits.remove("last/"+title).remove("label/"+title).remove("queued/"+title);
+        else edits.putString("last/"+title,next.key()).putString("label/"+title,"S"+next.season+" E"+next.episode)
+            .putBoolean("queued/"+title,true);
+        if(parent.safe())edits.putString("name/"+title,parent.name).putString("category/"+title,parent.category)
+            .putLong("recent/"+title,System.currentTimeMillis());
+        edits.apply();
+    }
     void record(Intent source,long position,boolean completed){
         String title=source.getStringExtra("watch_title"),media=source.getStringExtra("watch_media");
         if(title==null||media==null)return;
@@ -36,7 +60,7 @@ final class WatchHistory {
         }else edits.remove("art/"+title).remove("name/"+title).remove("category/"+title);
         long duration=source.getLongExtra("watch_length",0);
         if(duration>0)edits.putLong("length/"+media,duration);
-        edits.putBoolean("done/"+media,completed);
+        edits.remove("queued/"+title).putBoolean("done/"+media,completed);
         if(completed)edits.remove("position/"+media);else edits.putLong("position/"+media,Math.max(0,position));
         if(media.startsWith("Episode/")){
             edits.putString("last/"+title,media);
