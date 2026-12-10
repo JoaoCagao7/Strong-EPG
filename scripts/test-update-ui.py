@@ -44,14 +44,17 @@ if baseline<=9:
     visible("Check for updates",click=True)
     visible("You're up to date")
 else:
-    for attempt in range(3):
+    # The package installer either exposes Open or returns to Home.
+    for attempt in range(4):
+        tree=adb("exec-out","uiautomator","dump","/dev/tty").lower()
+        if 'text="open"' in tree and "installed" in tree:
+            visible("Open",click=True)
+        else:
+            start()
         try:
-            visible("Welcome back","Sign in","Password",timeout=8)
+            visible("Welcome back","Sign in","Username","Password",timeout=7)
             break
         except RuntimeError:
-            print(adb("shell","dumpsys","activity","activities")[-1400:],flush=True)
-            print(adb("logcat","-b","crash","-d")[-4500:],flush=True)
-            if attempt==2:raise
-            adb("shell","am","force-stop","net.streamnova.tv")
-            print(adb("shell","am","start","-W","-n","net.streamnova.tv/.MainActivity"),flush=True)
+            if attempt==3:raise
+            time.sleep(1)
 print(f"Installed customer version code {EXPECTED} using the public updater.")
