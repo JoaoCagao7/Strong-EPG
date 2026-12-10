@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"New player with 10×, 30× and 60× seeking, manual timeline controls, audio and subtitles. Multiview adapts to your device. Scroll through the full TV guide and press OK once to preview a channel, twice for full screen."
+    "notes":"Home has new sports artwork, favourites and viewing history. Browse Movies and Series with faster remote scrolling, full season lists and Next Episode controls. Includes NBA filtering and improved live playback buffering."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)
