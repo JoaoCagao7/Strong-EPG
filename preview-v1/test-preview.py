@@ -167,8 +167,11 @@ deadline=time.monotonic()+25
 while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
 assert {"901.mp4","902.mp4"}<=TV.vod and blue_frame(10),"Autoplay did not open and render the next episode"
 print("::notice title=Android TV autoplay::Up next countdown played the second episode and rendered video.",flush=True)
-key("DPAD_CENTER");visible("Next episode");shot("next-controls");key("BACK")
-visible("Next episode   ▶",timeout=65);shot("next-overlay");key("DPAD_CENTER")
+def next_probe(probe):
+    report=adb("shell","am","instrument","-w","-e","probe",probe,"net.streamnova.fixture/.QualityProbe")
+    assert "quality=passed" in report,report
+key("DPAD_CENTER");time.sleep(.35);shot("next-controls");next_probe("nextControl");key("BACK")
+time.sleep(38);next_probe("nextOverlay");shot("next-overlay");key("DPAD_CENTER")
 end=time.monotonic()+15
 while "903.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.3)
 assert "903.mp4" in TV.vod and blue_frame(8)

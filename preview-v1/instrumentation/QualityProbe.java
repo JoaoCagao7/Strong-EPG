@@ -15,11 +15,18 @@ public final class QualityProbe extends Instrumentation {
     private void inspect(UiAutomation ui){
         String text=probe.equals("forward")?"▶▶  60×":probe.equals("reverse")?"◀◀  10×":probe.equals("manual")?"Manual":
             probe.equals("audio")?"Audio & subtitles":probe.equals("episodes")?"Episodes":probe;
-        long end=SystemClock.uptimeMillis()+4000;
+        boolean overlay=probe.equals("nextOverlay");
+        boolean next=probe.equals("nextControl");
+        if(overlay||next)text="Next episode";
+        long end=SystemClock.uptimeMillis()+(overlay?19000:4000);
         do{
             AccessibilityNodeInfo root=ui.getRootInActiveWindow();
             if(root!=null)for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(text)){
                 if(!n.isVisibleToUser()||n.getText()==null||!n.getText().toString().contains(text))continue;
+                if(overlay||next){
+                    if(n.isClickable()&&n.getText().toString().contains("▶")==overlay)return;
+                    continue;
+                }
                 if(probe.equals("forward")||probe.equals("reverse")||probe.equals("manual"))return;
                 if(n.performAction(AccessibilityNodeInfo.ACTION_CLICK))return;
             }
