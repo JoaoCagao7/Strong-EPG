@@ -44,5 +44,14 @@ if baseline<=9:
     visible("Check for updates",click=True)
     visible("You're up to date")
 else:
-    visible("Sign in")
+    for attempt in range(3):
+        try:
+            visible("Sign in",timeout=8)
+            break
+        except RuntimeError:
+            print(adb("shell","dumpsys","activity","activities")[-1400:],flush=True)
+            print(adb("logcat","-b","crash","-d")[-4500:],flush=True)
+            if attempt==2:raise
+            adb("shell","am","force-stop","net.streamnova.tv")
+            print(adb("shell","am","start","-W","-n","net.streamnova.tv/.MainActivity"),flush=True)
 print(f"Installed customer version code {EXPECTED} using the public updater.")
