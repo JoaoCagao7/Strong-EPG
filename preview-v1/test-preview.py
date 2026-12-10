@@ -193,7 +193,7 @@ time.sleep(38);next_probe("nextOverlay");shot("next-overlay");key("DPAD_CENTER")
 end=time.monotonic()+15
 while "903.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.3)
 assert "903.mp4" in TV.vod and blue_frame(8)
-next_probe("Skip recap")
+next_probe("skipRecap")
 assert blue_frame(7,red=True),"Skip recap did not seek beyond the marked section"
 print("Next episode and marker-based skip recap rendered the expected frames.",flush=True)
 # Restore the untouched test fixture so the other tests start without any watch history.

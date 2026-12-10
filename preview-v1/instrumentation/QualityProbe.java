@@ -18,6 +18,7 @@ public final class QualityProbe extends Instrumentation {
         boolean overlay=probe.equals("nextOverlay");
         boolean next=probe.equals("nextControl");
         if(overlay||next)text="Next episode";
+        if(probe.equals("skipRecap"))text="Skip recap";
         long end=SystemClock.uptimeMillis()+(overlay?19000:4000);
         do{
             AccessibilityNodeInfo root=ui.getRootInActiveWindow();

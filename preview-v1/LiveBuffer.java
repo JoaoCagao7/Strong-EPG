@@ -41,7 +41,15 @@ final class LiveBuffer implements Runnable {
         worker=new Thread(this,"Live recording");
     }
     void start(){worker.start();}
-    synchronized void close(){closed=true;notifyAll();worker.interrupt();}
+    synchronized void close(){
+        if(closed)return;
+        closed=true;notifyAll();worker.interrupt();
+        HttpURLConnection inFlight=active;
+        if(inFlight!=null&&worker.isAlive()){
+            // Free the previous channel connection without blocking the remote's key handler.
+            new Thread(inFlight::disconnect,"Close live stream").start();
+        }
+    }
     boolean owns(File file){return dir.equals(file.getParentFile())&&file.getName().endsWith(".ts");}
 
     final class Cursor implements Closeable {
@@ -78,9 +86,10 @@ final class LiveBuffer implements Runnable {
             if(closed)throw new InterruptedIOException();
             if(!url.getProtocol().equals("http")&&!url.getProtocol().equals("https"))throw new IOException();
             HttpURLConnection c=(HttpURLConnection)url.openConnection();active=c;
-            c.setInstanceFollowRedirects(false);c.setConnectTimeout(6500);c.setReadTimeout(6500);
+            c.setInstanceFollowRedirects(false);c.setConnectTimeout(6500);c.setReadTimeout(next<0?6500:14000);
             c.setUseCaches(false);
-            int status=c.getResponseCode();
+            int status;
+            try{status=c.getResponseCode();}catch(IOException ex){c.disconnect();throw ex;}
             if(status==200)return c;
             String location=c.getHeaderField("Location");c.disconnect();
             if(status<300||status>=400||location==null)throw new IOException();
@@ -100,7 +109,7 @@ final class LiveBuffer implements Runnable {
         HttpURLConnection c=open(url);URL base=c.getURL();String text;
         try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
             transfer(in,out,MIB);text=out.toString("UTF-8");
-        }finally{c.disconnect();}
+        }finally{c.disconnect();active=null;}
         if(!text.trim().startsWith("#EXTM3U")||depth>2)throw new IOException();
         if(text.contains("#EXT-X-MEDIA:")||text.contains("#EXT-X-MAP:")||text.contains("#EXT-X-BYTERANGE:")||
            text.contains("#EXT-X-KEY:")||text.contains("#EXT-X-GAP")||text.contains("#EXT-X-ENDLIST"))throw new IOException();
@@ -133,7 +142,7 @@ final class LiveBuffer implements Runnable {
                 synchronized(this){s.size+=n;notifyAll();}
             }
             if(s.size==0||(expected>0&&c.getContentEncoding()==null&&s.size!=expected))throw new EOFException();
-        }finally{c.disconnect();}
+        }finally{c.disconnect();active=null;}
         synchronized(this){s.finished=true;s.url=null;notifyAll();}
         bytes+=s.size;
     }
