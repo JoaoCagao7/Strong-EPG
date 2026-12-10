@@ -8,7 +8,7 @@ import java.util.*;
 
 /** One sequential HLS reader. The player reads only the atomically published local playlist. */
 final class LiveBuffer implements Runnable {
-    interface Listener {void ready(File playlist);void unavailable();}
+    interface Listener {void ready(File playlist,long windowStart);void unavailable();}
     private static final long MIB=1024L*1024, RESERVE=128*MIB;
     private final File dir;
     private final URL source;
@@ -19,7 +19,19 @@ final class LiveBuffer implements Runnable {
     private volatile boolean closed;
     private volatile HttpURLConnection active;
     private long next=-1,bytes,duration,firstClock,discontinuities;
+    static final int LIVE_MS=9500;
     private int target=1;
+    // Start with a short cushion of already-published media. Hand off after
+    // ONE download and continue reading sequentially while the player starts.
+    static int startIndex(long[] lengths){
+        int first=lengths.length;
+        long ahead=0;
+        while(first>0&&ahead<LIVE_MS&&lengths.length-first<6){
+            if(ahead>0&&lengths[first-1]+ahead>16000)break;
+            ahead+=lengths[--first];
+        }
+        return first;
+    }
     private static final class Segment {
         long seq,ms,size;boolean cut;URL url;File file;
     }
@@ -83,10 +95,12 @@ final class LiveBuffer implements Runnable {
         if(dir.getUsableSpace()<RESERVE+32*MIB)throw new IOException();
         HttpURLConnection c=open(s.url);
         try(InputStream in=c.getInputStream();OutputStream out=new BufferedOutputStream(new FileOutputStream(s.file))){
+            int expected=c.getContentLength();
             transfer(in,out,32*MIB);
+            out.flush();
+            if(expected>0&&c.getContentEncoding()==null&&s.file.length()!=expected)throw new EOFException();
         }finally{c.disconnect();}
         s.size=s.file.length();s.url=null;
-        if(history.isEmpty())firstClock=System.currentTimeMillis()-s.ms;
         history.add(s);bytes+=s.size;duration+=s.ms;target=Math.max(target,(int)((s.ms+999)/1000));
         List<File> expired=new ArrayList<>();
         while(history.size()>1&&(duration-history.peek().ms>=durationLimit||bytes>byteLimit)){
@@ -105,7 +119,7 @@ final class LiveBuffer implements Runnable {
         }
         if(!tmp.renameTo(playlist))throw new IOException();
         for(File old:expired)old.delete();
-        if(next<0)listener.ready(playlist);
+        if(next<0)listener.ready(playlist,firstClock);
         next=s.seq+1;
     }
     public void run(){
@@ -113,12 +127,32 @@ final class LiveBuffer implements Runnable {
             if(!dir.mkdirs())throw new IOException();
             media=source;long last=System.nanoTime();
             while(!closed){
-                List<Segment> segments=poll(media,0);
+                List<Segment> segments;
+                try{segments=poll(media,0);}
+                catch(IOException ex){
+                    if(next<0||closed)throw ex;
+                    Thread.sleep(250);segments=poll(media,0);
+                }
                 if(next>=0&&(segments.get(0).seq>next||segments.get(segments.size()-1).seq+1<next))throw new IOException();
-                int first=next<0?Math.max(0,segments.size()-1):0;
-                for(int i=first;i<segments.size();i++)if(segments.get(i).seq>=next){save(segments.get(i));last=System.nanoTime();}
+                int first=0;
+                if(next<0){
+                    long[] lengths=new long[segments.size()];
+                    for(int i=0;i<lengths.length;i++)lengths[i]=segments.get(i).ms;
+                    first=startIndex(lengths);
+                    firstClock=System.currentTimeMillis();
+                    for(int i=first;i<lengths.length;i++)firstClock-=lengths[i];
+                }
+                for(int i=first;i<segments.size();i++)if(segments.get(i).seq>=next){
+                    Segment s=segments.get(i);
+                    try{save(s);}
+                    catch(IOException ex){
+                        if(closed||s.url==null)throw ex;
+                        Thread.sleep(180);save(s);
+                    }
+                    last=System.nanoTime();
+                }
                 if(System.nanoTime()-last>Math.max(25L,target*4L)*1000000000L)throw new IOException();
-                Thread.sleep(Math.max(500,Math.min(3000,target*400)));
+                Thread.sleep(Math.max(450,Math.min(1700,target*300)));
             }
         }catch(Exception ex){if(!closed)listener.unavailable();}
         finally{if(active!=null)active.disconnect();File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();dir.delete();}

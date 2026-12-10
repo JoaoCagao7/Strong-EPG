@@ -16,7 +16,6 @@ final class SportPage extends TvDesign {
         ALL("All sports",R.drawable.sport_arena,""),
         NFL("NFL",R.drawable.sport_football,"nfl|american football|super bowl"),
         NHL("NHL",R.drawable.ice,"nhl|hockey|stanley cup"),
-        UFC("UFC",R.drawable.sport_mma,"ufc|mma|fight night"),
         F1("F1",R.drawable.sport_racing,"formula (?:one|1)|f1|grand prix"),
         SOCCER("Soccer",R.drawable.stadium,"soccer|futebol|premier league|epl|la liga|laliga|serie a|primeira liga|liga portugal|uefa|benfica|porto"),
         PT("Portuguese Sports",R.drawable.stadium,""),
@@ -26,8 +25,8 @@ final class SportPage extends TvDesign {
         Sport(String title,int art,String expr){this.title=title;this.art=art;pattern=word(expr);}
     }
     private static Pattern word(String expr){return Pattern.compile("\\b(?:"+expr+")\\b",Pattern.CASE_INSENSITIVE);}
-    static final Pattern SPORTS=word("sports?|desportes?|desportos?|tsn|sportsnet|espn|dazn|nhl|nba|nfl|mlb|ufc|f1|soccer|hockey|football|futebol|ppv");
-    static final Pattern MATCH=Pattern.compile("(?i)\\b(?:vs?\\.?|versus|at|grand prix|qualifying|sprint|fight night|ufc [0-9]+)\\b| (?:@|x) ");
+    static final Pattern SPORTS=word("sports?|desportes?|desportos?|tsn|sportsnet|espn|dazn|nhl|nba|nfl|mlb|f1|soccer|hockey|football|futebol|ppv");
+    static final Pattern MATCH=Pattern.compile("(?i)\\b(?:vs?\\.?|versus|at|grand prix|qualifying|sprint|fight night)\\b| (?:@|x) ");
     private static final Pattern PORTUGAL=word("pt|prt|portugal|portuguese|português");
     private static final Pattern PT_CHANNEL=word("dazn\\s*\\d*|eleven\\s*sports?\\s*\\d*|sport\\s*tv(?:\\s*\\d+|plus|nba)?|rtp\\s*[12]|benfica\\s*tv\\d*|btv");
     private static final Pattern PT_UNIQUE=word("rtp\\s*[12]|benfica\\s*tv");
@@ -47,12 +46,12 @@ final class SportPage extends TvDesign {
         word("uefa"),word("premier league|epl"),word("la liga|laliga"),word("serie a"),
         word("primeira liga|liga portugal(?!\\s*(?:2|ii)\\b)|liga betclic|liga nos|liga bwin"),
         word("nfl|super bowl"),word("nhl|stanley cup"),word("mlb|major league baseball"),
-        word("nba"),word("ufc"),word("f1|formula (?:one|1)")
+        word("nba"),word("f1|formula (?:one|1)")
     };
-    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","Liga Portugal","NFL","NHL","MLB","NBA","UFC","F1"};
+    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","Liga Portugal","NFL","NHL","MLB","NBA","F1"};
     private static final int[] BADGES={R.drawable.badge_uecl,R.drawable.badge_uel,R.drawable.badge_ucl,R.drawable.badge_uefa,
         R.drawable.badge_epl,R.drawable.badge_laliga,R.drawable.badge_seriea,R.drawable.badge_portugal,R.drawable.badge_nfl,
-        R.drawable.badge_nhl,R.drawable.badge_mlb,R.drawable.badge_nba,R.drawable.badge_ufc,R.drawable.badge_f1};
+        R.drawable.badge_nhl,R.drawable.badge_mlb,R.drawable.badge_nba,R.drawable.badge_f1};
     private static String competition(String text){
         if(CRICKET.matcher(text).find())return "";
         for(int i=0;i<COMPETITIONS.length;i++)if(COMPETITIONS[i].matcher(text).find())return LABELS[i];
@@ -106,12 +105,14 @@ final class SportPage extends TvDesign {
         Index(Models.Lineup lineup,Set<String> hidden,GuideRepository guide){
             for(Models.Category c:lineup.categories)category.put(c.id,c.name);
             Map<String,Event> merged=new LinkedHashMap<>(),unconfirmed=new LinkedHashMap<>();
+            Map<String,String> recent=new HashMap<>();
             Set<String> scheduledNames=new HashSet<>();long now=System.currentTimeMillis();
             for(Models.Channel ch:lineup.channels){
                 if(Thread.currentThread().isInterrupted())return;
                 if(hidden.contains(ch.categoryId))continue;
                 List<Models.Programme> list=guide.forChannel(ch);if(list==null)list=Collections.emptyList();
                 String source=ch.name+" "+category.get(ch.categoryId)+" "+ch.epgId;
+                if(SportsFilter.fight(ch.name+" "+ch.epgId)||Discovery.adult(ch.name)||Discovery.adult(category.get(ch.categoryId)))continue;
                 boolean pt=isPortugueseChannel(ch);
                 if(pt)portugueseChannels.add(ch);
                 boolean general=GENERAL.matcher(ch.name+" "+ch.epgId).find();
@@ -121,6 +122,7 @@ final class SportPage extends TvDesign {
                 boolean used=false;
                 for(Models.Programme p:list){
                     if(p.end<=now||p.start>now+86400000L||EXCLUDE.matcher(p.title).find()||CRICKET.matcher(p.title).find())continue;
+                    if(SportsFilter.fight(p.title)||Discovery.adult(p.title))continue;
                     boolean match=MATCH.matcher(p.title).find();
                     if(!match&&!EVENT.matcher(p.title).find()&&!(sportsSource&&p.title.contains(" - ")&&!general&&p.description!=null&&SPORTS.matcher(p.description).find()))continue;
                     EnumSet<Sport> tags=classify(p.title);
@@ -131,10 +133,15 @@ final class SportPage extends TvDesign {
                     }
                     if(pt)tags.add(Sport.PT);
                     if(tags.isEmpty()||(tags.size()==1&&tags.contains(Sport.PT)))tags.addAll(base);
+                    if(tags.contains(Sport.NBA)&&!SportsFilter.nba(p.title,ch.name+" "+ch.epgId))continue;
                     String display=displayTitle(p.title);
                     String titleKey=KEY.matcher(VERSUS.matcher(display.toLowerCase(Locale.ROOT)).replaceAll(" vs ")).replaceAll(" ").trim();
                     scheduledNames.add(titleKey);
                     String key=titleKey+"|"+p.start;
+                    // Match the same fixture across feeds whose start times differ slightly.
+                    String prior=recent.get(titleKey);
+                    if(prior!=null&&Math.abs(merged.get(prior).start-p.start)<=120000)key=prior;
+                    recent.put(titleKey,key);
                     Event e=merged.get(key);if(e==null){e=new Event(p.title,p.start,p.end);merged.put(key,e);}
                     if(league.isEmpty()&&(tags.isEmpty()||base.containsAll(tags)||tags.equals(EnumSet.of(Sport.PT))))league=sourceCompetition;
                     if(!league.isEmpty()){
@@ -143,7 +150,8 @@ final class SportPage extends TvDesign {
                     }
                     e.sports.addAll(tags);if(!e.feeds.contains(ch))e.feeds.add(ch);used=true;
                 }
-                if(!used&&sportsSource&&!CRICKET.matcher(source).find()&&MATCH.matcher(ch.name).find()){
+                if(!used&&sportsSource&&list.isEmpty()&&!SportsFilter.unverified(source)&&!CRICKET.matcher(source).find()&&MATCH.matcher(ch.name).find()){
+                    if(base.contains(Sport.NBA)&&!SportsFilter.nba(ch.name,source))continue;
                     for(String fragment:ch.name.split("[|]")){
                         if(!VERSUS.matcher(fragment).find()&&!fragment.contains(" @ "))continue;
                         String title=displayTitle(fragment);String key=KEY.matcher(title.toLowerCase(Locale.ROOT)).replaceAll(" ").trim();

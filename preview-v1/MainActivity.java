@@ -686,7 +686,7 @@ public final class MainActivity extends Activity {
             else options.addView(ui.label("Preview updates are installed with Downloader.",15,MUTED,false));
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
-                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("liveStart","")+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
         }else if(tab==5){
             String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates","Movies, series and search"};
             String[] instructions={
@@ -694,7 +694,7 @@ public final class MainActivity extends Activity {
                 "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Set Multiview quality under Playback. Automatic adjusts to the device and playback performance. Enlarging a feed removes the grid limit. Quality choices depend on the provider.",
                 "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Choose what I see to select categories by country or search, then review and save. Hold OK on a Live TV category to hide it or move it to the top. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
                 "In the guide, press OK once to preview a channel and again to watch full screen. Highlighting alone never tunes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
-                "From Browse all, press Down for Favourites, history and title search. From a category, press Down for posters or Up for the featured title. Press OK during playback for audio, subtitles, speed and picture size. Select Episodes to switch episodes. Left and Right scan at 10×, 30× or 60×. Press OK then Up to select the timeline. Tap or hold Left or Right for manual positioning. OK confirms and Back cancels. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
+                "From Browse all, press Right for Favourites and history. Use Search in the sidebar to find a title. From a category, press Down for posters or Up for the featured title. Press OK during playback for audio, subtitles, speed and picture size. Select Episodes to switch episodes. Left and Right scan at 10×, 30× or 60×. Press OK then Up to select the timeline. Tap or hold Left or Right for manual positioning. OK confirms and Back cancels. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
             };
             for(int i=0;i<topics.length;i++){final int n=i;options.addView(ui.action(topics[i],()->new android.app.AlertDialog.Builder(this)
                 .setTitle(topics[n]).setMessage(instructions[n]).setPositiveButton("Close",null).show()),margins(-1,46,4));}
@@ -724,7 +724,7 @@ public final class MainActivity extends Activity {
         }else if(tab==11){
             SharedPreferences support=getSharedPreferences("support",0);
             for(String line:new String[]{android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE,"StreamNova "+BuildConfig.VERSION_NAME,
-                    support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("stalls",""),support.getString("multiview","")})
+                    support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveStart",""),support.getString("stalls",""),support.getString("multiview","")})
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));

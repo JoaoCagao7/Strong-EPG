@@ -9,7 +9,7 @@ unset KEYSTORE_B64
 "$sdk/zipalign" -f 4 "$RUNNER_TEMP/production-unsigned.apk" "$RUNNER_TEMP/aligned-production.apk"
 "$sdk/apksigner" sign --ks "$key" --ks-key-alias streamnova --ks-pass env:KEYSTORE_PASSWORD --out "$RUNNER_TEMP/production-v1.apk" "$RUNNER_TEMP/aligned-production.apk"
 unset KEYSTORE_PASSWORD
-bash scripts/verify-release.sh "$RUNNER_TEMP/production-v1.apk" 31 1.7.0
+bash scripts/verify-release.sh "$RUNNER_TEMP/production-v1.apk" 32 1.7.0
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/11b02607db610e23e8d8e352716fde8cc005e4ad/updates/stable.json" -o "$RUNNER_TEMP/foundation-feed.json"
 jq -e '.versionCode == 9' "$RUNNER_TEMP/foundation-feed.json"  >/dev/null
 curl -fsSL --retry 3 "$(jq -r .apkUrl "$RUNNER_TEMP/foundation-feed.json")" -o "$RUNNER_TEMP/foundation.apk"

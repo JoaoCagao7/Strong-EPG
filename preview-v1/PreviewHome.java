@@ -7,7 +7,7 @@ import java.util.*;
 import net.streamnova.tv.LibraryPage.Entry;
 
 final class PreviewHome extends TvDesign {
-    private static final int[] SCENES={R.drawable.stadium,R.drawable.ice,R.drawable.sport_football,R.drawable.sport_racing};
+    private static final int[] SCENES={R.drawable.sport_home_soccer,R.drawable.sport_home_hockey,R.drawable.sport_home_nfl,R.drawable.sport_racing};
     private static final int[] COLOURS={0xff114aa3,0xffa2112a,0xff056868,0xff392979,0xff103e7f,0xff712144};
     private final int cardHeight;
     private final List<LinearLayout> lanes=new ArrayList<>();
@@ -18,6 +18,7 @@ final class PreviewHome extends TvDesign {
     private final WatchHistory history;
     private final int cardWidth;
     private final List<String> recentMedia=new ArrayList<>(),unfinished=new ArrayList<>();
+    private final Map<String,List<ImageView>> needsArt=new HashMap<>();
     private final Map<String,Entry> cached=new HashMap<>();
     PreviewHome(MainActivity activity){
         super(activity);host=activity;history=new WatchHistory(host,host.watchAccount());
@@ -55,17 +56,17 @@ final class PreviewHome extends TvDesign {
             int width=context.getResources().getConfiguration().screenWidthDp-54;
             for(ImageView layer:art){
                 layer.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                addView(layer,new FrameLayout.LayoutParams(dp(width*.72f),-1,Gravity.END));
+                addView(layer,new FrameLayout.LayoutParams(dp(width*.80f),-1,Gravity.END));
             }
             art[0].setImageResource(SCENES[0]);
             View fade=new View(host);
             fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{INK,0x9909090c,0x2209090c,0x0009090c}));
-            addView(fade,new FrameLayout.LayoutParams(dp(width*.72f),-1,Gravity.END));
+                    new int[]{INK,0xb009090c,0x2009090c,0x0009090c,0x0009090c}));
+            addView(fade,new FrameLayout.LayoutParams(dp(width*.80f),-1,Gravity.END));
             View base=new View(host);
             base.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                     new int[]{INK,0x5509090c,0x0009090c}));
-            addView(base,new FrameLayout.LayoutParams(-1,dp(65),Gravity.BOTTOM));
+            addView(base,new FrameLayout.LayoutParams(-1,dp(43),Gravity.BOTTOM));
             indicators.setGravity(Gravity.CENTER_VERTICAL);
             if(animate)indicate();
         }
@@ -126,16 +127,42 @@ final class PreviewHome extends TvDesign {
         TextView tag=label("STREAMNOVA SPORTS",17,ICE,true);tag.setLetterSpacing(.19f);copy.addView(tag,-2,dp(42));
         LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
         TextView cta=primary("Explore Sports",sports);
-        cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
+        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(0xff08090c);cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
         item(buttons,action("TV guide",grid),111,38);
         copy.addView(hero.indicators,-2,dp(35));
         LinearLayout rows=column();rows.setPadding(dp(18),0,0,dp(9));page.addView(rows);
-        if(favourites.isEmpty())item(row(rows,"My favourites"),action("☆   Choose favourite channels",choose),254,46);
+        if(favourites.isEmpty()){
+            LinearLayout empty=new LinearLayout(context);lanes.add(empty);
+            empty.setGravity(Gravity.CENTER_VERTICAL);empty.setPadding(dp(4),0,0,0);rows.addView(empty,-1,dp(49));
+            LinearLayout choice=new LinearLayout(context);choice.setGravity(Gravity.CENTER_VERTICAL);
+            choice.addView(label("My favourites",17,WHITE,true),dp(144),-1);
+            TextView add=action("☆   Choose favourite channels",choose);choice.addView(add,dp(248),dp(37));
+            empty.addView(choice,-2,-1);
+        }
         else channels(rows,"My favourites",favourites,guide,watch);
         if(!recent.isEmpty()||!recentMedia.isEmpty())channels(rows,"Recently watched",recent,guide,watch);
         if(!unfinished.isEmpty()){
             LinearLayout row=row(rows,"Continue Watching");
             for(String k:unfinished)mediaTile(row,k,true);
+        }
+        if(!needsArt.isEmpty()){
+            String account=host.watchAccount();
+            for(boolean movie:new boolean[]{true,false}){
+                Set<String> ids=new HashSet<>();
+                String type=movie?"Movie/":"Series/";
+                for(String key:needsArt.keySet())if(key.startsWith(type))ids.add(key.substring(type.length()));
+                if(ids.isEmpty())continue;
+                Catalogue catalogue=host.catalogue(movie);
+                ChannelArt.recover(catalogue,ids,page,images->{
+                    if(!page.isAttachedToWindow()||!account.equals(host.watchAccount()))return;
+                    for(Map.Entry<String,String> entry:images.entrySet()){
+                        String key=type+entry.getKey();
+                        List<ImageView> views=needsArt.get(key);
+                        if(views!=null)for(ImageView view:views)
+                            if(view.getDrawable()==null)ChannelArt.history(account,key,entry.getValue(),view);
+                    }
+                });
+            }
         }
         page.post(()->{if(page.isAttachedToWindow()){cta.requestFocus();hero.postpone();}});
         return page;
@@ -154,8 +181,15 @@ final class PreviewHome extends TvDesign {
         int colour=COLOURS[list.indexOfChild(box)%COLOURS.length];
         GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{colour,0xff121429});
         panel.setCornerRadius(dp(4));picture.setBackground(panel);picture.setClipToOutline(true);
-        if(channel)picture.setPadding(dp(7),dp(3),dp(7),dp(32));
-        if(channel)ChannelArt.load(image,picture);else ChannelArt.history(host.watchAccount(),mediaKey,image,picture);
+        if(channel)picture.setPadding(dp(5),dp(1),dp(5),dp(29));
+        if(channel)ChannelArt.load(image,picture);
+        else{
+            ChannelArt.history(host.watchAccount(),mediaKey,image,picture);
+            if(image==null||image.isEmpty()){
+                if(!needsArt.containsKey(mediaKey))needsArt.put(mediaKey,new ArrayList<>());
+                needsArt.get(mediaKey).add(picture);
+            }
+        }
         box.addView(picture,-1,-1);
         LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(5),0,dp(5),dp(5));
         caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xe0060609,0x8709090c,0x0009090c}));

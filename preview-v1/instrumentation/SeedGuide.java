@@ -10,7 +10,8 @@ import java.util.zip.GZIPOutputStream;
 
 /** Local credentials, a previous snapshot and a full XMLTV refresh, isolated to the TV test install. */
 public final class SeedGuide extends Instrumentation {
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private boolean expire;
+    @Override public void onCreate(Bundle args){super.onCreate(args);expire=args!=null&&"yes".equals(args.getString("expireArt"));start();}
     private void checkProgrammeTimeline(){
         runOnMainSync(()->{
             try{
@@ -40,6 +41,11 @@ public final class SeedGuide extends Instrumentation {
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
+            if(expire){
+                File[] thumbs=new File(getTargetContext().getCacheDir(),"watch-images").listFiles();
+                if(thumbs!=null)for(File f:thumbs)if(!f.delete())throw new IOException();
+                result.putString("expired","yes");finish(Activity.RESULT_OK,result);return;
+            }
             checkProgrammeTimeline();
             getTargetContext().getSharedPreferences("tv_settings",0).edit().putString("server","http://127.0.0.1:18889").commit();
             // The fixture must stay in its first programme for the whole navigation test,
@@ -69,6 +75,9 @@ public final class SeedGuide extends Instrumentation {
                         if(n==6)title="Jornal da Tarde";
                         if(n==7&&t==2)title="Practice at Monza";
                         if(n==8&&t==0)title="Celtics vs Knicks";
+                        if(n==8&&t==2)title="NCAA Basketball: Duke vs Kentucky";
+                        if(n==8&&t==4)title="WNBA: Fever vs Aces";
+                        if(n==13&&t==0)title="UFC 309: Jones vs Miocic";
                         if(n==9&&t==2)title="Roma vs Sporting";
                         if(n==10&&t==0)title="United vs Arsenal (MW14) - Premier League 2026/27";
                         if(n==12&&t==0)title="TATA Indian Premier League: Rajasthan Royals vs Super Kings";

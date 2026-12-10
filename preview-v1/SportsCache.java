@@ -30,7 +30,7 @@ final class SportsCache {
     }
     SportPage.Index read(){
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(file.openRead())))){
-            if(in.readInt()!=2||in.readLong()!=fingerprint)return null;
+            if(in.readInt()!=3||in.readLong()!=fingerprint)return null;
             long age=System.currentTimeMillis()-in.readLong();
             if(age<0||age>86400000L)return null;
             Set<String> previous=new HashSet<>();
@@ -67,7 +67,7 @@ final class SportsCache {
         try{
             raw=file.startWrite();
             try(GZIPOutputStream zip=new GZIPOutputStream(raw);DataOutputStream out=new DataOutputStream(new BufferedOutputStream(zip))){
-                out.writeInt(2);out.writeLong(fingerprint);out.writeLong(System.currentTimeMillis());
+                out.writeInt(3);out.writeLong(fingerprint);out.writeLong(System.currentTimeMillis());
                 out.writeInt(hidden.size());for(String id:hidden)out.writeUTF(id);
                 out.writeInt(index.events.size());
                 for(SportPage.Event e:index.events){

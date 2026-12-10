@@ -1,6 +1,6 @@
 package net.streamnova.tv;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
@@ -14,10 +14,8 @@ final class MediaCategories extends TvDesign {
     final LinearLayout root;
     private final MainActivity activity;
     private final Runnable enterPosters;
-    private final ImageButton search;
     private final int firstProvider;
     private static final String SHELF="@library/";
-    private int returnCursor;
     static String shelfName(String id){return id.startsWith(SHELF)?id.substring(SHELF.length()):"";}
     private final View hero;
     private final CategorySettings prefs;
@@ -28,7 +26,7 @@ final class MediaCategories extends TvDesign {
     private final Chips chips=new Chips();
     private String selected="";
     private int cursor;
-    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,Runnable findTitle,View hero){
+    MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,View hero){
         super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
         categories.add(new Models.Category("",movies?"All movies":"All series"));
         for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched"})
@@ -53,15 +51,6 @@ final class MediaCategories extends TvDesign {
         strip.setOnFocusChangeListener((v,has)->redraw(cursor));
         strip.setOnClickListener(v->choose(categories.get(cursor)));
         root.addView(strip,new LinearLayout.LayoutParams(0,-1,1));
-        search=new ImageButton(activity);
-        search.setImageResource(android.R.drawable.ic_menu_search);
-        search.setColorFilter(WHITE);search.setContentDescription("Find a title");
-        focus(search,INK);search.setOnClickListener(v->findTitle.run());
-        root.addView(search,dp(42),-1);
-    }
-    void focusSearch(){
-        returnCursor=cursor;
-        search.requestFocus();
     }
     void showFavourites(){
         selected=SHELF+"Favourites";chips.notifyDataSetChanged();strip.scrollToPosition(0);
@@ -84,15 +73,10 @@ final class MediaCategories extends TvDesign {
             enterPosters.run();
             return true;
         }
-        if(search.hasFocus()){
-            if(key==KeyEvent.KEYCODE_DPAD_LEFT)focusChip(returnCursor);
-            return true;
-        }
         int dest=(onStrip?cursor:-1)+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
         if(dest< -1)activity.focusActiveTab();
         else if(dest<0)browseButton.requestFocus();
-        else if(dest==categories.size())focusSearch();
-        else focusChip(dest);
+        else if(dest<categories.size())focusChip(dest);
         return true;
     }
     private void focusChip(int index){
@@ -113,10 +97,11 @@ final class MediaCategories extends TvDesign {
         chips.notifyDataSetChanged();strip.scrollToPosition(0);
     }
     void initialFocus(){browseButton.requestFocus();}
-    void load(List<Models.Category> source){
+    void load(List<Models.Category> source,boolean popular,boolean trending){
         categories.subList(firstProvider,categories.size()).clear();
         categories.addAll(prefs.ordered(source,false));
-        for(String name:new String[]{"Popular","Trending"})categories.add(new Models.Category(SHELF+name,name));
+        if(popular)categories.add(new Models.Category(SHELF+"Popular","Popular"));
+        if(trending)categories.add(new Models.Category(SHELF+"Trending","Trending"));
         chips.notifyDataSetChanged();
     }
     private String name(Models.Category cat){return cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
@@ -159,11 +144,42 @@ final class MediaCategories extends TvDesign {
         }
     }
     private void browse(){
-        LinearLayout panel=column();panel.setPadding(dp(18),0,dp(18),0);
-        EditText filter=new EditText(activity);filter.setSingleLine();filter.setHint("Find a category");panel.addView(filter);
-        ListView list=new ListView(activity);panel.addView(list,-1,dp(262));
+        Dialog dialog=new Dialog(activity,android.R.style.Theme_Material_NoActionBar);
+        Window window=dialog.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(.65f);window.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        window.setWindowAnimations(0);
+        LinearLayout panel=column();panel.setPadding(dp(22),dp(16),dp(22),dp(12));
+        panel.setBackgroundColor(0xff101016);
+        TextView brand=label("STREAMNOVA",12,ICE,true);brand.setLetterSpacing(.18f);
+        panel.addView(brand,-1,dp(23));
+        panel.addView(label("Browse all categories",24,WHITE,true),-1,dp(46));
+        EditText filter=new EditText(activity);
+        filter.setSingleLine();filter.setTextSize(16);filter.setTextColor(WHITE);filter.setHintTextColor(MIST);
+        filter.setHint("Find a category");focus(filter,TILE);filter.setPadding(dp(14),0,dp(12),0);
+        filter.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        panel.addView(filter,-1,dp(42));
+        ListView list=new ListView(activity);list.setDivider(null);list.setDividerHeight(dp(4));
+        list.setSelector(shape(0xffa81231,WHITE));list.setPadding(dp(3),dp(10),dp(3),dp(8));
+        list.setClipToPadding(false);list.setVerticalScrollBarEnabled(true);
+        panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        TextView empty=label("No matching categories",16,MIST,false);
+        panel.addView(empty,new LinearLayout.LayoutParams(-1,0,1));list.setEmptyView(empty);
+        panel.addView(action("Close",dialog::dismiss),dp(100),dp(36));
+        dialog.setContentView(panel);
+        dialog.setCanceledOnTouchOutside(true);
+        filter.setOnEditorActionListener((v,k,e)->{
+            if(list.getCount()>0)list.requestFocus();
+            android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(filter.getWindowToken(),0);
+            return true;
+        });
         List<Models.Category> groups=new ArrayList<>();groups.add(categories.get(0));
-        groups.addAll(categories.subList(firstProvider,categories.size()));
+        for(boolean pinned:new boolean[]{true,false})
+            for(Models.Category c:categories.subList(firstProvider,categories.size()))
+                if(prefs.starred(c.id)==pinned)groups.add(c);
         List<Models.Category> filtered=new ArrayList<>(groups);
         BaseAdapter adapter=new BaseAdapter(){
             public int getCount(){return filtered.size();}
@@ -171,11 +187,15 @@ final class MediaCategories extends TvDesign {
             public long getItemId(int i){return i;}
             public View getView(int i,View reuse,ViewGroup parent){
                 TextView text=reuse==null?label("",17,WHITE,false):(TextView)reuse;
-                text.setPadding(dp(12),0,dp(12),0);text.setMinHeight(dp(42));text.setText(name(getItem(i)));return text;
+                Models.Category cat=getItem(i);
+                text.setPadding(dp(13),0,dp(13),0);text.setMinHeight(dp(41));
+                text.setMaxLines(2);text.setText(name(cat));text.setTextSize(15);
+                text.setCompoundDrawablesWithIntrinsicBounds(0,0,selected.equals(cat.id)?android.R.drawable.checkbox_on_background:0,0);
+                return text;
             }
         };
         list.setAdapter(adapter);
-        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle("Browse all categories").setView(panel).setNegativeButton("Close",null).create();
+
         list.setOnItemClickListener((parent,view,pos,id)->{
             Models.Category found=filtered.get(pos);dialog.dismiss();focusChip(categories.indexOf(found));choose(found);
         });
@@ -189,6 +209,12 @@ final class MediaCategories extends TvDesign {
             }
         });
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        dialog.show();list.requestFocus();
+        dialog.show();
+        window.setLayout(dp(Math.min(420,activity.getResources().getConfiguration().screenWidthDp*47/100)),-1);
+        if(!activity.getSharedPreferences("tv_settings",0).getBoolean("reduce_motion",false)){
+            panel.setTranslationX(-dp(130));panel.setAlpha(.35f);panel.animate().translationX(0).alpha(1f).setDuration(165).start();
+        }
+        list.requestFocus();
+        for(int i=0;i<groups.size();i++)if(selected.equals(groups.get(i).id)){list.setSelection(i);break;}
     }
 }

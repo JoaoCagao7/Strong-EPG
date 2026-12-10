@@ -32,15 +32,23 @@ final class ChannelArt {
             if(files!=null)for(File f:files)f.delete();
         }
     }
+    interface Recovered {void accept(java.util.Map<String,String> images);}
+    static void recover(Catalogue catalogue,java.util.Set<String> ids,View page,Recovered callback){
+        jobs.execute(()->{
+            java.util.Map<String,String> matches=catalogue.savedArt(ids);
+            if(!matches.isEmpty())page.post(()->callback.accept(matches));
+        });
+    }
     static void remember(android.content.Context c,String account,String title,String url){
         if(url==null||url.isEmpty())return;
         Bitmap art=cache.get("hero/"+url);
-        final Bitmap source=art==null?cache.get(url):art;
-        if(source==null)return;
+        final Bitmap prior=art==null?cache.get(url):art;
         File dest=thumb(c,account,title);
         int epoch=generation;
         jobs.execute(()->{
             try{
+                Bitmap source=prior!=null?prior:download(url,false);
+                if(source==null)return;
                 int w=source.getWidth(),h=source.getHeight();
                 float scale=Math.min(1f,384f/Math.max(w,h));
                 Bitmap tiny=Bitmap.createScaledBitmap(source,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),true);
@@ -65,11 +73,18 @@ final class ChannelArt {
         view.setTag(binding);
         int epoch=generation;
         jobs.execute(()->{
-            Bitmap stored=BitmapFactory.decodeFile(path.getPath());
+            Bitmap stored=path.isFile()?BitmapFactory.decodeFile(path.getPath()):null;
+            if(stored==null&&url!=null&&!url.isEmpty()&&epoch==generation){
+                Bitmap found=cache.get(url);
+                if(found==null)found=download(url,false);
+                if(found!=null&&epoch==generation){
+                    stored=found;cache.put(url,found);remember(view.getContext(),account,title,url);
+                }
+            }
+            final Bitmap picture=stored;
             view.post(()->{
                 if(epoch!=generation||!binding.equals(view.getTag()))return;
-                if(stored!=null)display(view,stored,false,true);
-                else landscape(url,view);
+                if(picture!=null)display(view,picture,false,true);
             });
         });
     }
@@ -84,27 +99,33 @@ final class ChannelArt {
         Bitmap previous=cache.get(key);
         if(previous!=null){display(view,previous,wide,landscape);return;}
         jobs.execute(()->{
+            Bitmap art=download(url,wide);
+            if(art!=null){cache.put(key,art);view.post(()->{if(binding.equals(view.getTag()))display(view,art,wide,landscape);});}
+        });
+    }
+    private static Bitmap download(String url,boolean wide){
+        if(url==null||!(url.startsWith("https://")||url.startsWith("http://")))return null;
             HttpURLConnection conn=null;
             try{
                 conn=(HttpURLConnection)new URL(url).openConnection();
                 conn.setConnectTimeout(2500);conn.setReadTimeout(3000);
                 try(InputStream in=conn.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream()){
                     byte[] block=new byte[8192];int n;
-                    while((n=in.read(block))!=-1){if(buf.size()+n>LIMIT)return;buf.write(block,0,n);}
+                    while((n=in.read(block))!=-1){if(buf.size()+n>LIMIT)return null;buf.write(block,0,n);}
                     byte[] bytes=buf.toByteArray();BitmapFactory.Options opt=new BitmapFactory.Options();
                     opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
-                    if(opt.outWidth<=0||opt.outHeight<=0)return;
+                    if(opt.outWidth<=0||opt.outHeight<=0)return null;
                     opt.inSampleSize=1;
                     while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>(wide?1280:512))opt.inSampleSize*=2;
                     opt.inJustDecodeBounds=false;Bitmap art=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
-                    if(art!=null){cache.put(key,art);view.post(()->{if(binding.equals(view.getTag()))display(view,art,wide,landscape);});}
+                    return art;
                 }
             }catch(IOException|RuntimeException ignored){}finally{if(conn!=null)conn.disconnect();}
-        });
+        return null;
     }
     private static void display(ImageView view,Bitmap art,boolean wide,boolean landscape){
         if(landscape)view.setScaleType(art.getWidth()>art.getHeight()*1.28f?ImageView.ScaleType.CENTER_CROP:
-                (wide?ImageView.ScaleType.FIT_END:ImageView.ScaleType.FIT_CENTER));
+                (wide?ImageView.ScaleType.FIT_END:ImageView.ScaleType.CENTER_CROP));
         view.setImageBitmap(art);view.setVisibility(View.VISIBLE);
     }
 }

@@ -81,19 +81,28 @@ final class LivePanel extends TvDesign {
     }
     void select(Models.Channel channel){
         if(tuned!=null&&tuned.id.equals(channel.id)&&player!=null){host.openLive(channel);return;}
-        release();tuned=null;highlight(channel);tuned=channel;resume();
+        tuned=null;highlight(channel);tuned=channel;
+        if(player!=null){
+            if(listener!=null)player.removeListener(listener);
+            player.stop();onAir.setVisibility(View.GONE);surface.setContentDescription(null);
+            startPreview(player);
+        }else resume();
     }
     void resume(){
         if(!root.isAttachedToWindow()||!host.inForeground())return;
         refresh();root.removeCallbacks(tick);root.postDelayed(tick,30000);
         if(tuned==null||player!=null||grid!=null)return;
+        ExoPlayer current=new ExoPlayer.Builder(host,new DefaultRenderersFactory(host).setEnableDecoderFallback(true))
+            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(6000,18000,550,2400).setTargetBufferBytes(16*1024*1024).build()).build();
+        player=current;surface.setPlayer(player);surface.setVisibility(View.VISIBLE);
+        startPreview(current);
+    }
+    private Player.Listener listener;
+    private void startPreview(ExoPlayer current){
         Intent source=host.liveIntent(tuned);
         String[] urls={source.getStringExtra("url_ts"),source.getStringExtra("url_hls"),source.getStringExtra("url_alt_ts"),source.getStringExtra("url_alt_hls")};
-        ExoPlayer current=new ExoPlayer.Builder(host,new DefaultRenderersFactory(host).setEnableDecoderFallback(true))
-            .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(5000,15000,850,1700).setTargetBufferBytes(16*1024*1024).build()).build();
-        player=current;surface.setPlayer(player);surface.setVisibility(View.VISIBLE);
         note.setText("Opening preview…");note.setVisibility(View.VISIBLE);
-        current.addListener(new Player.Listener(){
+        listener=new Player.Listener(){
             int index;
             public void onPlaybackStateChanged(int state){
                 if(player!=current)return;
@@ -111,11 +120,12 @@ final class LivePanel extends TvDesign {
                     current.setMediaItem(MediaItem.fromUri(urls[index]));current.prepare();current.play();
                 }else{release();tuned=null;note.setText("Preview unavailable  •  Press OK to retry");note.setVisibility(View.VISIBLE);}
             }
-        });
+        };
+        current.addListener(listener);
         current.setMediaItem(MediaItem.fromUri(urls[0]));current.prepare();current.play();
     }
     private void release(){
-        ExoPlayer old=player;player=null;
+        ExoPlayer old=player;player=null;listener=null;
         surface.setPlayer(null);surface.setVisibility(View.GONE);surface.setContentDescription(null);
         onAir.setVisibility(View.GONE);if(old!=null)old.release();
     }

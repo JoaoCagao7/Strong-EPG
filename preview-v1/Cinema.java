@@ -309,9 +309,19 @@ final class Cinema extends TvDesign {
                 itemView.setOnClickListener(v->{dialog.dismiss();open.open(ep);});
             }
         }
-        private void episodes(FrameLayout panel,List<Entry> entries,Pick open,int start) {
+        private void episodes(FrameLayout panel,List<Entry> entries,Pick open,int start,TextView tab) {
             panel.removeAllViews();
-            RecyclerView row=new RecyclerView(context);
+            RemoteGrid row=new RemoteGrid(context,0,1,tab::requestFocus);
+            row.setVerticalScrollBarEnabled(true);
+            tab.setOnKeyListener((v,k,event)->{
+                if(k==android.view.KeyEvent.KEYCODE_DPAD_UP){
+                    if(event.getAction()==0)actions.getChildAt(0).requestFocus();
+                    return true;
+                }
+                if(k!=android.view.KeyEvent.KEYCODE_DPAD_DOWN)return false;
+                if(event.getAction()==android.view.KeyEvent.ACTION_DOWN)row.go(Math.max(0,start));
+                return true;
+            });
             LinearLayoutManager manager=new LinearLayoutManager(context);
             row.setLayoutManager(manager);row.setItemAnimator(null);
             row.setAdapter(new RecyclerView.Adapter<EpisodeRow>(){
@@ -328,26 +338,45 @@ final class Cinema extends TvDesign {
             row.setPadding(dp(32),dp(6),dp(32),dp(6));
             tabs.addView(row);
             body.addView(tabs);
+            TextView counter=label("",13,MIST,true);
+            counter.setPadding(dp(39),0,0,0);body.addView(counter,-1,dp(26));
             FrameLayout panel=new FrameLayout(context);
             panel.setPadding(dp(28),0,dp(28),0);
             body.addView(panel,-1,dp(235));
             TextView active=null;
+            final View[] currentTab={null};
+            for(int i=0;i<actions.getChildCount();i++){
+                actions.getChildAt(i).setOnKeyListener((v,k,event)->{
+                    if(k!=android.view.KeyEvent.KEYCODE_DPAD_DOWN||currentTab[0]==null)return false;
+                    if(event.getAction()==0)currentTab[0].requestFocus();
+                    return true;
+                });
+            }
             for(List<Entry> season:seasons){
                 TextView tab=action("Season "+season.get(0).season,()->{});
                 item(row,tab,113,37);
                 tab.setOnClickListener(v->{
+                    if(currentTab[0]==v)return;
+                    currentTab[0]=v;
                     for(int i=0;i<row.getChildCount();i++){
                         View child=row.getChildAt(i);
+                        child.setOnKeyListener(null);
                         focus(child,child==v?0xff90152d:TILE);
                     }
-                    panel.getLayoutParams().height=dp(Math.min(235,season.size()*81));
-                    episodes(panel,season,open,season.indexOf(resume));
+                    counter.setText(season.size()+(season.size()==1?" episode":" episodes")+(season.size()>3?"    •    ↓  Scroll for more":""));
+                    panel.getLayoutParams().height=dp(Math.min(324,season.size()*81));
+                    episodes(panel,season,open,season.indexOf(resume),tab);
                 });
                 if(season.contains(resume)||active==null)active=tab;
             }
             if(active!=null)active.performClick();
+            for(int i=0;i<row.getChildCount();i++){
+                View tab=row.getChildAt(i);
+                tab.setOnFocusChangeListener((v,on)->{if(on)v.performClick();});
+            }
         }
         void show(){
+            if(!movie&&actions.getChildCount()>0)actions.getChildAt(0).setFocusableInTouchMode(true);
             dialog.show();
             if(actions.getChildCount()>0)actions.getChildAt(0).requestFocus();
         }

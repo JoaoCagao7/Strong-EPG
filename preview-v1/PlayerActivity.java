@@ -87,9 +87,9 @@ public final class PlayerActivity extends Activity {
         }
     }
     private void trackStall(int state){
-        if(!vod()||player==null)return;
+        if(player==null)return;
         long now=android.os.SystemClock.elapsedRealtime();
-        if(state==Player.STATE_BUFFERING&&playbackStarted&&played&&!scrubbing&&player.getPlayWhenReady()
+        if(state==Player.STATE_BUFFERING&&playbackStarted&&(played||!vod())&&!scrubbing&&player.getPlayWhenReady()
                 &&now-lastSeek>2000&&stalledAt==0)stalledAt=now;
         if(state!=Player.STATE_BUFFERING&&stalledAt!=0){
             long delay=now-stalledAt;stalledAt=0;
@@ -97,12 +97,16 @@ public final class PlayerActivity extends Activity {
             stallCount++;stallMillis+=delay;
             androidx.media3.common.Format f=player.getVideoFormat();
             String quality=f==null||f.height<=0?"":(" • "+f.height+"p");
-            getSharedPreferences("support",0).edit().putString("stalls","Last affected video"+quality+" • "+
+            getSharedPreferences("support",0).edit().putString("stalls",(vod()?"Last affected video":"Last affected live channel")+quality+" • "+
                 stallCount+" stalls • "+stallMillis+" ms total • last "+delay+" ms").apply();
         }
     }
     private final Runnable checkpoint=new Runnable(){public void run(){
-        saveProgress();if(player!=null&&player.isPlaying())mainHandler.postDelayed(this,5000);
+        saveProgress();
+        if(player!=null&&player.isPlaying()){
+            updateNext();
+            mainHandler.postDelayed(this,getIntent().hasExtra("next_episode")?2000:5000);
+        }
     }};
     private void saveProgress(){
         if(history==null||player==null||!played||ended)return;
@@ -194,7 +198,8 @@ public final class PlayerActivity extends Activity {
             buffers.setBufferDurationsMs(35000,90000,1800,6000)
                 .setTargetBufferBytes((small?24:56)*1024*1024)
                 .setPrioritizeTimeOverSizeThresholds(false);
-        }else buffers.setBufferDurationsMs(15000,60000,1000,2500);
+        }else buffers.setBufferDurationsMs(18000,60000,650,4000)
+                .setTargetBufferBytes((small?24:48)*1024*1024);
         DefaultLoadControl loadControl=buffers.build();
         androidx.media3.exoplayer.DefaultRenderersFactory renderers=new androidx.media3.exoplayer.DefaultRenderersFactory(this);
         renderers.setEnableDecoderFallback(vod());
@@ -221,6 +226,12 @@ public final class PlayerActivity extends Activity {
             @Override public void onPlaybackStateChanged(int state) {
                 trackStall(state);
                 if(state==Player.STATE_READY){
+                    if(!vod()&&!playbackStarted){
+                        long elapsed=android.os.SystemClock.elapsedRealtime()-openingAt;
+                        String type=local?"HLS rewind":isHls(options.get(optionIndex))?"HLS":"TS";
+                        getSharedPreferences("support",0).edit().putString("liveStart",type+" ready in "+elapsed+" ms").apply();
+                        android.util.Log.i("StreamNovaTune",type+" ready ms="+elapsed);
+                    }
                     playbackStarted=true;
                     mainHandler.removeCallbacks(slowBufferNotice);
                     info.setVisibility(View.GONE);
@@ -281,6 +292,20 @@ public final class PlayerActivity extends Activity {
         }
     }
 
+    private TextView nextChip;
+    private boolean dismissedNext,runCountdown;
+    private void nextEpisode(){
+        if(isFinishing()||!getIntent().hasExtra("next_episode"))return;
+        setResult(RESULT_OK);finish();
+    }
+    private void updateNext(){
+        if(nextChip==null||player==null)return;
+        long length=player.getDuration(),left=length-player.getCurrentPosition();
+        boolean near=length>0&&left>0&&left<=Math.min(30000L,length/4);
+        if(!near)dismissedNext=false;
+        boolean show=near&&!ended&&!scrubbing&&!dismissedNext&&panel.getVisibility()!=View.VISIBLE;
+        nextChip.setVisibility(show?View.VISIBLE:View.GONE);
+    }
     private android.app.AlertDialog nextPrompt;
     private final Runnable countdown=new Runnable(){
         int seconds=10;
@@ -294,6 +319,7 @@ public final class PlayerActivity extends Activity {
     private void offerNext(){
         String next=getIntent().getStringExtra("next_episode");
         if(isFinishing())return;
+        if(nextChip!=null)nextChip.setVisibility(View.GONE);
         if(next==null){
             new android.app.AlertDialog.Builder(this).setTitle(channelName)
                 .setMessage("Playback complete")
@@ -308,7 +334,7 @@ public final class PlayerActivity extends Activity {
             .setPositiveButton("Play now",(d,w)->{setResult(RESULT_OK);finish();})
             .setNegativeButton("Cancel",(d,w)->finish())
             .setOnCancelListener(d->finish()).show();
-        if(automatic)countdown.run();
+        runCountdown=automatic;if(automatic)countdown.run();
     }
     private boolean isHls(String url){
         return url!=null && url.toLowerCase(Locale.US).contains(".m3u8");
@@ -319,7 +345,7 @@ public final class PlayerActivity extends Activity {
             !options.contains(url))options.add(url);
     }
 
-    private long tunedAt;
+    private long tunedAt,openingAt;
     private LiveBuffer recording;
     private MultiView multi;
     private int session;
@@ -331,13 +357,18 @@ public final class PlayerActivity extends Activity {
     }
     private void direct(String url){
         MediaItem.Builder builder=new MediaItem.Builder().setUri(url);
-        if(isHls(url))builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+        if(isHls(url)){
+            builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+            if(!vod())builder.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
+                .setTargetOffsetMs(LiveBuffer.LIVE_MS).setMaxPlaybackSpeed(1f).build());
+        }
         if(history!=null)player.setMediaItem(builder.build(),getIntent().getLongExtra("watch_position",0));
         else player.setMediaItem(builder.build());
         player.prepare();player.play();
     }
     private void playOption(){
         if(player==null)return;
+        if(!vod()){openingAt=android.os.SystemClock.elapsedRealtime();stallCount=0;stallMillis=stalledAt=lastSeek=0;}
         playbackStarted=false;updateQuality(0,0);
         mainHandler.removeCallbacks(slowBufferNotice);
         String url=options.get(optionIndex);
@@ -359,11 +390,11 @@ public final class PlayerActivity extends Activity {
             }
             recording=new LiveBuffer(new java.io.File(parent,java.util.UUID.randomUUID().toString()),new java.net.URL(url),minutes,
                 new LiveBuffer.Listener(){
-                    public void ready(java.io.File playlist){runOnUiThread(()->{
+                    public void ready(java.io.File playlist,long windowStart){runOnUiThread(()->{
                         if(token!=session||player==null)return;
-                        local=true;
+                        tunedAt=windowStart;local=true;
                         MediaItem item=new MediaItem.Builder().setUri(android.net.Uri.fromFile(playlist)).setMimeType(MimeTypes.APPLICATION_M3U8)
-                            .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(1800).setMaxPlaybackSpeed(1f).build()).build();
+                            .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(LiveBuffer.LIVE_MS).setMaxPlaybackSpeed(1f).build()).build();
                         player.setMediaItem(item);player.prepare();player.play();
                     });}
                     public void unavailable(){runOnUiThread(()->{if(token==session&&player!=null){stopRecording();direct(url);}});}
@@ -463,7 +494,7 @@ public final class PlayerActivity extends Activity {
             if(ch.id.equals(getIntent().getStringExtra("channel_id"))){fullScreen();return;}
             host.remember(ch.id);
             setIntent(host.liveIntent(ch).putExtra("guide_preview",true));
-            player.stop();player.clearMediaItems();channelName=ch.display;
+            player.stop();channelName=ch.display;
             playerView.setContentDescription("Live preview • "+channelName);
             loadOptions();playOption();
         },this::fullScreen);
@@ -620,8 +651,13 @@ public final class PlayerActivity extends Activity {
         MainActivity host=MainActivity.playerHost.get();
         if(episode!=null&&!episode.isEmpty()&&host!=null&&host.library!=null)
             ui.item(actions,ui.action("Episodes",()->{if(host.library!=null)host.library.chooseEpisode(this);}),95,40);
-        if(getIntent().hasExtra("next_episode"))
-            ui.item(actions,ui.action("Next episode",()->{setResult(RESULT_OK);finish();}),122,40);
+        if(getIntent().hasExtra("next_episode")){
+            ui.item(actions,ui.action("Next episode",this::nextEpisode),122,40);
+            nextChip=ui.primary("Next episode   ▶",this::nextEpisode);
+            FrameLayout.LayoutParams chip=new FrameLayout.LayoutParams(ui.dp(158),ui.dp(44),Gravity.BOTTOM|Gravity.END);
+            chip.setMargins(0,0,ui.dp(26),ui.dp(32));
+            nextChip.setVisibility(View.GONE);root.addView(nextChip,chip);
+        }
         ui.item(actions,ui.action("Speed",tools::speed),78,40);
         ui.item(actions,ui.action("Picture size",tools::aspect),112,40);
         root.addView(panel,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
@@ -635,6 +671,7 @@ public final class PlayerActivity extends Activity {
         refreshPanel();mainHandler.postDelayed(this,scrubbing?150:500);
     }};
     private void showPanel(){
+        if(nextChip!=null)nextChip.setVisibility(View.GONE);
         panel.setVisibility(View.VISIBLE);
         actions.setVisibility(scrubbing?View.GONE:View.VISIBLE);
         if(!scrubbing)pauseAction.requestFocus();else timeline.requestFocus();
@@ -653,7 +690,7 @@ public final class PlayerActivity extends Activity {
         long pos=scrubbing?target(start,len)-start:player.getCurrentPosition();
         if(!timeline.isPressed())timeline.setProgress(len==0?0:(int)(10000L*pos/len));
         String time=vod()?durationText(pos)+"   /   "+durationText(len)+"     −"+durationText(len-pos):
-            clock(start+pos)+"     "+(len-pos<=1800?"LIVE":"−"+durationText(len-pos)+" from live");
+            clock(start+pos)+"     "+(len-pos<=LiveBuffer.LIVE_MS+1000?"LIVE":"−"+durationText(len-pos)+" from live");
         labelIfChanged(positionLabel,scrubbing?(pending.rate==0?"Manual   •   ":(pending.direction<0?"◀◀  ":"▶▶  ")+pending.speed()+"×     ")+time+"      OK to play   •   Back to cancel":time);
         labelIfChanged(pauseAction,player.getPlayWhenReady()?"Pause":"Play");
     }
@@ -737,6 +774,12 @@ public final class PlayerActivity extends Activity {
             return super.dispatchKeyEvent(event);
         }
         if(key!=android.view.KeyEvent.KEYCODE_BACK && waitingForBack)cancelBack();
+        if(nextChip!=null&&nextChip.isShown()&&(key==23||key==66||key==160||key==4)){
+            if(event.getAction()==android.view.KeyEvent.ACTION_UP){
+                if(key==4){dismissedNext=true;nextChip.setVisibility(View.GONE);}else nextEpisode();
+            }
+            return true;
+        }
         if(player!=null&&playbackStarted&&premiumKey(event))return true;
         if(!vod()&&host!=null){
             boolean up=key==19||key==166,down=key==20||key==167;
@@ -768,7 +811,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         GuideReminders.resume();
-        if(nextPrompt!=null)countdown.run();
+        if(nextPrompt!=null&&runCountdown)countdown.run();
     }
     @Override protected void onPause(){
         cancelBack();

@@ -14,6 +14,7 @@ class TV(Fixture):
     for pos,name in enumerate(["PT | Sport TV 1","PT | DAZN 2","PT | RTP 1","Formula 1","NBA TV","UEFA Champions League","Premier League","PT | Benfica TV"]):
         large[pos]["name"]=name
     real_uhd=False
+    mountains=0
     catalogue_requests={"get_vod_streams":0,"get_series":0}
     segments=0
     tuned=set()
@@ -51,7 +52,11 @@ class TV(Fixture):
             replies[action]["episodes"]["1"]=[
                 {"id":"901","title":"First chapter","episode_num":1,"container_extension":"mp4"},
                 {"id":"902","title":"Next chapter","episode_num":2,"container_extension":"mp4"}]
+            seasons=replies[action]["episodes"]
+            seasons["1"].extend({"id":str(900+n),"title":"Chapter "+str(n),"episode_num":n,"container_extension":"mp4"} for n in range(3,25))
+            seasons["2"]=[{"id":str(950+n),"title":"Return "+str(n),"episode_num":n,"container_extension":"mp4"} for n in range(1,23)]
         if path.startswith("/art/"):
+            if path.endswith("mountains.webp"):TV.mountains+=1
             art="aurora.webp" if path.endswith("mountains.webp") else "stadium.webp" if path.endswith(("four.webp","stadium.webp")) else "ice.webp"
             payload=(Path("preview-v1")/art).read_bytes();mime="image/webp"
         elif path=="/player_api.php" and action in replies:
@@ -148,12 +153,26 @@ visible("Sign in",click=True)
 section_link("Search");type_in("Search channels, programmes, movies and series","Grid")
 visible("Filter: Series",click=True);visible("40 titles")
 visible("Grid Series 0",click=True);focused("Grid Series 0");key("DPAD_CENTER")
-visible("First chapter");visible("Next chapter");visible("Play S1 E1",click=True)
+visible("First chapter");visible("Next chapter");focused("Play S1 E1")
+key("DPAD_DOWN");focused("Season 1");key("DPAD_DOWN");focused("First chapter")
+adb("shell","input","keyevent",*(["20"]*23));focused("Chapter 24");shot("episode-24")
+adb("shell","input","keyevent",*(["19"]*24));focused("Season 1")
+key("DPAD_RIGHT");focused("Season 2");key("DPAD_DOWN");focused("Return 1")
+adb("shell","input","keyevent",*(["20"]*21));focused("Return 22");shot("episode-22")
+adb("shell","input","keyevent",*(["19"]*22));focused("Season 2")
+key("DPAD_LEFT");focused("Season 1");key("DPAD_UP");focused("Play S1 E1");key("DPAD_CENTER")
+print("Rapid remote traversal of 24 and 22 episodes passed.",flush=True)
 visible("Play now","Up next • S1 E2 • Next chapter",timeout=25);shot("up-next")
 deadline=time.monotonic()+25
 while "902.mp4" not in TV.vod and time.monotonic()<deadline:time.sleep(.3)
 assert {"901.mp4","902.mp4"}<=TV.vod and blue_frame(10),"Autoplay did not open and render the next episode"
 print("::notice title=Android TV autoplay::Up next countdown played the second episode and rendered video.",flush=True)
+key("DPAD_CENTER");visible("Next episode");shot("next-controls");key("BACK")
+visible("Next episode   ▶",timeout=65);shot("next-overlay");key("DPAD_CENTER")
+end=time.monotonic()+15
+while "903.mp4" not in TV.vod and time.monotonic()<end:time.sleep(.3)
+assert "903.mp4" in TV.vod and blue_frame(8)
+print("Next episode control, end-of-episode overlay and playback passed.",flush=True)
 # Restore the untouched test fixture so the other tests start without any watch history.
 assert "Success" in adb("shell","pm","clear","net.streamnova.tv.preview")
 assert "fixture=ready" in adb("shell","am","instrument","-w","net.streamnova.fixture/.SeedGuide")
@@ -277,6 +296,10 @@ key("BACK");visible("Categories")
 section_link("Sports");visible("NFL");shot("sports")
 visible("On now");visible("Watch event")
 assert 'text="Portuguese Sports"' not in adb("exec-out","uiautomator","dump","/dev/tty")
+assert 'text="UFC"' not in adb("exec-out","uiautomator","dump","/dev/tty")
+visible("NBA",click=True);visible("Celtics vs Knicks");shot("sports-nba")
+basketball=adb("exec-out","uiautomator","dump","/dev/tty")
+assert not any(x in basketball for x in ["Duke","Kentucky","Fever","Aces","Miocic"])
 visible("Soccer",click=True);visible("Liga Portugal",click=True);visible("Portuguese channels")
 visible("RTP 1");visible("Sport TV 1")
 visible("Benfica vs Porto");shot("sports-portuguese")
@@ -305,10 +328,9 @@ def traverse_categories(section):
     for _ in range(5):adb("shell","input","keyevent",*(["22"]*30))
     focused("4K-TOP")
     assert 'text="4K-TOP"' in adb("exec-out","uiautomator","dump","/dev/tty"),"Final chip is offscreen"
-    key("DPAD_RIGHT");focused("Popular");key("DPAD_RIGHT");focused("Trending")
-    adb("shell","input","keyevent","--longpress","22");focused("Find a title")
-    key("DPAD_LEFT");focused("Trending");key("DPAD_LEFT");focused("Popular")
-    key("DPAD_LEFT");focused("4K-TOP")
+    adb("shell","input","keyevent","--longpress","22");focused("4K-TOP")
+    tree=adb("exec-out","uiautomator","dump","/dev/tty")
+    assert not any(x in tree for x in ['text="Popular"','text="Trending"','Find a title'])
     key("DPAD_CENTER");visible("1 title");focused("4K-TOP")
     if section=="Series":
         key("DPAD_UP");focused("Choose season");key("DPAD_DOWN");focused("4K-TOP")
@@ -436,8 +458,11 @@ visible("Regional",click=True);visible("QA Sports",click=True);visible("Actions 
 visible("Merge selected",click=True);type_in("Category name","Combined");visible("Merge",click=True)
 visible("Combined");key("BACK")
 adb("shell","am","force-stop","net.streamnova.tv.preview")
+assert "expired=yes" in adb("shell","am","instrument","-w","-e","expireArt","yes","net.streamnova.fixture/.SeedGuide")
+TV.mountains=0
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 check_home(True);shot("cold-home")
+assert TV.mountains>0,"No attempt to recover pre-upgrade artwork from saved catalogue"
 section_link("Live TV");visible("Combined",click=True);visible("COMBINED  (15004)")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Formula 1"')<tree.index('text="NBA TV"'),"Merged channels are not sorted"
@@ -514,14 +539,15 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     section_link(section);visible("Browse all",click=True);visible("Collection 2",click=True)
     visible("40 titles");visible(prefix+"2",click=True);key("DPAD_UP");focused("Collection 2")
     key("DPAD_DOWN");visible(prefix+"2");hold(prefix+"2");visible("Open");key("BACK")
-    for step in range(4):
-        key("DPAD_DOWN");time.sleep(.2)
+    adb("shell","input","keyevent",*(["20"]*16))
+    time.sleep(.4)
     def poster_focus():
         xml=adb("exec-out","uiautomator","dump","/dev/tty")
         nodes=ET.fromstring(xml[xml.index("<hierarchy"):xml.index("</hierarchy>")+len("</hierarchy>")])
         return next((n.get("content-desc","") for n in nodes.iter("node") if n.get("focused")=="true"),"")
     current=poster_focus()
-    assert current.startswith(prefix) and int(current[len(prefix):])>=12,current
+    assert current.startswith(prefix) and int(current[len(prefix):])>=35,current
+    shot("fast-"+section)
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
 section_link("Live TV");visible("Regional")
@@ -557,6 +583,7 @@ print("Second account using identical provider IDs did not inherit favourites or
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")
 print("Movies and Series passed continuous remote scrolling and exact poster focus on Back.")
 print("Verified film and episode progress after process restart, title favourites, filtered search, bulk selection recovery, long press, and continuous scrolling.")
+print(adb("logcat","-d","-s","StreamNovaTune:I")[-1200:])
 logs=(Path(os.environ["RUNNER_TEMP"])/"navigation-timings.log").read_text(errors="replace")
 logs+=adb("logcat","-d","-s","StreamNovaGuide:I","StreamNovaSports:I")
 assert "open memory ms=" in logs and "StreamNovaSports: restore ms=" in logs,logs

@@ -80,6 +80,36 @@ final class Catalogue {
             if(!invalid)tmp.renameTo(file);
         }finally{tmp.delete();}
     }
+    // Recover pre-upgrade thumbnails from the current account's local catalogue
+    // without fetching the playlist or instantiating thousands of title objects.
+    Map<String,String> savedArt(Set<String> ids){
+        Map<String,String> result=new HashMap<>();
+        if(invalid||!file.isFile())return result;
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file),65536))){
+            int groups=in.readInt();if(groups<1||groups>50000)return result;
+            Set<String> restricted=new HashSet<>();
+            while(groups-->0){String id=in.readUTF();if(Discovery.adult(in.readUTF()))restricted.add(id);}
+            int count=in.readInt();if(count<1||count>500000)return result;
+            while(count-->0&&!ids.isEmpty()&&!invalid){
+                skipField(in);
+                String id=in.readUTF();
+                if(!ids.remove(id)){
+                    for(int i=0;i<11;i++)skipField(in);
+                    skipBytes(in,25);continue;
+                }
+                String poster=in.readUTF();skipField(in);skipField(in);String group=in.readUTF();
+                for(int i=0;i<5;i++)skipField(in);
+                String backdrop=in.readUTF();skipField(in);skipBytes(in,24);
+                if(!in.readBoolean()&&!restricted.contains(group))
+                    result.put(id,backdrop.startsWith("http")?backdrop:poster);
+            }
+        }catch(IOException|RuntimeException ignored){result.clear();}
+        return result;
+    }
+    private static void skipField(DataInputStream in)throws IOException{skipBytes(in,in.readUnsignedShort());}
+    private static void skipBytes(DataInputStream in,int length)throws IOException{
+        if(in.skipBytes(length)!=length)throw new EOFException();
+    }
     private Data read()throws IOException{
         List<Entry> titles=new ArrayList<>();
         List<Models.Category> groups=new ArrayList<>();

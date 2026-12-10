@@ -217,11 +217,6 @@ final class LibraryPage extends TvDesign {
             root.addView(header,-1,dp(Math.min(255,context.getResources().getConfiguration().screenHeightDp*45/100)));
             featured=new FrameLayout(context){
                 @Override public boolean dispatchKeyEvent(KeyEvent event){
-                    if(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT&&rail!=null&&findFocus()!=null
-                            &&findFocus().focusSearch(View.FOCUS_RIGHT)==null){
-                        if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSearch();
-                        return true;
-                    }
                     if(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_DOWN&&rail!=null){
                         if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSelected();
                         return true;
@@ -238,14 +233,10 @@ final class LibraryPage extends TvDesign {
                 String shelf=MediaCategories.shelfName(id);
                 if(input.length()>0)input.setText("");
                 selectedGroup=shelf.isEmpty()?id:"";collection=shelf;search();
-            },this::focusPosters,()->{
-                if(input.getParent()!=null)((ViewGroup)input.getParent()).removeView(input);
-                new AlertDialog.Builder(owner).setTitle("Search "+mode.toLowerCase(Locale.ROOT)).setView(input)
-                    .setPositiveButton("Done",null).setNeutralButton("Clear",(d,w)->input.setText("")).show();
-            },featured);
+            },this::focusPosters,featured);
             root.addView(rail.root,-1,dp(38));
         }else results.addView(status,-1,dp(32));
-        grid=new RecyclerView(context);
+        grid=rail==null?new RecyclerView(context):new RemoteGrid(context,1,columns,rail::focusSelected);
         GridLayoutManager layout=new GridLayoutManager(context,columns);
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
             public int getSpanSize(int position){return (pad==null?position==0:headers.get(position)!=null)?columns:1;}
@@ -266,12 +257,7 @@ final class LibraryPage extends TvDesign {
     }
     private void focusPosters(){
         if(matches.isEmpty()){return;}
-        RecyclerView.ViewHolder first=grid.findViewHolderForAdapterPosition(1);
-        if(first!=null){first.itemView.requestFocus();return;}
-        grid.scrollToPosition(1);grid.postOnAnimation(()->{
-            RecyclerView.ViewHolder poster=grid.findViewHolderForAdapterPosition(1);
-            if(poster!=null&&rail.root.hasFocus())poster.itemView.requestFocus();
-        });
+        ((RemoteGrid)grid).go(1);
     }
     private List<Entry> library(String type)throws Exception{
         if(cache.containsKey(type))return cache.get(type);
@@ -391,7 +377,7 @@ final class LibraryPage extends TvDesign {
                 newTitles=latest;popular=ranked;trending=hot;
                 if(rail!=null&&!categoriesLoaded){
                     List<Models.Category> available=groups.get(section.equals("Movies")?"Movie":"Series");
-                    if(available!=null){rail.load(available);categoriesLoaded=true;}
+                    if(available!=null){rail.load(available,!ranked.isEmpty(),!hot.isEmpty());categoriesLoaded=true;}
                 }
                 catalogueMatches=results;applyCollection();openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
             }});
@@ -447,6 +433,7 @@ final class LibraryPage extends TvDesign {
         TextView heading=label(section,20,WHITE,true);heading.setPadding(dp(14),0,0,0);featured.addView(heading,-2,dp(39));
     }
     private void render(){
+        if(grid instanceof RemoteGrid)((RemoteGrid)grid).cancelMove();
         posters.notifyDataSetChanged();
         int count=matches.size();
         status.setText(count==0?"No matches":count+(count==1?" title":" titles"));
@@ -515,12 +502,6 @@ final class LibraryPage extends TvDesign {
             card.kind.setText(e.channel==null?e.type:"Live TV  •  "+e.summary);
             card.itemView.setContentDescription(e.programme!=null?e.name+", "+e.summary:
                     collection.isEmpty()?e.name:collection+", "+e.name);
-            card.itemView.setOnKeyListener((v,k,event)->{
-                int at=card.getBindingAdapterPosition();
-                if(rail==null||k!=KeyEvent.KEYCODE_DPAD_UP||at<1||at>columns)return false;
-                if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSelected();
-                return true;
-            });
             attachMenu(card.itemView,e,collection.equals("Recently watched")||collection.equals("Continue Watching"));card.itemView.setOnClickListener(v->select(e));
         }
     }
