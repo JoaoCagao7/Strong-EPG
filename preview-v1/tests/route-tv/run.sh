@@ -10,7 +10,9 @@ javac -source 8 -target 8 -classpath "$android" -d "$out/classes" preview-v1/{Pr
 "$sdk/aapt2" link --manifest "$src/AndroidManifest.xml" -I "$android" -o "$out/check.apk"
 (cd "$out" && zip -q check.apk classes.dex)
 "$sdk/zipalign" -f 4 "$out/check.apk" "$out/aligned.apk"
-"$sdk/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out "$out/signed.apk" "$out/aligned.apk"
+keytool -genkeypair -noprompt -alias routecheck -keyalg RSA -keysize 2048 -validity 2 \
+  -keystore "$out/fixture.p12" -storetype PKCS12 -storepass android -keypass android -dname "CN=Disposable Route Test"
+"$sdk/apksigner" sign --ks "$out/fixture.p12" --ks-pass pass:android --out "$out/signed.apk" "$out/aligned.apk"
 adb install "$out/signed.apk"
 adb shell appops set net.streamnova.routecheck ACTIVATE_VPN allow
 adb shell am instrument -w net.streamnova.routecheck/net.streamnova.tv.RouteProbe | tee "$out/result"
