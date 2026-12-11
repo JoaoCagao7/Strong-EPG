@@ -7,8 +7,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 /** Interact with exact accessibility nodes even when the old TV keyboard moves the form. */
 public final class AccountUi extends Instrumentation {
-    private Bundle args;
-    @Override public void onCreate(Bundle args){super.onCreate(args);this.args=args;start();}
+    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
     private AccessibilityNodeInfo search(AccessibilityNodeInfo node,String label){
         if(node==null)return null;
         if(label.contentEquals(node.getText()==null?"":node.getText())
@@ -46,16 +45,12 @@ public final class AccountUi extends Instrumentation {
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
-            String label=args.getString("label");
-            if(label!=null)click(label);
-            else{
-                set("http://streamnova.net","http://127.0.0.1:18888");
-                set("Username","fixture");
-                set("Password","fixture");
-                find("http://127.0.0.1:18888");
-                click("I understand this HTTP server is unencrypted.");
-                click("Sign in");
-            }
+            set("http://streamnova.net","http://127.0.0.1:18888");
+            set("Username","fixture");
+            set("Password","fixture");
+            find("http://127.0.0.1:18888");
+            click("I understand this HTTP server is unencrypted.");
+            click("Sign in");
             result.putString("ui","ok");finish(Activity.RESULT_OK,result);
         }catch(Throwable e){result.putString("failure",e.toString());finish(Activity.RESULT_CANCELED,result);}
     }

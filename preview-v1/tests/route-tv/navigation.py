@@ -1,7 +1,6 @@
 """Keep one real account across signed upgrades and open Settings with the D-pad."""
 import os
 import re
-import shlex
 import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -20,21 +19,15 @@ def focus():
     node = next((n for n in root.iter("node") if n.get("focused") == "true"), None)
     return "" if node is None else node.get("content-desc") or node.get("text", "")
 
-def click(label=None):
-    args = ["am","instrument","-w"]
-    if label is not None:
-        args.extend(["-e","label",label])
-    args.append("net.streamnova.routecheck/net.streamnova.tv.AccountUi")
-    report = adb("shell",shlex.join(args))
-    assert "ui=ok" in report, report
-
 try:
     start()
-    click()
-    click("⚙ Manage categories")
-    click(CATEGORY)
-    click("★ Add to favourite categories")
-    click("Close")
+    report = adb("shell","am","instrument","-w","net.streamnova.routecheck/net.streamnova.tv.AccountUi")
+    assert "ui=ok" in report, report
+    visible("⚙ Manage categories", click=True)
+    visible("Manage categories")
+    visible(CATEGORY, click=True)
+    visible("★ Add to favourite categories", click=True)
+    visible("Close", click=True)
     visible("★ " + CATEGORY)
     owner = adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv")
     for apk in (temp/"route-fixture/baseline.apk", temp/("StreamNovaTV-v"+os.environ["STREAMNOVA_VERSION"]+".apk")):
@@ -61,10 +54,10 @@ try:
     assert focus() == "Favourites"
     key("DPAD_DOWN")
     key("DPAD_CENTER")
-    click("Live TV categories")
+    visible("Live TV categories", click=True)
     visible("★ " + CATEGORY)
     key("BACK")
-    click("Account")
+    visible("Account", click=True)
     visible("fixture")
     print("Signed in-place upgrade restored the fixture account. Sidebar Down, Up and OK opened Settings.")
 finally:
