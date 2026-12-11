@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 34,
-  "version": "1.7.2",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.2/StreamNovaTV-v1.7.2.apk",
-  "sha256": "bbafb1ac6500d62fb47d770920c4b288a446774a2d986efc69aef2896d73898a",
-  "notes": "Fixes in-app update verification on Android 9 and affected Fire TV devices. If your older version rejects this update, install the official APK once over the existing app with Downloader. Your login, favourites and settings carry over."
+  "versionCode": 35,
+  "version": "1.7.3",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.3/StreamNovaTV-v1.7.3.apk",
+  "sha256": "32c583bc10da5b8ea27d41166e60b5ac7e2e0f4d6458a9c4910314128576b75f",
+  "notes": "Automatically selects the StreamNova server for your VPN connection. Reach Settings by pressing Down in the sidebar. Your existing login, settings, favourites and watch history carry over."
 }
