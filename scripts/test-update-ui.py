@@ -23,8 +23,17 @@ if baseline<=9:
     print("Saved a favourite category through the app UI using a local provider fixture.", flush=True)
     visible("↑ Check for updates", click=True)
 else:
-    # An existing customer install discovers the new version on launch.
-    visible("Update available — "+sys.argv[2])
+    # A newly published feed can still be cached at the CDN, or the new emulator
+    # may not have working Wi-Fi on its first launch. Exercise the actual onStart
+    # check again in each interval, using the same public URL as customers.
+    for attempt in range(8):
+        try:
+            visible("Update available — "+sys.argv[2], timeout=35)
+            break
+        except RuntimeError:
+            if attempt==7:raise
+            adb("shell","am","force-stop","net.streamnova.tv")
+            start()
 visible("Download & install", click=True)
 visible("Install", "Update", click=True)
 deadline = time.monotonic() + 90
