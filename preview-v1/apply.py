@@ -17,9 +17,12 @@ def change(path, old, new):
         raise RuntimeError(f"Unexpected source at {path.name}: {old[:65]}")
     path.write_text(text.replace(old,new))
 
-for name in ("MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
+for name in ("XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
              "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "LivePanel", "SearchPad"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
+manifest=app/"src/main/AndroidManifest.xml"
+internet='<uses-permission android:name="android.permission.INTERNET" />'
+change(manifest, internet, internet+'\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />')
 values=app/"src/main/res/values"
 values.mkdir(exist_ok=True)
 shutil.copy(overlay/"theme.xml",values/"streamnova_theme.xml")
@@ -41,8 +44,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 34" if production else "versionCode 33")
-change(gradle,"versionName '0.9.0'","versionName '1.7.2'" if production else "versionName '1.7.1-preview.1'")
+change(gradle,"versionCode 9","versionCode 35" if production else "versionCode 33")
+change(gradle,"versionName '0.9.0'","versionName '1.7.3'" if production else "versionName '1.7.1-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

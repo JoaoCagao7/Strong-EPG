@@ -47,7 +47,8 @@ final class MultiView extends TvDesign {
         final TextView title;
         Tile(Models.Channel channel){
             ch=channel;frame=new FrameLayout(owner);frame.setPadding(dp(4),dp(4),dp(4),dp(4));
-            player=new ExoPlayer.Builder(owner,new DefaultRenderersFactory(owner).setEnableDecoderFallback(true)).setLoadControl(new DefaultLoadControl.Builder()
+            player=new ExoPlayer.Builder(owner,new DefaultRenderersFactory(owner).setEnableDecoderFallback(true))
+                .setMediaSourceFactory(ProviderMedia.sources(owner)).setLoadControl(new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4000,12000,800,1500).setTargetBufferBytes(8*1024*1024).build()).build();
             player.setVolume(0);
             PlayerView view=new PlayerView(owner);view.setUseController(false);view.setFocusable(false);

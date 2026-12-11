@@ -12,11 +12,9 @@
     }
     java.util.List<LibraryPage.Entry> catalog(boolean movie)throws Exception{
         String path=endpoint(movie?"get_vod_streams":"get_series");
-        HttpURLConnection conn=(HttpURLConnection)new URL(path).openConnection();
-        conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
+        HttpURLConnection conn=openApi(path,12000,25000);
         java.util.List<LibraryPage.Entry> titles=new java.util.ArrayList<>();
         try{
-            if(conn.getResponseCode()!=200)throw new java.io.IOException("Catalogue unavailable");
             try(android.util.JsonReader json=new android.util.JsonReader(new java.io.InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){
                 json.beginArray();
                 while(json.hasNext()){
@@ -84,5 +82,5 @@
     String media(boolean movie,String id,String extension){
         if(!id.matches("[0-9]+"))throw new IllegalArgumentException("Invalid media identifier");
         String ext=extension.matches("[A-Za-z0-9]{1,8}")?extension:"mp4";
-        return server+(movie?"/movie/":"/series/")+enc(username).replace("+","%20")+"/"+enc(password).replace("+","%20")+"/"+id+"."+ext;
+        return route.address(server)+(movie?"/movie/":"/series/")+enc(username).replace("+","%20")+"/"+enc(password).replace("+","%20")+"/"+id+"."+ext;
     }

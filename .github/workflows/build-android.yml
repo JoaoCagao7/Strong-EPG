@@ -134,6 +134,16 @@ jobs:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
         run: bash scripts/sign-release.sh
+      - name: Verify automatic VPN routing and Settings navigation on Android TV 9
+        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.3'
+        env:
+          ROUTE_TV: 'true'
+        timeout-minutes: 18
+        run: |
+          javac -d "$RUNNER_TEMP" preview-v1/ProviderRoute.java preview-v1/tests/ProviderRouteTest.java
+          java -cp "$RUNNER_TEMP" net.streamnova.tv.ProviderRouteTest
+          bash preview-v1/test-live-buffer.sh
+          bash scripts/test-signed-upgrade.sh
       - name: Reproduce and verify the Android 9 updater fix
         if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.2'
         env:

@@ -12,6 +12,7 @@ final class LiveBuffer implements Runnable {
     private static final long MIB=1024L*1024, RESERVE=128*MIB;
     private final File dir;
     private final URL source;
+    private final ProviderRoute route;
     private final Listener listener;
     private final long durationLimit,byteLimit;
     private final Thread worker;
@@ -35,7 +36,8 @@ final class LiveBuffer implements Runnable {
     private static final class Segment {
         long seq,ms,size;boolean cut,finished;URL url;File file;
     }
-    LiveBuffer(File dir,URL source,int minutes,Listener listener){
+    LiveBuffer(File dir,URL source,int minutes,ProviderRoute route,Listener listener){
+        this.route=route;
         this.dir=dir;this.source=source;this.listener=listener;
         durationLimit=minutes*60000L;byteLimit=512*MIB;
         worker=new Thread(this,"Live recording");
@@ -92,6 +94,7 @@ final class LiveBuffer implements Runnable {
             try{status=c.getResponseCode();}catch(IOException ex){c.disconnect();throw ex;}
             if(status==200)return c;
             String location=c.getHeaderField("Location");c.disconnect();
+            if(ProviderRoute.gateway(status))throw new ProviderRoute.GatewayFailure(status);
             if(status<300||status>=400||location==null)throw new IOException();
             url=new URL(url,location);
         }
@@ -106,7 +109,16 @@ final class LiveBuffer implements Runnable {
         if(count==0)throw new EOFException();
     }
     private List<Segment> poll(URL url,int depth)throws IOException{
-        HttpURLConnection c=open(url);URL base=c.getURL();String text;
+        HttpURLConnection c;
+        if(next<0 && depth==0 && ProviderRoute.mediaEntry(url.toString())){
+            c=route.open(url.toString(),true,address->{
+                URL selected=new URL(address);
+                HttpURLConnection connection=open(selected);
+                media=selected;
+                return connection;
+            });
+        }else c=open(url);
+        URL base=c.getURL();String text;
         try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
             transfer(in,out,MIB);text=out.toString("UTF-8");
         }finally{c.disconnect();active=null;}

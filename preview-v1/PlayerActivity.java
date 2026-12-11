@@ -206,6 +206,7 @@ public final class PlayerActivity extends Activity {
         androidx.media3.exoplayer.DefaultRenderersFactory renderers=new androidx.media3.exoplayer.DefaultRenderersFactory(this);
         renderers.setEnableDecoderFallback(vod());
         player=new ExoPlayer.Builder(this,tools.timed(renderers))
+            .setMediaSourceFactory(ProviderMedia.sources(this))
             .setLoadControl(loadControl)
             .build();
         playerView.setPlayer(player);tools.bind(player);
@@ -422,7 +423,7 @@ public final class PlayerActivity extends Activity {
                     java.io.File[] parts=folder.listFiles();if(parts!=null)for(java.io.File part:parts)part.delete();folder.delete();
                 }
             }
-            recording=new LiveBuffer(new java.io.File(parent,java.util.UUID.randomUUID().toString()),new java.net.URL(url),minutes,
+            recording=new LiveBuffer(new java.io.File(parent,java.util.UUID.randomUUID().toString()),new java.net.URL(url),minutes,DeviceRoute.get(this),
                 new LiveBuffer.Listener(){
                     public void ready(java.io.File playlist,long windowStart){runOnUiThread(()->{
                         if(token!=session||player==null)return;

@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Fixes in-app update verification on Android 9 and affected Fire TV devices. If your older version rejects this update, install the official APK once over the existing app with Downloader. Your login, favourites and settings carry over."
+    "notes":"Automatically selects the StreamNova server for your VPN connection. Reach Settings by pressing Down in the sidebar. Your existing login, settings, favourites and watch history carry over."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

@@ -93,6 +93,7 @@ final class LivePanel extends TvDesign {
         refresh();root.removeCallbacks(tick);root.postDelayed(tick,30000);
         if(tuned==null||player!=null||grid!=null)return;
         ExoPlayer current=new ExoPlayer.Builder(host,new DefaultRenderersFactory(host).setEnableDecoderFallback(true))
+            .setMediaSourceFactory(ProviderMedia.sources(host))
             .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(6000,18000,550,2400).setTargetBufferBytes(16*1024*1024).build()).build();
         player=current;surface.setPlayer(player);surface.setVisibility(View.VISIBLE);
         startPreview(current);

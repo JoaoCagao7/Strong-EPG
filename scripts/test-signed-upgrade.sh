@@ -4,7 +4,7 @@ set -euo pipefail
 : "${GITHUB_ACTIONS:?CI runner required}" "${RUNNER_TEMP:?}"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-36;android-tv;x86_64'
-if [[ "${PIE_UPDATER:-false}" == true ]]; then image='system-images;android-28;android-tv;x86'; fi
+if [[ "${PIE_UPDATER:-false}" == true || "${ROUTE_TV:-false}" == true ]]; then image='system-images;android-28;android-tv;x86'; fi
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
@@ -41,6 +41,10 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell wm size 1920x1080
 adb shell wm density 180
+if [[ "${ROUTE_TV:-false}" == true ]]; then
+  bash preview-v1/tests/route-tv/run.sh
+  exit 0
+fi
 if [[ "${PREVIEW_QA:-false}" == true ]]; then
   bash preview-v1/test-preview.sh
   exit 0

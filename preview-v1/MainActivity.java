@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
                     if(cached!=null){
 
                         runOnUiThread(()->{
-                            client=new XtreamClient(server,saved.user,saved.password);
+                            client=new XtreamClient(this,server,saved.user,saved.password);
                             lineup=cached;cacheIdentity=identity;selectedCategory="ALL";
                             initialPage(true);
 
@@ -218,7 +218,7 @@ public final class MainActivity extends Activity {
         },150000);
         io.execute(()->{
             try {
-                XtreamClient newClient=new XtreamClient(server,username,password);
+                XtreamClient newClient=new XtreamClient(this,server,username,password);
                 Models.Lineup newLineup=newClient.load(stage->
                         runOnUiThread(()->{if(attempt==connectAttempt)progress.setText(stage);}));
                 String identity=LineupCache.identity(server,username,password);

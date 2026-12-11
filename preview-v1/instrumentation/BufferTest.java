@@ -28,7 +28,7 @@ public final class BufferTest {
             }
         });
         server.start();File parent=Files.createTempDirectory("streaming-test").toFile(),dir=new File(parent,"session");
-        LiveBuffer b=new LiveBuffer(dir,new URL("http://127.0.0.1:"+server.getAddress().getPort()+"/index"),10,
+        LiveBuffer b=new LiveBuffer(dir,new URL("http://127.0.0.1:"+server.getAddress().getPort()+"/index"),10,new ProviderRoute(()->new ProviderRoute.Network(0,false)),
             new LiveBuffer.Listener(){public void ready(File p,long t){ready.countDown();}public void unavailable(){}});
         ExecutorService clients=Executors.newSingleThreadExecutor();
         try{
@@ -70,7 +70,7 @@ public final class BufferTest {
         });
         server.start();File parent=Files.createTempDirectory("buffer-test").toFile(),dir=new File(parent,"session");
         CountDownLatch ready=new CountDownLatch(1);AtomicBoolean failed=new AtomicBoolean();
-        LiveBuffer b=new LiveBuffer(dir,new URL("http://127.0.0.1:"+server.getAddress().getPort()+"/index"),10,new LiveBuffer.Listener(){
+        LiveBuffer b=new LiveBuffer(dir,new URL("http://127.0.0.1:"+server.getAddress().getPort()+"/index"),10,new ProviderRoute(()->new ProviderRoute.Network(0,false)),new LiveBuffer.Listener(){
             public void ready(File p,long start){ready.countDown();}public void unavailable(){failed.set(true);}
         });
         try{

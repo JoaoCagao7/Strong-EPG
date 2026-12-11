@@ -48,7 +48,18 @@ final class NavigationRail extends LinearLayout {
         return true;
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e){
-        if(e.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT){
+        int key=e.getKeyCode();
+        if((key==KeyEvent.KEYCODE_DPAD_DOWN || key==KeyEvent.KEYCODE_DPAD_UP) && getFocusedChild() instanceof Link){
+            if(e.getAction()==KeyEvent.ACTION_DOWN){
+                int step=key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1;
+                for(int i=indexOfChild(getFocusedChild())+step; i>=0 && i<getChildCount(); i+=step){
+                    View next=getChildAt(i);
+                    if(next instanceof Link && next.requestFocus())break;
+                }
+            }
+            return true;
+        }
+        if(key==KeyEvent.KEYCODE_DPAD_RIGHT){
             if(e.getAction()==KeyEvent.ACTION_DOWN)exit();return true;
         }
         return super.dispatchKeyEvent(e);
