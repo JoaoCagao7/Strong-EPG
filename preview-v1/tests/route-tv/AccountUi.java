@@ -51,6 +51,8 @@ public final class AccountUi extends Instrumentation {
             find("http://127.0.0.1:18888");
             click("I understand this HTTP server is unencrypted.");
             click("Sign in");
+            click("☆");
+            find("★");
             result.putString("ui","ok");finish(Activity.RESULT_OK,result);
         }catch(Throwable e){result.putString("failure",e.toString());finish(Activity.RESULT_CANCELED,result);}
     }

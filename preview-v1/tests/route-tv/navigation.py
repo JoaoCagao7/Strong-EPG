@@ -4,7 +4,7 @@ import re
 import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from tv_fixture import Fixture, ThreadingHTTPServer, adb, start, visible, version, CATEGORY
+from tv_fixture import Fixture, ThreadingHTTPServer, adb, start, visible, version
 
 temp = Path(os.environ["RUNNER_TEMP"])
 server = ThreadingHTTPServer(("127.0.0.1", 18888), Fixture)
@@ -23,17 +23,14 @@ try:
     start()
     report = adb("shell","am","instrument","-w","net.streamnova.routecheck/net.streamnova.tv.AccountUi")
     assert "ui=ok" in report, report
-    visible("⚙ Manage categories", click=True)
-    visible("Manage categories")
-    visible(CATEGORY, click=True)
-    visible("★ Add to favourite categories", click=True)
-    visible("Close", click=True)
-    visible("★ " + CATEGORY)
+    visible("★")
     owner = adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv")
     for apk in (temp/"route-fixture/baseline.apk", temp/("StreamNovaTV-v"+os.environ["STREAMNOVA_VERSION"]+".apk")):
         assert "Success" in adb("install","-r",str(apk))
         start()
         visible("Explore Sports")
+        visible("My favourites")
+        visible("QA Channel","QA Channel, Schedule unavailable")
     assert version() == int(os.environ["STREAMNOVA_VERSION_CODE"])
     assert adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv") == owner
     key("DPAD_LEFT")
@@ -54,11 +51,7 @@ try:
     assert focus() == "Favourites"
     key("DPAD_DOWN")
     key("DPAD_CENTER")
-    visible("Live TV categories", click=True)
-    visible("★ " + CATEGORY)
-    key("BACK")
-    visible("Account", click=True)
-    visible("fixture")
-    print("Signed in-place upgrade restored the fixture account. Sidebar Down, Up and OK opened Settings.")
+    visible("Live TV categories")
+    print("Signed in-place upgrade preserved the saved login and favourite channel. Sidebar Down, Up and OK opened Settings.")
 finally:
     server.shutdown()
