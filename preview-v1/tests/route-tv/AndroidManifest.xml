@@ -7,5 +7,6 @@
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
         </service>
     </application>
+    <instrumentation android:name="net.streamnova.tv.AccountUi" android:targetPackage="net.streamnova.routecheck" />
     <instrumentation android:name="net.streamnova.tv.RouteProbe" android:targetPackage="net.streamnova.routecheck" />
 </manifest>

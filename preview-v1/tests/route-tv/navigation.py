@@ -1,10 +1,11 @@
 """Keep one real account across signed upgrades and open Settings with the D-pad."""
 import os
 import re
+import shlex
 import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from tv_fixture import Fixture, ThreadingHTTPServer, adb, start, type_in, visible, version, CATEGORY
+from tv_fixture import Fixture, ThreadingHTTPServer, adb, start, visible, version, CATEGORY
 
 temp = Path(os.environ["RUNNER_TEMP"])
 server = ThreadingHTTPServer(("127.0.0.1", 18888), Fixture)
@@ -19,17 +20,21 @@ def focus():
     node = next((n for n in root.iter("node") if n.get("focused") == "true"), None)
     return "" if node is None else node.get("content-desc") or node.get("text", "")
 
+def click(label=None):
+    args = ["am","instrument","-w"]
+    if label is not None:
+        args.extend(["-e","label",label])
+    args.append("net.streamnova.routecheck/net.streamnova.tv.AccountUi")
+    report = adb("shell",shlex.join(args))
+    assert "ui=ok" in report, report
+
 try:
     start()
-    type_in("http://streamnova.net", "http://127.0.0.1:18888", replace=True)
-    type_in("Username", "fixture")
-    type_in("Password", "fixture")
-    visible("I understand this HTTP server is unencrypted.", click=True)
-    visible("Sign in", click=True)
-    visible("⚙ Manage categories", click=True)
-    visible(CATEGORY, click=True)
-    visible("★ Add to favourite categories", click=True)
-    visible("Close", click=True)
+    click()
+    click("⚙ Manage categories")
+    click(CATEGORY)
+    click("★ Add to favourite categories")
+    click("Close")
     visible("★ " + CATEGORY)
     owner = adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv")
     for apk in (temp/"route-fixture/baseline.apk", temp/("StreamNovaTV-v"+os.environ["STREAMNOVA_VERSION"]+".apk")):
@@ -56,10 +61,10 @@ try:
     assert focus() == "Favourites"
     key("DPAD_DOWN")
     key("DPAD_CENTER")
-    visible("Live TV categories",click=True)
+    click("Live TV categories")
     visible("★ " + CATEGORY)
     key("BACK")
-    visible("Account", click=True)
+    click("Account")
     visible("fixture")
     print("Signed in-place upgrade restored the fixture account. Sidebar Down, Up and OK opened Settings.")
 finally:
