@@ -54,10 +54,18 @@ def key(name):
     adb("shell", "input", "keyevent", "KEYCODE_" + name)
 
 def focus():
-    dump = adb("exec-out", "uiautomator", "dump", "/dev/tty")
-    root = ET.fromstring(re.search(r"<hierarchy.*</hierarchy>", dump, re.S).group())
-    node = next((n for n in root.iter("node") if n.get("focused") == "true"), None)
-    return "" if node is None else node.get("content-desc") or node.get("text", "")
+    # A TV transition can leave UIAutomator without a window for one frame.
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        dump=adb("exec-out","uiautomator","dump","/dev/tty")
+        tree=re.search(r"<hierarchy.*</hierarchy>",dump,re.S)
+        if tree:
+            root=ET.fromstring(tree.group())
+            node=next((n for n in root.iter("node") if n.get("focused")=="true"),None)
+            if node is not None:
+                return node.get("content-desc") or node.get("text","")
+        time.sleep(.3)
+    raise RuntimeError("No focused TV control after navigation")
 
 try:
     start()
