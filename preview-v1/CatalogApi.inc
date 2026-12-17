@@ -13,6 +13,16 @@
     java.util.List<LibraryPage.Entry> catalog(boolean movie)throws Exception{
         String path=endpoint(movie?"get_vod_streams":"get_series");
         HttpURLConnection conn=openApi(path,12000,25000);
+        try{
+            return readTitles(movie,conn);
+        }catch(java.net.ProtocolException | java.io.EOFException | java.net.SocketException | java.util.zip.ZipException interrupted){
+            // A truncated response is never published or cached. Retry the body once
+            // after a successful HTTP status, using a fresh list and connection.
+            if(Thread.currentThread().isInterrupted())throw interrupted;
+            return readTitles(movie,openApi(path,12000,25000));
+        }
+    }
+    private java.util.List<LibraryPage.Entry> readTitles(boolean movie,HttpURLConnection conn)throws java.io.IOException{
         java.util.List<LibraryPage.Entry> titles=new java.util.ArrayList<>();
         try{
             try(android.util.JsonReader json=new android.util.JsonReader(new java.io.InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){

@@ -1,5 +1,6 @@
 """Keep one real account across signed upgrades and open Settings with the D-pad."""
 import json
+import gzip
 import time
 from urllib.parse import parse_qs, urlsplit
 import os
@@ -28,6 +29,13 @@ class SearchFixture(Fixture):
                 if not movies_ready.wait(60):
                     self.send_error(503)
                     return
+                if requests[action]==1:
+                    self.send_response(200)
+                    self.send_header("Content-Length","2000")
+                    self.end_headers()
+                    self.wfile.write(b'[{"stream_id":12,"name":"Incomplete"},')
+                    self.close_connection=True
+                    return
             count = 33000 if movie else 12000
             field = "stream_id" if movie else "series_id"
             reply = [{field: i+1, "category_id": "7", "name": f"Catalogue item {i}",
@@ -43,6 +51,9 @@ class SearchFixture(Fixture):
             return super().do_GET()
         data = json.dumps(reply).encode()
         self.send_response(200)
+        if "gzip" in self.headers.get("Accept-Encoding",""):
+            data = gzip.compress(data)
+            self.send_header("Content-Encoding","gzip")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -121,8 +132,8 @@ try:
     start()
     visible("Explore Sports")
     probe("cached")
-    assert requests == {"get_vod_streams":1, "get_series":1},requests
-    print("45,000 titles. Opened series while movies were blocked, refined and restored search without duplicate downloads.")
+    assert requests == {"get_vod_streams":2, "get_series":1},requests
+    print("45,000 titles. Opened series while movies were blocked, recovered one truncated movie response and restored search without duplicate downloads.")
 except Exception:
     print(adb("logcat","-d","-s","StreamNovaSearch:W","AndroidRuntime:E")[-3500:])
     raise
