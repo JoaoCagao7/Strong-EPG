@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 35,
-  "version": "1.7.3",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.3/StreamNovaTV-v1.7.3.apk",
-  "sha256": "32c583bc10da5b8ea27d41166e60b5ac7e2e0f4d6458a9c4910314128576b75f",
-  "notes": "Automatically selects the StreamNova server for your VPN connection. Reach Settings by pressing Down in the sidebar. Your existing login, settings, favourites and watch history carry over."
+  "versionCode": 36,
+  "version": "1.7.4",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.4/StreamNovaTV-v1.7.4.apk",
+  "sha256": "6a3dbb0c6525c4878c8ff701b4fcb8eba4f7ccd99b7325bb3f2b6f0955c2e101",
+  "notes": "Faster movie and series search. Results appear as each library becomes available, and you can open a title while the other library is still loading."
 }
