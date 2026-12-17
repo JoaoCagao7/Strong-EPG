@@ -5,6 +5,9 @@ public class DiscoveryTest {
         for(String name:new String[]{"CTV 2 London","CTV Two","CA | CTV2"})ok(Discovery.matches(name,"ctv2"));
         ok(!Discovery.matches("Fatal Attraction","action")&&!Discovery.matches("Chain Reactions","action"));
         ok(Discovery.matches("Last Action Hero","action"));
+        ok(Discovery.matches("  São --- Paulo: Live","são paul"));
+        ok(Discovery.matches("The The Last Frontier","the last"));
+        ok(!Discovery.matches("...","test")&&!Discovery.matches("Other",""));
         for(String tag:new String[]{"XXX","18+ Movies","Adult | US","Porn","NSFW","PT | +18"})ok(Discovery.adult(tag));
         ok(!Discovery.adult("Adventure"));
         java.util.Set<String> family=Discovery.tags("Animation, Family, Adventure");

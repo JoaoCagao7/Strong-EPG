@@ -7,7 +7,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 /** Interact with exact accessibility nodes even when the old TV keyboard moves the form. */
 public final class AccountUi extends Instrumentation {
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private String mode;
+    @Override public void onCreate(Bundle args){super.onCreate(args);mode=args==null?"":args.getString("search","");start();}
     private AccessibilityNodeInfo search(AccessibilityNodeInfo node,String label){
         if(node==null)return null;
         if(label.contentEquals(node.getText()==null?"":node.getText())
@@ -45,14 +46,36 @@ public final class AccountUi extends Instrumentation {
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
-            set("http://streamnova.net","http://127.0.0.1:18888");
-            set("Username","fixture");
-            set("Password","fixture");
-            find("http://127.0.0.1:18888");
-            click("I understand this HTTP server is unencrypted.");
-            click("Sign in");
-            click("☆");
-            find("★");
+            if(mode.isEmpty()){
+                set("http://streamnova.net","http://127.0.0.1:18888");
+                set("Username","fixture");
+                set("Password","fixture");
+                find("http://127.0.0.1:18888");
+                click("I understand this HTTP server is unencrypted.");
+                click("Sign in");
+                click("☆");
+                find("★");
+            }else{
+                long start=SystemClock.elapsedRealtime();
+                if(mode.equals("refine")){
+                    set("Needle","Needle M");
+                    set("Needle M","Needle Movie");
+                    find("1 title");
+                    find("Needle Movie");
+                }else{
+                    click("Search");
+                    set("Search channels, programmes, movies and series","Needle");
+                    find("Needle Series");
+                    if(mode.equals("series")){
+                        click("Needle Series");
+                        find("Play S1 E1");
+                    }else{
+                        find("Needle Movie");
+                        find("2 titles");
+                    }
+                }
+                result.putString("elapsed",mode+" "+(SystemClock.elapsedRealtime()-start)+" ms");
+            }
             result.putString("ui","ok");finish(Activity.RESULT_OK,result);
         }catch(Throwable e){result.putString("failure",e.toString());finish(Activity.RESULT_CANCELED,result);}
     }

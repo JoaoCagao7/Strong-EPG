@@ -65,9 +65,7 @@
                     }
                     json.endObject();
                     if(!id.isEmpty()&&android.text.TextUtils.isDigitsOnly(id)&&!name.isEmpty()){
-                        LibraryPage.Entry entry=new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary,category);
-                        entry.meta=meta;
-                        titles.add(entry);
+                        titles.add(new LibraryPage.Entry(name,id,movie?"Movie":"Series",art,ext,summary,category,meta,null));
                     }
                 }
                 json.endArray();

@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Automatically selects the StreamNova server for your VPN connection. Reach Settings by pressing Down in the sidebar. Your existing login, settings, favourites and watch history carry over."
+    "notes":"Faster movie and series search. Results appear as each library becomes available, and you can open a title while the other library is still loading."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

@@ -1,4 +1,7 @@
 """Keep one real account across signed upgrades and open Settings with the D-pad."""
+import json
+import time
+from urllib.parse import parse_qs, urlsplit
 import os
 import re
 import threading
@@ -7,7 +10,44 @@ from pathlib import Path
 from tv_fixture import Fixture, ThreadingHTTPServer, adb, start, visible, version
 
 temp = Path(os.environ["RUNNER_TEMP"])
-server = ThreadingHTTPServer(("127.0.0.1", 18888), Fixture)
+# Hold the movie response until a series is actually open. A serial search
+# or a details request on the catalogue queue cannot pass this test.
+movies_ready = threading.Event()
+movies_requested = threading.Event()
+requests = {"get_vod_streams": 0, "get_series": 0}
+
+class SearchFixture(Fixture):
+    def do_GET(self):
+        action = parse_qs(urlsplit(self.path).query).get("action", [""])[0]
+        if action in requests:
+            requests[action] += 1
+            movie = action == "get_vod_streams"
+            if movie:
+                movies_requested.set()
+                if not movies_ready.wait(60):
+                    self.send_error(503)
+                    return
+            count = 33000 if movie else 12000
+            field = "stream_id" if movie else "series_id"
+            reply = [{field: i+1, "category_id": "7", "name": f"Catalogue item {i}",
+                      "year":"2024", "genre":"Drama"} for i in range(count)]
+            reply[-1]["name"] = "Needle Movie" if movie else "Needle Series"
+        elif action in ("get_series_categories","get_vod_categories"):
+            reply = [{"category_id":"7","category_name":"Drama"}]
+        elif action == "get_series_info":
+            reply = {"info":{}, "episodes":{"1":[{"id":12345,"episode_num":1,"title":"Opening Scene"}]}}
+        elif action == "get_vod_info":
+            reply = {"info":{"plot":"Test film"}}
+        else:
+            return super().do_GET()
+        data = json.dumps(reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+server = ThreadingHTTPServer(("127.0.0.1", 18888), SearchFixture)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 def key(name):
@@ -53,5 +93,27 @@ try:
     key("DPAD_CENTER")
     visible("Live TV categories")
     print("Signed in-place upgrade preserved the saved login and favourite channel. Sidebar Down, Up and OK opened Settings.")
+    def probe(mode):
+        report = adb("shell","am","instrument","-w","-e","search",mode,
+                     "net.streamnova.routecheck/net.streamnova.tv.AccountUi")
+        print(report, flush=True)
+        assert "ui=ok" in report, report
+
+    probe("series")
+    assert movies_requested.is_set()
+    movies_ready.set()
+    key("BACK")
+    visible("Needle Movie",timeout=55)
+    visible("Needle Series")
+    probe("refine")
+    # Relaunch with an existing disk cache, including the last item of each source.
+    time.sleep(2)
+    adb("shell","am","force-stop","net.streamnova.tv")
+    start()
+    visible("Explore Sports")
+    probe("cached")
+    assert requests == {"get_vod_streams":1, "get_series":1},requests
+    print("45,000 titles. Opened series while movies were blocked, refined and restored search without duplicate downloads.")
 finally:
+    movies_ready.set()
     server.shutdown()

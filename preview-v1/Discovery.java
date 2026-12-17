@@ -21,10 +21,27 @@ final class Discovery {
     }
     static boolean matches(String text,String key){
         if(key.isEmpty())return false;
-        String name=folded(text);
-        if(name.startsWith(key)||name.contains(" "+key))return true;
+        // Compare at word starts without allocating a normalized copy of every
+        // title and programme on every keystroke. The query is already folded.
+        int start=0;
+        while(start<text.length()){
+            while(start<text.length()&&!Character.isLetterOrDigit(text.charAt(start)))start++;
+            int pos=start;
+            int matched=0;
+            while(pos<text.length()){
+                char c=text.charAt(pos++);
+                if(Character.isLetterOrDigit(c))c=Character.toLowerCase(c);
+                else{
+                    c=' ';
+                    while(pos<text.length()&&!Character.isLetterOrDigit(text.charAt(pos)))pos++;
+                }
+                if(c!=key.charAt(matched))break;
+                if(++matched==key.length())return true;
+            }
+            while(start<text.length()&&Character.isLetterOrDigit(text.charAt(start)))start++;
+        }
         if(key.startsWith("ctv")||key.startsWith("tsn")||key.startsWith("bbc")){
-            String normal=name.replace("ctv two","ctv2").replace("ctv 2","ctv2")
+            String normal=folded(text).replace("ctv two","ctv2").replace("ctv 2","ctv2")
                 .replace("tsn ","tsn").replace("bbc ","bbc");
             String q=key.replace("ctv two","ctv2").replace("ctv 2","ctv2")
                 .replace("tsn ","tsn").replace("bbc ","bbc");

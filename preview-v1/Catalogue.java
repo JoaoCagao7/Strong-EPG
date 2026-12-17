@@ -12,12 +12,15 @@ final class Catalogue {
         final List<Entry> titles;
         final List<Models.Category> groups;
         final Map<String,Entry> index=new HashMap<>();
-        long loaded;
+        final long loaded;
+        boolean fresh(){return System.currentTimeMillis()-loaded<TTL;}
         Data(List<Entry> titles,List<Models.Category> groups,long loaded){
             this.titles=titles;this.groups=groups;this.loaded=loaded;
             Map<String,String> labels=new HashMap<>();
             for(Models.Category c:groups)labels.put(c.id,c.name);
             Set<String> unsafe=new HashSet<>();
+            Map<String,Boolean> restricted=new HashMap<>();
+            Map<String,String> qualities=new HashMap<>();
             for(Entry e:titles){
                 e.catalogueYear=e.meta.year;
                 index.put(e.id,e);
@@ -26,10 +29,18 @@ final class Catalogue {
                     group="Category "+e.category;
                     groups.add(new Models.Category(e.category,group));labels.put(e.category,group);
                 }
-                if(group!=null){e.groupName=group;if(e.quality.isEmpty())e.detectQuality(group);}
+                if(group!=null){
+                    e.groupName=group;
+                    if(e.quality.isEmpty()){
+                        String quality=qualities.get(group);
+                        if(quality==null){e.detectQuality(group);qualities.put(group,e.quality);}
+                        else e.quality=quality;
+                    }
+                    if(!restricted.containsKey(group))restricted.put(group,Discovery.adult(group));
+                }
                 e.ultraHD|="4K UHD".equals(e.quality);
                 e.hd|="HD".equals(e.quality)||"720p".equals(e.quality)||"1080p".equals(e.quality);
-                e.adult=e.meta.adult||Discovery.adult(e.name)||Discovery.adult(e.meta.genre)||Discovery.adult(group);
+                e.adult=e.meta.adult||Boolean.TRUE.equals(restricted.get(group))||Discovery.adult(e.name)||(!e.meta.genre.isEmpty()&&Discovery.adult(e.meta.genre));
                 e.unclassified=group==null||group.equals("Category "+e.category);
                 if(e.adult)unsafe.add(e.id);
             }
@@ -45,20 +56,38 @@ final class Catalogue {
     private volatile boolean invalid;
     Data peek(){return invalid?null:memory.get();}
     void invalidate(){invalid=true;file.delete();memory.clear();}
-    synchronized Data load(XtreamClient api)throws Exception{
+    interface Ready {void accept(Data data);}
+    synchronized Data saved(){
+        if(invalid)return null;
+        Data data=peek();
+        if(data!=null)return data;
+        if(!file.isFile()||System.currentTimeMillis()-file.lastModified()>7L*24*60*60*1000)return null;
+        try{
+            data=read();
+            memory=new java.lang.ref.SoftReference<>(data);
+            return data;
+        }catch(IOException|RuntimeException bad){file.delete();return null;}
+    }
+    Data load(XtreamClient api)throws Exception{return load(api,null);}
+    synchronized Data load(XtreamClient api,Ready ready)throws Exception{
         long now=System.currentTimeMillis();
-        Data data=memory.get();
-        if(data!=null&&now-data.loaded<TTL)return data;
-        if(file.isFile()&&now-file.lastModified()<TTL){
-            try{data=read();memory=new java.lang.ref.SoftReference<>(data);return data;}
-            catch(IOException|RuntimeException bad){file.delete();}
+        Data data=peek();
+        if(data==null&&file.isFile()&&now-file.lastModified()<TTL)data=saved();
+        if(data!=null&&data.fresh()){
+            if(ready!=null)ready.accept(data);
+            return data;
         }
+        if(invalid||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         List<Entry> list=api.catalog(movie);
         List<Models.Category> groups;
         try{groups=api.mediaGroups(movie);}catch(Exception unavailable){groups=new ArrayList<>();}
         data=new Data(list,groups,now);
-        if(!invalid&&!list.isEmpty()&&!groups.isEmpty()){
-            memory=new java.lang.ref.SoftReference<>(data);
+        if(invalid||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+        if(list.isEmpty() && ready!=null && peek()!=null)throw new IOException("Empty catalogue refresh");
+        boolean cacheable=!list.isEmpty()&&!groups.isEmpty();
+        if(cacheable)memory=new java.lang.ref.SoftReference<>(data);
+        if(ready!=null)ready.accept(data);
+        if(cacheable){
             try{write(data);}catch(IOException ignored){}
         }
         return data;
@@ -118,8 +147,8 @@ final class Catalogue {
             while(count-->0)groups.add(new Models.Category(in.readUTF(),in.readUTF()));
             count=in.readInt();if(count<1||count>500000)throw new IOException();
             while(count-->0){
-                Entry e=new Entry(in.readUTF(),in.readUTF(),movie?"Movie":"Series",in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF());
-                e.quality=in.readUTF();Metadata m=e.meta;
+                Metadata m=new Metadata();
+                Entry e=new Entry(in.readUTF(),in.readUTF(),movie?"Movie":"Series",in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF(),m,in.readUTF());
                 m.year=in.readUTF();m.genre=in.readUTF();m.rating=in.readUTF();m.duration=in.readUTF();
                 m.backdrop=in.readUTF();m.trailer=in.readUTF();m.added=in.readLong();
                 m.rank=in.readDouble();m.popularity=in.readDouble();m.adult=in.readBoolean();

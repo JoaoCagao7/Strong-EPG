@@ -44,8 +44,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 35" if production else "versionCode 33")
-change(gradle,"versionName '0.9.0'","versionName '1.7.3'" if production else "versionName '1.7.1-preview.1'")
+change(gradle,"versionCode 9","versionCode 36" if production else "versionCode 33")
+change(gradle,"versionName '0.9.0'","versionName '1.7.4'" if production else "versionName '1.7.1-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
