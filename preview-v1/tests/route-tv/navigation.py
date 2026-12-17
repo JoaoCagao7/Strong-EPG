@@ -19,6 +19,7 @@ requests = {"get_vod_streams": 0, "get_series": 0}
 class SearchFixture(Fixture):
     def do_GET(self):
         action = parse_qs(urlsplit(self.path).query).get("action", [""])[0]
+        print("Fixture action",action,flush=True)
         if action in requests:
             requests[action] += 1
             movie = action == "get_vod_streams"
@@ -111,7 +112,7 @@ try:
     assert movies_requested.is_set()
     movies_ready.set()
     key("BACK")
-    visible("Needle Movie",timeout=55)
+    visible("Needle Movie",timeout=32)
     visible("Needle Series")
     probe("refine")
     # Relaunch with an existing disk cache, including the last item of each source.
@@ -122,6 +123,9 @@ try:
     probe("cached")
     assert requests == {"get_vod_streams":1, "get_series":1},requests
     print("45,000 titles. Opened series while movies were blocked, refined and restored search without duplicate downloads.")
+except Exception:
+    print(adb("logcat","-d","-s","StreamNovaSearch:W","AndroidRuntime:E")[-3500:])
+    raise
 finally:
     movies_ready.set()
     server.shutdown()

@@ -326,6 +326,14 @@ final class LibraryPage extends TvDesign {
                     if(!closed)source.load(api,data->publishSearch(type,data,false));
                 }
             }catch(Exception error){
+                // Keep provider addresses, credentials and exception messages out of logs.
+                if(!closed){
+                    android.util.Log.w("StreamNovaSearch",type+" "+error.getClass().getSimpleName());
+                    for(StackTraceElement frame:error.getStackTrace()){
+                        android.util.Log.w("StreamNovaSearch",frame.toString());
+                        if(frame.getClassName().equals(Catalogue.class.getName()))break;
+                    }
+                }
                 publishSearch(type,null,false);
             }
         });
