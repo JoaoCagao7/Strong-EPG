@@ -141,18 +141,22 @@ try:
         actual = focus()
         assert actual == label, f"Expected {label}, focused {actual}"
 
-    # First tap on a focusable-in-touch-mode card highlights it. Exercise real
-    # remote events from the middle, left and right of the first result row.
-    visible("Spider Movie 2",click=True)
+    # Use the remote for the rest of the run. A screen tap switches Android
+    # into touch mode and can open a title instead of highlighting the poster.
     expect("Spider Movie 2")
     key("DPAD_DOWN")
     expect("Spider Movie 5")
     key("DPAD_UP")
     expect("Spider Movie 2")
-    for col in (2,1,3):
-        if col!=2:
-            visible(f"Spider Movie {col}",click=True)
-            expect(f"Spider Movie {col}")
+    key("DPAD_UP")
+    expect("Filter: Movies")
+    first_row = ["Spider Movie 1", "Spider Movie 2", "Spider Movie 3"]
+    for target in (0,2):
+        key("DPAD_DOWN")
+        current = first_row.index(focus())
+        for _ in range(abs(current-target)):
+            key("DPAD_RIGHT" if current<target else "DPAD_LEFT")
+        expect(first_row[target])
         key("DPAD_UP")
         expect("Filter: Movies")
     key("DPAD_LEFT")

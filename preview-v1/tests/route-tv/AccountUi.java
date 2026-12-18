@@ -61,7 +61,10 @@ public final class AccountUi extends Instrumentation {
                     set("Needle","Spider");
                     click("Filter: Movies");
                     find("6 titles");
-                    find("Spider Movie 2");
+                    AccessibilityNodeInfo tile=find("Spider Movie 2");
+                    while(tile!=null&&!tile.isFocusable())tile=tile.getParent();
+                    if(tile==null||(!tile.isFocused()&&!tile.performAction(AccessibilityNodeInfo.ACTION_FOCUS)))
+                        throw new AssertionError("Focus middle poster");
                 }else if(mode.equals("refine")){
                     set("Needle","Needle M");
                     set("Needle M","Needle Movie");
