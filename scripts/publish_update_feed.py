@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Faster movie and series search. Results appear as each library becomes available, and you can open a title while the other library is still loading."
+    "notes":"Press Up from the first row of search results to return directly to the selected filter. Use Left or Right to switch between All, Live TV, Series and Movies."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

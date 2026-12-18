@@ -135,7 +135,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
         run: bash scripts/sign-release.sh
       - name: Verify large-library search, VPN routing and Settings on Android TV 9
-        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.4'
+        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.5'
         env:
           ROUTE_TV: 'true'
         timeout-minutes: 18

@@ -41,6 +41,9 @@ class SearchFixture(Fixture):
             reply = [{field: i+1, "category_id": "7", "name": f"Catalogue item {i}",
                       "year":"2024", "genre":"Drama"} for i in range(count)]
             reply[-1]["name"] = "Needle Movie" if movie else "Needle Series"
+            kind = "Movie" if movie else "Series"
+            for index in range(6):
+                reply[index]["name"] = f"Spider {kind} {index+1}"
         elif action in ("get_series_categories","get_vod_categories"):
             reply = [{"category_id":"7","category_name":"Drama"}]
         elif action == "get_series_info":
@@ -132,6 +135,36 @@ try:
     start()
     visible("Explore Sports")
     probe("cached")
+    probe("posters")
+
+    def expect(label):
+        actual = focus()
+        assert actual == label, f"Expected {label}, focused {actual}"
+
+    # First tap on a focusable-in-touch-mode card highlights it. Exercise real
+    # remote events from the middle, left and right of the first result row.
+    visible("Spider Movie 2",click=True)
+    expect("Spider Movie 2")
+    key("DPAD_DOWN")
+    expect("Spider Movie 5")
+    key("DPAD_UP")
+    expect("Spider Movie 2")
+    for col in (2,1,3):
+        if col!=2:
+            visible(f"Spider Movie {col}",click=True)
+            expect(f"Spider Movie {col}")
+        key("DPAD_UP")
+        expect("Filter: Movies")
+    key("DPAD_LEFT")
+    expect("Filter: Series")
+    key("DPAD_CENTER")
+    visible("Spider Series 1")
+    key("DPAD_DOWN")
+    poster = focus()
+    assert poster in ("Spider Series 1","Spider Series 2","Spider Series 3"),poster
+    key("DPAD_UP")
+    expect("Filter: Series")
+    print("Search remote passed all three columns, second row, Movies to Series and back to the active filter.")
     assert requests == {"get_vod_streams":2, "get_series":1},requests
     print("45,000 titles. Opened series while movies were blocked, recovered one truncated movie response and restored search without duplicate downloads.")
 except Exception:

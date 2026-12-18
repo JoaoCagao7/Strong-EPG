@@ -57,7 +57,12 @@ public final class AccountUi extends Instrumentation {
                 find("★");
             }else{
                 long start=SystemClock.elapsedRealtime();
-                if(mode.equals("refine")){
+                if(mode.equals("posters")){
+                    set("Needle","Spider");
+                    click("Filter: Movies");
+                    find("6 titles");
+                    find("Spider Movie 2");
+                }else if(mode.equals("refine")){
                     set("Needle","Needle M");
                     set("Needle M","Needle Movie");
                     find("1 title");
