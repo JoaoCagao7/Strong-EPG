@@ -238,7 +238,12 @@ final class LibraryPage extends TvDesign {
             LinearLayout tabs=new LinearLayout(context);
             results.addView(tabs,ViewGroup.LayoutParams.WRAP_CONTENT,dp(35));
             for(String choice:new String[]{"All","Live TV","Series","Movies"}){
-                TextView chip=action(choice,()->{filter=choice;styleFilters();search();});
+                TextView chip=action(choice,()->{
+                    filter=choice;styleFilters();search();
+                    // Keep the remote on the chosen tab while results are replaced.
+                    if(!root.isInTouchMode())focusSearchFilter();
+                });
+                chip.setOnKeyListener(this::downToResults);
                 chip.setContentDescription("Filter: "+choice);filters.add(chip);
                 chip.setPadding(dp(2),0,dp(2),0);chip.setMaxLines(1);
                 if(android.os.Build.VERSION.SDK_INT>=26)
@@ -307,6 +312,35 @@ final class LibraryPage extends TvDesign {
         byId.put(type,data.index);groups.put(type,data.groups);cache.put(type,data.titles);
         return data.titles;
     }
+    private boolean focusSearchFilter(){
+        for(TextView chip:filters){
+            if(filter.contentEquals(chip.getText()))return chip.requestFocus(View.FOCUS_UP);
+        }
+        return false;
+    }
+    private int firstRowEnd(){
+        // A short group ends at the next full-width header, even mid-row.
+        int limit=headers.keyAt(0)+1+columns;
+        return Math.min(limit,headers.size()>1?headers.keyAt(1):posters.getItemCount());
+    }
+    private boolean downToResults(View chip,int key,KeyEvent event){
+        if(key!=KeyEvent.KEYCODE_DPAD_DOWN||headers.size()==0)return false;
+        if(event.getAction()!=KeyEvent.ACTION_DOWN)return true;
+        // Tabs and results share the same left edge. Stay in this panel even
+        // when the keyboard happens to have a closer key in the next row.
+        int center=chip.getLeft()+chip.getWidth()/2;
+        View nearest=null;
+        int distance=Integer.MAX_VALUE;
+        for(int i=headers.keyAt(0)+1,end=firstRowEnd();i<end;i++){
+            RecyclerView.ViewHolder holder=grid.findViewHolderForAdapterPosition(i);
+            if(holder==null)continue;
+            View tile=holder.itemView;
+            int delta=Math.abs(tile.getLeft()+tile.getWidth()/2-center);
+            if(delta<distance){distance=delta;nearest=tile;}
+        }
+        if(nearest!=null)nearest.requestFocus(View.FOCUS_DOWN);
+        return true;
+    }
     private final class SearchGrid extends RecyclerView {
         SearchGrid(){super(LibraryPage.this.context);}
 
@@ -315,9 +349,7 @@ final class LibraryPage extends TvDesign {
                     &&event.getAction()==KeyEvent.ACTION_DOWN&&inFirstRow()){
                 // Route Up before RecyclerView tries to scroll. The query's filter
                 // stays authoritative even as Android changes view selection.
-                for(TextView chip:filters){
-                    if(filter.contentEquals(chip.getText())&&chip.requestFocus(View.FOCUS_UP))return true;
-                }
+                if(focusSearchFilter())return true;
             }
             return super.dispatchKeyEvent(event);
         }
@@ -326,10 +358,7 @@ final class LibraryPage extends TvDesign {
             View child=getFocusedChild();
             if(child==null||headers.size()==0)return false;
             int position=getChildAdapterPosition(child);
-            // A short group ends at the next full-width header, even mid-row.
-            int first=headers.keyAt(0)+1;
-            return position>=first&&position<first+columns
-                    &&(headers.size()==1||position<headers.keyAt(1));
+            return position>headers.keyAt(0)&&position<firstRowEnd();
         }
     }
     private void styleFilters(){

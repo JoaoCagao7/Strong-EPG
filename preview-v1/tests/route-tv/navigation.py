@@ -171,6 +171,7 @@ try:
     expect("Filter: Series")
     key("DPAD_CENTER")
     visible("Spider Series 1")
+    expect("Filter: Series")
     key("DPAD_DOWN")
     poster = focus()
     assert poster in ("Spider Series 1","Spider Series 2","Spider Series 3"),poster
