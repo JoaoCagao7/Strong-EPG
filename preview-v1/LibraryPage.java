@@ -265,7 +265,7 @@ final class LibraryPage extends TvDesign {
             },this::focusPosters,featured);
             root.addView(rail.root,-1,dp(38));
         }else results.addView(status,-1,dp(32));
-        grid=rail==null?new RecyclerView(context):new RemoteGrid(context,1,columns,rail::focusSelected);
+        grid=rail==null?new SearchGrid():new RemoteGrid(context,1,columns,rail::focusSelected);
         GridLayoutManager layout=new GridLayoutManager(context,columns);
         layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup(){
             public int getSpanSize(int position){return (pad==null?position==0:headers.get(position)!=null)?columns:1;}
@@ -299,19 +299,30 @@ final class LibraryPage extends TvDesign {
         byId.put(type,data.index);groups.put(type,data.groups);cache.put(type,data.titles);
         return data.titles;
     }
-    private boolean upToSearchFilter(View tile,int key,KeyEvent event){
-        if(key!=KeyEvent.KEYCODE_DPAD_UP||event.getAction()!=KeyEvent.ACTION_DOWN)return false;
-        int position=grid.getChildAdapterPosition(tile);
-        if(position==RecyclerView.NO_POSITION||headers.size()==0)return false;
-        // Each result group starts with a full-width header. Only the very first
-        // row exits the grid, even if that group has fewer than three results.
-        int first=headers.keyAt(0)+1;
-        if(position<first||position>=first+columns)return false;
-        if(headers.size()>1&&position>=headers.keyAt(1))return false;
-        for(TextView chip:filters){
-            if(chip.isSelected())return chip.requestFocus();
+    private final class SearchGrid extends RecyclerView {
+        SearchGrid(){super(LibraryPage.this.context);}
+
+        @Override public boolean dispatchKeyEvent(KeyEvent event){
+            if(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_UP
+                    &&event.getAction()==KeyEvent.ACTION_DOWN&&inFirstRow()){
+                // Route Up before RecyclerView tries to scroll. The query's filter
+                // stays authoritative even as Android changes view selection.
+                for(TextView chip:filters){
+                    if(filter.contentEquals(chip.getText())&&chip.requestFocus(View.FOCUS_UP))return true;
+                }
+            }
+            return super.dispatchKeyEvent(event);
         }
-        return false;
+
+        private boolean inFirstRow(){
+            View child=getFocusedChild();
+            if(child==null||headers.size()==0)return false;
+            int position=getChildAdapterPosition(child);
+            // A short group ends at the next full-width header, even mid-row.
+            int first=headers.keyAt(0)+1;
+            return position>=first&&position<first+columns
+                    &&(headers.size()==1||position<headers.keyAt(1));
+        }
     }
     private void styleFilters(){
         for(TextView chip:filters){boolean active=filter.contentEquals(chip.getText());
@@ -596,7 +607,6 @@ final class LibraryPage extends TvDesign {
                 tile.setLayoutParams(new RecyclerView.LayoutParams(-1,pad==null?0:dp(30)));
                 name=label("",18,WHITE,true);tile.addView(name,-1,-1);image=null;kind=null;badge=null;score=null;placeholder=null;return;
             }
-            if(pad!=null)tile.setOnKeyListener(LibraryPage.this::upToSearchFilter);
             focus(tile,0);spotlight(tile);tile.setFocusableInTouchMode(true);tile.setPadding(dp(3),dp(3),dp(3),dp(3));
             FrameLayout cover=new FrameLayout(context);cover.setBackground(shape(TILE,0));cover.setClipToOutline(true);
             int width=context.getResources().getConfiguration().screenWidthDp;

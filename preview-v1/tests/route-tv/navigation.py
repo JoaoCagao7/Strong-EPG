@@ -80,6 +80,14 @@ def focus():
             if node is not None:
                 return node.get("content-desc") or node.get("text","")
         time.sleep(.3)
+    if tree:
+        for item in root.iter("node"):
+            label=item.get("content-desc","")
+            if label.startswith("Filter: ") or label.startswith("Spider "):
+                print("Control",label,item.get("bounds"),"focusable",item.get("focusable"),
+                      "selected",item.get("selected"),flush=True)
+    else:
+        print("UI dump failed",dump[:140],flush=True)
     raise RuntimeError("No focused TV control after navigation")
 
 try:
