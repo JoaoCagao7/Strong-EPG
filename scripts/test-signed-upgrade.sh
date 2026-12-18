@@ -37,10 +37,20 @@ for ((i=0; i<180; i++)); do
   sleep 2
 done
 test "$boot" = 1
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
-adb shell wm size 1920x1080
-adb shell wm density 180
+# Android TV can reconnect ADB after reporting boot completion. Retry
+# only idempotent display setup, never the installation or UI assertions.
+prepare_display() {
+  timeout 10 adb wait-for-device &&
+    timeout 10 adb shell input keyevent KEYCODE_WAKEUP &&
+    timeout 10 adb shell wm dismiss-keyguard &&
+    timeout 10 adb shell wm size 1920x1080 &&
+    timeout 10 adb shell wm density 180
+}
+for attempt in {1..5}; do
+  if prepare_display; then break; fi
+  if (( attempt == 5 )); then exit 1; fi
+  sleep 2
+done
 if [[ "${ROUTE_TV:-false}" == true ]]; then
   bash preview-v1/tests/route-tv/run.sh
   exit 0
