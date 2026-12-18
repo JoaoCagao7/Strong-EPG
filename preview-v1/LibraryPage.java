@@ -233,10 +233,18 @@ final class LibraryPage extends TvDesign {
             prepareSearch("Series");
             pad=new SearchPad(owner,input);ScrollView keypad=new ScrollView(context);keypad.addView(pad.root);
             split.addView(keypad,dp(267),-1);results=column();split.addView(results,new LinearLayout.LayoutParams(0,-1,1));
-            LinearLayout tabs=new LinearLayout(context);results.addView(tabs);
+            // Keep the usual 95dp buttons on wide screens. Let them share
+            // any width deficit instead of focusing a button beyond the edge.
+            LinearLayout tabs=new LinearLayout(context);
+            results.addView(tabs,ViewGroup.LayoutParams.WRAP_CONTENT,dp(35));
             for(String choice:new String[]{"All","Live TV","Series","Movies"}){
                 TextView chip=action(choice,()->{filter=choice;styleFilters();search();});
-                chip.setContentDescription("Filter: "+choice);filters.add(chip);item(tabs,chip,95,35);
+                chip.setContentDescription("Filter: "+choice);filters.add(chip);
+                chip.setPadding(dp(2),0,dp(2),0);chip.setMaxLines(1);
+                if(android.os.Build.VERSION.SDK_INT>=26)
+                    chip.setAutoSizeTextTypeUniformWithConfiguration(9,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(dp(95),-1,1);
+                button.rightMargin=dp(6);tabs.addView(chip,button);
             }
             styleFilters();
         }

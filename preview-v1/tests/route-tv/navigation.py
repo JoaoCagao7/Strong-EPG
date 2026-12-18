@@ -176,7 +176,15 @@ try:
     assert poster in ("Spider Series 1","Spider Series 2","Spider Series 3"),poster
     key("DPAD_UP")
     expect("Filter: Series")
-    print("Search remote passed all three columns, second row, Movies to Series and back to the active filter.")
+    key("DPAD_LEFT")
+    expect("Filter: Live TV")
+    key("DPAD_LEFT")
+    expect("Filter: All")
+    key("DPAD_RIGHT")
+    expect("Filter: Live TV")
+    key("DPAD_RIGHT")
+    expect("Filter: Series")
+    print("Search remote passed all three columns, second row, Movies to Series, return to the active filter and all four filter buttons.")
     assert requests == {"get_vod_streams":2, "get_series":1},requests
     print("45,000 titles. Opened series while movies were blocked, recovered one truncated movie response and restored search without duplicate downloads.")
 except Exception:
