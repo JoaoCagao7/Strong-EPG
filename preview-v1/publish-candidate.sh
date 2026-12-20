@@ -18,35 +18,7 @@ grep -F "package: name='net.streamnova.tv.preview' versionCode='38' versionName=
 grep '^leanback-launchable-activity:' candidate-badging
 "$sdk/zipalign" -c 4 tv.apk
 if [[ "${1:-}" == "--private" ]]; then
-  # Only wrap a copy of this isolated preview for the current private handoff.
-  cat > delivery18.pem <<'PREVIEW_CERT'
------BEGIN CERTIFICATE-----
-MIIENTCCAp2gAwIBAgIUdCor9pbCAAerJEtXmvGWB1jFeA4wDQYJKoZIhvcNAQEL
-BQAwKjEoMCYGA1UEAwwfU3RyZWFtTm92YS0xLjgtcHJldmlldy1kZWxpdmVyeTAe
-Fw0yNjEyMjAwNzI5MzVaFw0yNjEyMjMwNzI5MzVaMCoxKDAmBgNVBAMMH1N0cmVh
-bU5vdmEtMS44LXByZXZpZXctZGVsaXZlcnkwggGiMA0GCSqGSIb3DQEBAQUAA4IB
-jwAwggGKAoIBgQC/E4BZ5YA/kjlrkUnSIp44W9Uoj7PEP+qB9un8wux+w4xit71k
-ProSXF6nFqj7QPZc1DpsyUJIOQVpBhFQHmiWFacROHm5W4LiZX7MyZkzJzOQaeDg
-tIfC/g67gXY39BOhBiw4tfI8dwgGoI8yWKxw+IDVcUrWm1gaNImpPzT3MqfxVKLC
-HZur2VQPeXBzx6pIRh9vRrWLXwU+FrAXcI3mUkWBKghfkb1IBt+Lbl403SxJqjwz
-c1ljTHsyVpOklIS6SfCwGd99R5tMrB440mg11o2gVGYVctsGXHIESkEWS54o+Q4x
-hijfaCxmlGkXRTLAJyo1C3XXMZCjacnmjyirukFcvPEs0oJvqvGAKp/3qB8GAxcs
-VNsBCxxFoZAKktDkxnwqwZmdK1o67Q1UAhciDSE9XFXB8hjcNyjvs2IlTximNaQ3
-htEPikl1ck9vJmMTYTVNYDqnKQks0O69bwSIlXm9JFV3Y6H+7RxcSqQVxUYD6XdQ
-EkcFm9W31AxhL6cCAwEAAaNTMFEwHQYDVR0OBBYEFNibpzcgdlmFVKhlyUDeC0KL
-oiq1MB8GA1UdIwQYMBaAFNibpzcgdlmFVKhlyUDeC0KLoiq1MA8GA1UdEwEB/wQF
-MAMBAf8wDQYJKoZIhvcNAQELBQADggGBAESxmgaby2LIPH3BCzxDB7NfV+FMTnpt
-UhKQeLB0kdGZrvPG4nM5QExArDHwyooGBLFE1W0zT5wUSzvwUBbYG8mpDup47KHq
-tuAJmwYRT9/1OYaUL2ZQzxzvhYE0Re1ZmxzuZzGJK6S7c6ILmMaOAqPGFyXeuM0m
-GW/9iS3QUDrC7qNmH68kIzq+rnSmfYJdcVQbeCFVBPAZMtWpgTmXgK5YRGwN03Qa
-53NYHgUrl9fpBm5+3pc22EdXoYdlsJ+19RREB82Q/6nI1SmfhhOsXaokEFzSxzj9
-PlyAbQBPHW3FqzWPIo1x7GgJWd/FiJ6qltl440kIezNxs9QMtLRisPidRtA7FBfF
-PqbZWcs5YJ0VZwCvdJy1xAzPIXG4m0B5c/Bi0C3ZBnOdlCFd54qzK4UXClNWwWdR
-kttUHDMmuvsH/k+V31Oltk1Tc8X7+pMSvMwdvNsOhZ9nKa21QHtyldl5ypL9xi05
-EhruEnYsFw1APvFnrPhmF1z8KPa8LOiNQg==
------END CERTIFICATE-----
-PREVIEW_CERT
-  openssl cms -encrypt -aes-256-cbc -binary -in tv.apk -outform DER -out signed-preview.cms "$delivery" delivery18.pem
+  openssl cms -encrypt -aes-256-cbc -binary -in tv.apk -outform DER -out signed-preview.cms "$delivery"
   sha256sum tv.apk
   exit 0
 fi
