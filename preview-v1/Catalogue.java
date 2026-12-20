@@ -11,11 +11,16 @@ final class Catalogue {
     static final class Data {
         final List<Entry> titles;
         final List<Models.Category> groups;
-        final Map<String,Entry> index=new HashMap<>();
+        final Map<String,Entry> index;
         final long loaded;
         boolean fresh(){return System.currentTimeMillis()-loaded<TTL;}
         Data(List<Entry> titles,List<Models.Category> groups,long loaded){
+            this(titles,groups,loaded,false);
+        }
+        Data(List<Entry> titles,List<Models.Category> groups,long loaded,boolean classified){
             this.titles=titles;this.groups=groups;this.loaded=loaded;
+            index=new HashMap<>(titles.size()*4/3+1);
+            Map<String,Boolean> genres=new HashMap<>();
             Map<String,String> labels=new HashMap<>();
             for(Models.Category c:groups)labels.put(c.id,c.name);
             Set<String> unsafe=new HashSet<>();
@@ -40,7 +45,20 @@ final class Catalogue {
                 }
                 e.ultraHD|="4K UHD".equals(e.quality);
                 e.hd|="HD".equals(e.quality)||"720p".equals(e.quality)||"1080p".equals(e.quality);
-                e.adult=e.meta.adult||Boolean.TRUE.equals(restricted.get(group))||Discovery.adult(e.name)||(!e.meta.genre.isEmpty()&&Discovery.adult(e.meta.genre));
+                // The current cache stores the fully evaluated safety flag, including
+                // unsafe aliases. Older files must still run every classification rule.
+                e.adult=e.meta.adult||Boolean.TRUE.equals(restricted.get(group));
+                if(!classified&&!e.adult){
+                    e.adult=Discovery.adult(e.name);
+                    if(!e.adult&&!e.meta.genre.isEmpty()){
+                        Boolean flag=genres.get(e.meta.genre);
+                        if(flag==null){
+                            flag=Discovery.adult(e.meta.genre);
+                            if(genres.size()<512)genres.put(e.meta.genre,flag);
+                        }
+                        e.adult=flag;
+                    }
+                }
                 e.unclassified=group==null||group.equals("Category "+e.category);
                 if(e.adult)unsafe.add(e.id);
             }
@@ -106,6 +124,7 @@ final class Catalogue {
                         out.writeUTF(v==null?"":v);
                     out.writeLong(m.added);out.writeDouble(m.rank);out.writeDouble(m.popularity);out.writeBoolean(e.adult);
                 }
+                out.writeInt(CLASSIFIER_VERSION);
             }
             if(!invalid)tmp.renameTo(file);
         }finally{tmp.delete();}
@@ -140,22 +159,48 @@ final class Catalogue {
     private static void skipBytes(DataInputStream in,int length)throws IOException{
         if(in.skipBytes(length)!=length)throw new EOFException();
     }
+    // Bump this marker whenever a content classification rule changes. A missing
+    // or unknown footer triggers full reclassification without flushing old caches.
+    private static final int CLASSIFIER_VERSION=0x534e1801;
+    private static final class RowInput extends BufferedInputStream {
+        private final DataInputStream data=new DataInputStream(this);
+        private final Map<String,String> common=new HashMap<>();
+        RowInput(File file)throws IOException{super(new FileInputStream(file),65536);}
+        String field()throws IOException{
+            // Most optional fields are empty. Bypass UTF allocation only when both
+            // length bytes are buffered. DataInputStream handles all other cases.
+            if(count-pos>=2&&buf[pos]==0&&buf[pos+1]==0){pos+=2;return "";}
+            return data.readUTF();
+        }
+        String shared()throws IOException{
+            String s=field();
+            if(s.isEmpty())return "";
+            String prior=common.get(s);
+            if(prior!=null)return prior;
+            if(common.size()<2048&&s.length()<=80)common.put(s,s);
+            return s;
+        }
+    }
     private Data read()throws IOException{
-        List<Entry> titles=new ArrayList<>();
+        boolean classified=false;
+        ArrayList<Entry> titles=new ArrayList<>();
         List<Models.Category> groups=new ArrayList<>();
-        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file),65536))){
+        try(RowInput rows=new RowInput(file)){
+            DataInputStream in=rows.data;
             int count=in.readInt();if(count<1||count>50000)throw new IOException();
             while(count-->0)groups.add(new Models.Category(in.readUTF(),in.readUTF()));
             count=in.readInt();if(count<1||count>500000)throw new IOException();
+            titles.ensureCapacity(Math.min(count,65536));
             while(count-->0){
                 Metadata m=new Metadata();
-                Entry e=new Entry(in.readUTF(),in.readUTF(),movie?"Movie":"Series",in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF(),m,in.readUTF());
-                m.year=in.readUTF();m.genre=in.readUTF();m.rating=in.readUTF();m.duration=in.readUTF();
-                m.backdrop=in.readUTF();m.trailer=in.readUTF();m.added=in.readLong();
+                Entry e=new Entry(rows.field(),rows.field(),movie?"Movie":"Series",rows.field(),rows.shared(),rows.field(),rows.shared(),m,rows.shared());
+                m.year=rows.shared();m.genre=rows.shared();m.rating=rows.shared();m.duration=rows.shared();
+                m.backdrop=rows.field();m.trailer=rows.field();m.added=in.readLong();
                 m.rank=in.readDouble();m.popularity=in.readDouble();m.adult=in.readBoolean();
                 titles.add(e);
             }
+            try{classified=in.readInt()==CLASSIFIER_VERSION;}catch(EOFException legacy){/* check all rows */}
         }
-        return new Data(titles,groups,file.lastModified());
+        return new Data(titles,groups,file.lastModified(),classified);
     }
 }

@@ -228,11 +228,12 @@ jobs:
           fi
           ffmpeg -version | head -1
       - name: Exercise Android TV installation and navigation
+        id: tv
         if: env.PUBLISH == 'true' || env.VERIFY_PUBLISHED == 'true' || env.PREVIEW_QA == 'true'
         timeout-minutes: 40
         run: bash scripts/test-signed-upgrade.sh
       - name: Save the TV navigation test screens
-        if: always() && env.PREVIEW_QA == 'true'
+        if: always() && env.PREVIEW_QA == 'true' && steps.tv.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: StreamNova-preview-screen

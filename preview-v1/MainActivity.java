@@ -689,7 +689,7 @@ public final class MainActivity extends Activity {
         ScrollView detail=new ScrollView(this);detail.addView(options);split.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
         String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback","Help","Appearance","Live TV options","Audio & subtitles","Multiview","Storage & cache","Diagnostics","Performance"};
         TextView[] links=new TextView[tabs.length];
-        for(int pos:new int[]{3,6,7,1,4,8,9,0,10,2,11,5,12}){
+        for(int pos:new int[]{3,6,12,7,1,4,0,2,5,8,9,10,11}){
             TextView link=ui.action(tabs[pos],()->settings(pos));links[pos]=link;
             link.setGravity(Gravity.CENTER_VERTICAL);link.setPadding(dp(14),0,0,0);
             ui.focus(link,pos==tab?0xff2b2b31:0);if(pos==tab)link.setTextColor(0xffff8997);

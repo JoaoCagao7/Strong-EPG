@@ -31,6 +31,7 @@ final class LibraryPage extends TvDesign {
     // Limit the peak heap on older sticks when both saved catalogues need replacing.
     private final Object refreshLock=new Object();
     private final ExecutorService recommendations=Executors.newSingleThreadExecutor();
+    private final Set<String> primed=new HashSet<>();
     private final Set<String> loading=new HashSet<>();
     private final Set<String> refreshing=new HashSet<>();
     private volatile int selection;
@@ -295,6 +296,15 @@ final class LibraryPage extends TvDesign {
                 query=s.toString().trim().toLowerCase(Locale.ROOT);
                 activeKey="";opening=null;
                 generation++;selection++;
+                // Read only an existing local cache during the typing delay. The
+                // actual search still owns all downloads and refresh decisions.
+                if(section.equals("Search")&&!query.isEmpty()){
+                    for(String type:new String[]{"Movie","Series"}){
+                        if(!includes(type)||cache.containsKey(type)||!primed.add(type))continue;
+                        Catalogue source=sources.get(type);
+                        loaders.execute(()->{if(!closed)source.saved();});
+                    }
+                }
                 delay.removeCallbacks(update);
                 delay.postDelayed(update,100);
             }
@@ -422,9 +432,10 @@ final class LibraryPage extends TvDesign {
     // Worker-confined. Keep raw hits, before joining movie quality variants.
     private static final class LastHits {
         final String key;
-        final List<Entry> source,hits;
+        final java.lang.ref.WeakReference<List<Entry>> source;
+        final List<Entry> hits;
         LastHits(String key,List<Entry> source,List<Entry> hits){
-            this.key=key;this.source=source;this.hits=hits;
+            this.key=key;this.source=new java.lang.ref.WeakReference<>(source);this.hits=hits;
         }
     }
     private final Map<String,LastHits> recentHits=new HashMap<>();
@@ -439,7 +450,7 @@ final class LibraryPage extends TvDesign {
             if(closed||task!=generation||titles!=cache.get(type))return;
             List<Entry> found=new ArrayList<>();
             LastHits previous=recentHits.remove(type);
-            List<Entry> candidates=previous!=null&&previous.source==titles&&Discovery.refines(previous.key,key)
+            List<Entry> candidates=previous!=null&&previous.source.get()==titles&&Discovery.refines(previous.key,key)
                     ?previous.hits:titles;
             for(Entry e:candidates){
                 if(closed||task!=generation)return;

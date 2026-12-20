@@ -18,7 +18,18 @@ movies_requested = threading.Event()
 requests = {"get_vod_streams": 0, "get_series": 0}
 
 class SearchFixture(Fixture):
+    art_requests = 0
     def do_GET(self):
+        if self.path=="/shared.webp":
+            SearchFixture.art_requests+=1
+            time.sleep(.2)
+            body=Path("preview-v1/ice.webp").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type","image/webp")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         action = parse_qs(urlsplit(self.path).query).get("action", [""])[0]
         print("Fixture action",action,flush=True)
         if action in requests:
@@ -44,6 +55,8 @@ class SearchFixture(Fixture):
             kind = "Movie" if movie else "Series"
             for index in range(6):
                 reply[index]["name"] = f"Spider {kind} {index+1}"
+                if movie:
+                    reply[index]["stream_icon"]="http://127.0.0.1:18888/shared.webp"
         elif action in ("get_series_categories","get_vod_categories"):
             reply = [{"category_id":"7","category_name":"Drama"}]
         elif action == "get_series_info":
@@ -207,6 +220,9 @@ try:
     assert requests == {"get_vod_streams":2, "get_series":1},requests
     print("45,000 titles. Opened series while movies were blocked, recovered one truncated movie response and restored search without duplicate downloads.")
     memory("Search")
+    print("Six identical movie posters, HTTP requests",label,SearchFixture.art_requests,flush=True)
+    if not baseline:
+        assert SearchFixture.art_requests==1,SearchFixture.art_requests
     if not baseline and os.environ.get("PREVIEW_QA")=="true":
         def performance(expected):
             restart()
