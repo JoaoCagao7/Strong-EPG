@@ -57,7 +57,15 @@ public final class AccountUi extends Instrumentation {
                 find("★");
             }else{
                 long start=SystemClock.elapsedRealtime();
-                if(mode.equals("posters")){
+                if(mode.startsWith("performance/")){
+                    String expected=mode.substring("performance/".length());
+                    click("Settings");
+                    find("Live TV categories");
+                    AccessibilityNodeInfo control=find("Performance");
+                    if(!control.isFocused()&&!control.performAction(AccessibilityNodeInfo.ACTION_FOCUS))
+                        throw new AssertionError("Could not focus Performance");
+                    result.putString("expected",expected);
+                }else if(mode.equals("posters")){
                     set("Needle","Spider");
                     click("Filter: Movies");
                     find("6 titles");
