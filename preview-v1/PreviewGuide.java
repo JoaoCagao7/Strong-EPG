@@ -31,6 +31,7 @@ final class PreviewGuide extends TvDesign {
     private ImageView stationArt;
     private TextView stationText;
     private Thread lookup;
+    private Runnable pendingLookup;
     private GuideRepository pageGuide;
     private final boolean mini;
     private long selectedStart,selectedEnd;
@@ -104,13 +105,17 @@ final class PreviewGuide extends TvDesign {
                 (d,w)->GuideReminders.toggle(key,channel.display+" • "+programme.title));
         prompt.show();
     }
+    private static final java.util.regex.Pattern[] GENRE_PATTERNS={
+        java.util.regex.Pattern.compile("sport|soccer|football|hockey|nba|nhl|basketball|tennis"),
+        java.util.regex.Pattern.compile("news|journal|documentary"),
+        java.util.regex.Pattern.compile("movie|film|drama"),
+        java.util.regex.Pattern.compile("kids|children|cartoon")
+    };
+    private static final int[] GENRE_COLORS={0xffed3248,0xff40bd91,0xffbc83ee,0xffffbe55};
     private int genre(Models.Programme show) {
         if(show==null)return 0xff333338;
         String value=(show.genre+" "+show.title).toLowerCase(Locale.ROOT);
-        if(value.matches(".*(sport|soccer|football|hockey|nba|nhl|basketball|tennis).*"))return 0xffed3248;
-        if(value.matches(".*(news|journal|documentary).*"))return 0xff40bd91;
-        if(value.matches(".*(movie|film|drama).*"))return 0xffbc83ee;
-        if(value.matches(".*(kids|children|cartoon).*"))return 0xffffbe55;
+        for(int i=0;i<GENRE_PATTERNS.length;i++)if(GENRE_PATTERNS[i].matcher(value).find())return GENRE_COLORS[i];
         return 0xff488acf;
     }
 
@@ -137,6 +142,7 @@ final class PreviewGuide extends TvDesign {
             public void onViewAttachedToWindow(View v){root.post(progressTick);}
             public void onViewDetachedFromWindow(View v){
                 root.removeCallbacks(progressTick);
+                if(pendingLookup!=null)root.removeCallbacks(pendingLookup);
                 if(lookup!=null)lookup.interrupt();
             }
         });
@@ -175,16 +181,23 @@ final class PreviewGuide extends TvDesign {
     void render(){
         if(lookup!=null)lookup.interrupt();
         lookup=null;
+        if(pendingLookup!=null)root.removeCallbacks(pendingLookup);
+        pendingLookup=null;
         pageGuide=guide;
         long start=base,end=start+SPAN;
         long cachedUntil=guide.lastRefresh(context)+16*60*60_000L;
-        boolean distant=end>cachedUntil && guide.lastRefresh(context)>0 && page*ROWS<channels.size();
+        boolean distant=end>cachedUntil && cachedUntil>16*60*60_000L && page*ROWS<channels.size();
+        List<Models.Channel> slice=distant?new ArrayList<>(channels.subList(page*ROWS,
+                Math.min(channels.size(),(page+1)*ROWS))):Collections.emptyList();
+        if(distant){
+            GuideRepository cached=guide.cachedWindow(context,slice,start);
+            if(cached!=null){pageGuide=cached;draw(start,end,false);return;}
+        }
         draw(start,end,distant);
         if(!distant){
             if(!mini&&page*ROWS<channels.size())guide.preload(context,new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS))));
             return;
         }
-        List<Models.Channel> slice=new ArrayList<>(channels.subList(page*ROWS,Math.min(channels.size(),(page+1)*ROWS)));
         Thread request=new Thread(()->{
 
             Thread token=Thread.currentThread();
@@ -202,7 +215,9 @@ final class PreviewGuide extends TvDesign {
             }
         },"GuideDate");
         lookup=request;
-        request.start();
+        // A held D-pad can traverse several pages before a compressed guide is read.
+        pendingLookup=()->{if(lookup==request&&root.isAttachedToWindow())request.start();};
+        root.postDelayed(pendingLookup,100);
     }
     private void draw(long start,long end,boolean loading){
         root.removeAllViews();

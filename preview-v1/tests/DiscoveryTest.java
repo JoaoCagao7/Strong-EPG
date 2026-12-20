@@ -14,6 +14,18 @@ public class DiscoveryTest {
         ok(Discovery.rank(family,Discovery.tags("Horror Adventure"),false)==0);
         ok(Discovery.rank(family,Discovery.tags("4K UHD"),false)==0);
         ok(Discovery.rank(family,Discovery.tags("Kids"),false)>0);
-        System.out.println("Search, family recommendations and adult markers passed.");
+        java.util.Random r=new java.util.Random(18);
+        String[] words={"BBC","CTV","two","TSN","2","Café","Ação","St.","Racing","series","Needle","1","x","TV"};
+        for(int n=0;n<5000;n++){
+            String title=words[r.nextInt(words.length)]+" - "+words[r.nextInt(words.length)]+" "+words[r.nextInt(words.length)];
+            String key=Discovery.folded(title);
+            for(int end=2;end<=key.length();end++){
+                String q=key.substring(0,end).trim(), old=key.substring(0,end-1).trim();
+                if(Discovery.refines(old,q)&&Discovery.matches(title,q))ok(Discovery.matches(title,old));
+            }
+        }
+        ok(!Discovery.refines("ctv","ctv2")&&!Discovery.refines("tsn","tsn2")&&!Discovery.refines("bbc","bbc1"));
+        ok(!Discovery.refines("show","sho")&&Discovery.refines("nee","needle"));
+        System.out.println("Search,  family recommendations and adult markers passed.");
     }
 }

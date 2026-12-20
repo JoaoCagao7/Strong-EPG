@@ -25,4 +25,9 @@ curl -fsSL --retry 4 "$(jq -r .apkUrl updates/stable.json)" -o "$out/baseline.ap
 echo "$(jq -r .sha256 updates/stable.json)  $out/baseline.apk" | sha256sum -c -
 adb install "$out/foundation.apk"
 adb reverse tcp:18888 tcp:18888
+if [[ "${PREVIEW_QA:-false}" == true ]]; then
+  MEASURE_BASELINE=true STREAMNOVA_VERSION_CODE=$(jq -r .versionCode updates/stable.json) PYTHONPATH=scripts python3 -u "$src/navigation.py"
+  adb uninstall net.streamnova.tv
+  adb install "$out/foundation.apk"
+fi
 PYTHONPATH=scripts python3 "$src/navigation.py"

@@ -419,6 +419,15 @@ final class LibraryPage extends TvDesign {
         return filter.equals("All")||filter.equals(type.equals("Movie")?"Movies":"Series");
     }
     private volatile String activeKey="";
+    // Worker-confined. Keep raw hits, before joining movie quality variants.
+    private static final class LastHits {
+        final String key;
+        final List<Entry> source,hits;
+        LastHits(String key,List<Entry> source,List<Entry> hits){
+            this.key=key;this.source=source;this.hits=hits;
+        }
+    }
+    private final Map<String,LastHits> recentHits=new HashMap<>();
     private void searchTitles(int task,String type,String key){
         List<Entry> titles=cache.get(type);
         if(titles==null){
@@ -429,11 +438,15 @@ final class LibraryPage extends TvDesign {
         worker.execute(()->{
             if(closed||task!=generation||titles!=cache.get(type))return;
             List<Entry> found=new ArrayList<>();
-            for(Entry e:titles){
+            LastHits previous=recentHits.remove(type);
+            List<Entry> candidates=previous!=null&&previous.source==titles&&Discovery.refines(previous.key,key)
+                    ?previous.hits:titles;
+            for(Entry e:candidates){
                 if(closed||task!=generation)return;
                 if(Discovery.matches(e.name,key)&&!visibility.hidden(e.category))found.add(e);
             }
             if(closed||task!=generation||titles!=cache.get(type))return;
+            if(found.size()<=4096)recentHits.put(type,new LastHits(key,titles,found));
             report(task,type,type.equals("Movie")?groupMovies(found):found,true,false);
         });
     }
@@ -575,19 +588,24 @@ final class LibraryPage extends TvDesign {
 
     // Only combine unambiguous, explicitly labelled qualities. Keep every provider ID for history.
     private List<Entry> groupMovies(List<Entry> source){
+        // Most titles have only one quality. Allocate variant lists only for collisions.
+        Map<String,Entry> singles=new HashMap<>();
         Map<String,List<Entry>> groups=new HashMap<>();
         for(Entry e:source){
             if(!e.type.equals("Movie") || e.quality.isEmpty())continue;
             String key=identity(e);
+            Entry first=singles.get(key);
+            if(first==null){singles.put(key,e);continue;}
             List<Entry> options=groups.get(key);
-            if(options==null){options=new ArrayList<>();groups.put(key,options);}
+            if(options==null){options=new ArrayList<>(3);options.add(first);groups.put(key,options);}
             options.add(e);
         }
-        List<Entry> result=new ArrayList<>();
+        if(groups.isEmpty())return source;
+        List<Entry> result=new ArrayList<>(source.size());
         for(Entry e:source){
             if(!e.type.equals("Movie")||e.quality.isEmpty()){result.add(e);continue;}
             List<Entry> options=groups.get(identity(e));
-            if(options.size()<2 || options.size()>5){result.add(e);continue;}
+            if(options==null || options.size()>5){result.add(e);continue;}
             Set<String> qualities=new HashSet<>();
             for(Entry option:options)qualities.add(option.quality);
             if(qualities.size()!=options.size()){result.add(e);continue;}

@@ -21,12 +21,9 @@ final class MultiView extends TvDesign {
     MultiView(Activity owner,MainActivity host,Models.Channel first,Runnable closed){
         super(owner);this.owner=owner;this.host=host;
         mode=owner.getSharedPreferences("tv_settings",0).getInt("multiview_quality",0);
-        android.app.ActivityManager am=(android.app.ActivityManager)owner.getSystemService(Activity.ACTIVITY_SERVICE);
-        android.app.ActivityManager.MemoryInfo ram=new android.app.ActivityManager.MemoryInfo();
-        am.getMemoryInfo(ram);
-        small=am.isLowRamDevice()||ram.totalMem<1800L*1024*1024;
-        fast=!small&&(android.os.Build.MODEL.toLowerCase(Locale.ROOT).contains("shield")||
-            (ram.totalMem>=2600L*1024*1024&&Runtime.getRuntime().availableProcessors()>=4));
+        PerformancePolicy policy=TvPerformance.ensure(owner);
+        small=policy==PerformancePolicy.LIGHT;
+        fast=policy==PerformancePolicy.PREMIUM;
         dialog=new Dialog(owner,R.style.StreamNovaFullscreen);
         LinearLayout page=column();page.setBackgroundColor(INK);
         canvas=column();page.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));

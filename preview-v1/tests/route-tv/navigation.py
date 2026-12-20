@@ -96,7 +96,13 @@ try:
     assert "ui=ok" in report, report
     visible("★")
     owner = adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv")
-    for apk in (temp/"route-fixture/baseline.apk", temp/("StreamNovaTV-v"+os.environ["STREAMNOVA_VERSION"]+".apk")):
+    baseline = os.environ.get("MEASURE_BASELINE")=="true"
+    label = "1.7.5" if baseline else os.environ["STREAMNOVA_VERSION"]
+    print("Android TV 9 measurements",label,flush=True)
+    apks = [temp/"route-fixture/baseline.apk"]
+    if not baseline:
+        apks.append(temp/("StreamNovaTV-v"+os.environ["STREAMNOVA_VERSION"]+".apk"))
+    for apk in apks:
         assert "Success" in adb("install","-r",str(apk))
         start()
         visible("Explore Sports")
@@ -104,6 +110,18 @@ try:
         visible("QA Channel","QA Channel, Schedule unavailable")
     assert version() == int(os.environ["STREAMNOVA_VERSION_CODE"])
     assert adb("shell", "pm", "list", "packages", "-U", "net.streamnova.tv") == owner
+    def memory(stage):
+        info=adb("shell","dumpsys","meminfo","net.streamnova.tv")
+        pss=re.search(r"(?m)^\s*TOTAL\s+(\d+)",info)
+        print("Memory", label,stage,"PSS KB",pss.group(1) if pss else "unavailable",flush=True)
+    def restart():
+        adb("shell","am","force-stop","net.streamnova.tv")
+        launch=adb("shell","am","start","-W","-n","net.streamnova.tv/.MainActivity")
+        visible("Explore Sports")
+        return re.search(r"TotalTime: (\d+)", launch).group(1)
+    if os.environ.get("PREVIEW_QA")=="true":
+        print("Process starts ms", label,[restart() for _ in range(3)],flush=True)
+        memory("Home")
     key("DPAD_LEFT")
     order = ["Search","Home","Live TV","TV guide","Sports","Movies","Series","Favourites","Settings"]
     first = focus()
@@ -188,6 +206,21 @@ try:
     print("Search remote passed all three columns, second row, Movies to Series, return to the active filter and all four filter buttons.")
     assert requests == {"get_vod_streams":2, "get_series":1},requests
     print("45,000 titles. Opened series while movies were blocked, recovered one truncated movie response and restored search without duplicate downloads.")
+    memory("Search")
+    if not baseline and os.environ.get("PREVIEW_QA")=="true":
+        def performance(expected):
+            restart()
+            visible("Settings",click=True,timeout=15)
+            visible("Live TV categories")
+            visible("Performance",click=True,timeout=15)
+            visible("Performance mode   •   "+expected,click=True,timeout=15)
+        performance("Automatic")
+        visible("Lightweight",click=True,timeout=15)
+        visible("Performance mode   •   Lightweight",timeout=15)
+        performance("Lightweight")
+        visible("Automatic",click=True,timeout=15)
+        visible("Performance mode   •   Automatic",timeout=15)
+        print("Manual Lightweight persisted across a process restart, then restored Automatic.")
 except Exception:
     print(adb("logcat","-d","-s","StreamNovaSearch:W","AndroidRuntime:E")[-3500:])
     raise

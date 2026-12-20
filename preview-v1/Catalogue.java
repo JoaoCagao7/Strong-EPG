@@ -55,6 +55,7 @@ final class Catalogue {
     }
     private volatile boolean invalid;
     Data peek(){return invalid?null:memory.get();}
+    void release(){memory.clear();}
     void invalidate(){invalid=true;file.delete();memory.clear();}
     interface Ready {void accept(Data data);}
     synchronized Data saved(){

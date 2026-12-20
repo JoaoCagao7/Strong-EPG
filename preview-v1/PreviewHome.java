@@ -49,7 +49,7 @@ final class PreviewHome extends TvDesign {
     private final class Banner extends FrameLayout implements Runnable {
         private final ImageView[] art={new ImageView(host),new ImageView(host)};
         private final LinearLayout indicators=new LinearLayout(host);
-        private final boolean animate=!history.settings.getBoolean("reduce_motion",false);
+        private final boolean animate=!TvPerformance.reduceMotion(host);
         private int scene;
         Banner(){
             super(host);

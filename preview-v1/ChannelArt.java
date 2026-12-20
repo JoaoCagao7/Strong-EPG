@@ -6,6 +6,7 @@ import android.util.LruCache;
 import android.view.View;
 import android.widget.ImageView;
 import java.io.*;
+import java.lang.ref.WeakReference;
 import java.net.*;
 import java.util.concurrent.*;
 
@@ -19,15 +20,67 @@ final class ChannelArt {
     // Only retain a small decoded thumbnail for titles the viewer actually played.
     // Account-scoped filenames contain neither provider URLs nor title text.
     private static final Object disk=new Object();
+    private static final Object[] stripes=new Object[32];
+    private static final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+    static {
+        for(int i=0;i<stripes.length;i++)stripes[i]=new Object();
+        jobs.allowCoreThreadTimeOut(true);
+    }
+    static void configure(PerformancePolicy tier){
+        if(tier.workers>jobs.getMaximumPoolSize())jobs.setMaximumPoolSize(tier.workers);
+        jobs.setCorePoolSize(tier.workers);
+        jobs.setMaximumPoolSize(tier.workers);
+        cache.resize(tier.artBytes(Runtime.getRuntime().maxMemory()));
+    }
+    static void trim(){cache.evictAll();}
+    static int capacity(){return cache.maxSize();}
+    private static String key(String url,boolean wide){
+        PerformancePolicy policy=TvPerformance.current();
+        return (wide?policy.hero:policy.poster)+"/"+url;
+    }
+    // Serialize duplicate requests without retaining a registry of provider URLs.
+    private static Bitmap fetch(String url,boolean wide,int epoch){
+        String k=key(url,wide);
+        synchronized(stripes[k.hashCode()&31]){
+            if(epoch!=generation)return null;
+            Bitmap art=cache.get(k);
+            if(art==null){
+                art=download(url,wide);
+                synchronized(cache){
+                    if(epoch!=generation)return null;
+                    if(art!=null)cache.put(k,art);
+                }
+            }
+            return art;
+        }
+    }
+    // Queued work must not pin a whole detached screen or overwrite recycled cards.
+    private static final class Binding {
+        final WeakReference<ImageView> target;
+        volatile boolean stale;
+        Binding(ImageView view){
+            Object old=view.getTag();
+            if(old instanceof Binding)((Binding)old).stale=true;
+            target=new WeakReference<>(view);
+            view.setTag(this);
+        }
+        boolean valid(){return !stale&&target.get()!=null;}
+        void deliver(Bitmap art,int epoch,boolean wide,boolean landscape){
+            if(art==null||!valid())return;
+            ui.post(()->{
+                ImageView view=target.get();
+                if(epoch==generation&&view!=null&&view.getTag()==this)display(view,art,wide,landscape);
+            });
+        }
+    }
     private static volatile int generation;
     private static File thumb(android.content.Context c,String account,String title){
         String id=java.util.UUID.nameUUIDFromBytes((account+"|"+title).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         return new File(new File(c.getCacheDir(),"watch-images"),id+".jpg");
     }
     static void clear(android.content.Context c){
-        cache.evictAll();
         synchronized(disk){
-            generation++;
+            synchronized(cache){generation++;cache.evictAll();}
             File[] files=new File(c.getCacheDir(),"watch-images").listFiles();
             if(files!=null)for(File f:files)f.delete();
         }
@@ -41,13 +94,13 @@ final class ChannelArt {
     }
     static void remember(android.content.Context c,String account,String title,String url){
         if(url==null||url.isEmpty())return;
-        Bitmap art=cache.get("hero/"+url);
-        final Bitmap prior=art==null?cache.get(url):art;
+        Bitmap art=cache.get(key(url,true));
+        final Bitmap prior=art==null?cache.get(key(url,false)):art;
         File dest=thumb(c,account,title);
         int epoch=generation;
         jobs.execute(()->{
             try{
-                Bitmap source=prior!=null?prior:download(url,false);
+                Bitmap source=prior!=null?prior:fetch(url,false,epoch);
                 if(source==null)return;
                 int w=source.getWidth(),h=source.getHeight();
                 float scale=Math.min(1f,384f/Math.max(w,h));
@@ -59,9 +112,10 @@ final class ChannelArt {
                     File dir=dest.getParentFile();dir.mkdirs();
                     try(FileOutputStream out=new FileOutputStream(dest)){data.writeTo(out);}
                     File[] files=dir.listFiles();
-                    if(files!=null&&files.length>32){
+                    int limit=TvPerformance.current().thumbnailCount;
+                    if(files!=null&&files.length>limit){
                         java.util.Arrays.sort(files,(a,b)->Long.compare(a.lastModified(),b.lastModified()));
-                        for(int i=0;i<files.length-32;i++)files[i].delete();
+                        for(int i=0;i<files.length-limit;i++)files[i].delete();
                     }
                 }
             }catch(IOException|RuntimeException ignored){}
@@ -69,23 +123,17 @@ final class ChannelArt {
     }
     static void history(String account,String title,String url,ImageView view){
         File path=thumb(view.getContext(),account,title);
-        String binding=path.getName();
-        view.setTag(binding);
+        Binding binding=new Binding(view);
+        android.content.Context app=view.getContext().getApplicationContext();
         int epoch=generation;
         jobs.execute(()->{
+            if(epoch!=generation||!binding.valid())return;
             Bitmap stored=path.isFile()?BitmapFactory.decodeFile(path.getPath()):null;
-            if(stored==null&&url!=null&&!url.isEmpty()&&epoch==generation){
-                Bitmap found=cache.get(url);
-                if(found==null)found=download(url,false);
-                if(found!=null&&epoch==generation){
-                    stored=found;cache.put(url,found);remember(view.getContext(),account,title,url);
-                }
+            if(stored==null&&url!=null&&!url.isEmpty()&&binding.valid()){
+                stored=fetch(url,false,epoch);
+                if(stored!=null&&epoch==generation)remember(app,account,title,url);
             }
-            final Bitmap picture=stored;
-            view.post(()->{
-                if(epoch!=generation||!binding.equals(view.getTag()))return;
-                if(picture!=null)display(view,picture,false,true);
-            });
+            binding.deliver(stored,epoch,false,true);
         });
     }
     static int bytes(){return cache.size();}
@@ -93,14 +141,13 @@ final class ChannelArt {
     static void landscape(String url,ImageView view){load(url,view,false,true);}
     static void backdrop(String url,ImageView view){load(url,view,true,true);}
     private static void load(String url,ImageView view,boolean wide,boolean landscape){
-        String key=(wide?"hero/":"")+url;
-        String binding=(landscape?"wide/":"standard/")+key;view.setTag(binding);
+        Binding binding=new Binding(view);
         if(url==null||!(url.startsWith("https://")||url.startsWith("http://")))return;
-        Bitmap previous=cache.get(key);
+        Bitmap previous=cache.get(key(url,wide));
         if(previous!=null){display(view,previous,wide,landscape);return;}
+        int epoch=generation;
         jobs.execute(()->{
-            Bitmap art=download(url,wide);
-            if(art!=null){cache.put(key,art);view.post(()->{if(binding.equals(view.getTag()))display(view,art,wide,landscape);});}
+            if(binding.valid())binding.deliver(fetch(url,wide,epoch),epoch,wide,landscape);
         });
     }
     private static Bitmap download(String url,boolean wide){
@@ -116,7 +163,9 @@ final class ChannelArt {
                     opt.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
                     if(opt.outWidth<=0||opt.outHeight<=0)return null;
                     opt.inSampleSize=1;
-                    while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>(wide?1280:512))opt.inSampleSize*=2;
+                    PerformancePolicy policy=TvPerformance.current();
+                    int limit=wide?policy.hero:policy.poster;
+                    while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>limit)opt.inSampleSize*=2;
                     opt.inJustDecodeBounds=false;Bitmap art=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
                     return art;
                 }

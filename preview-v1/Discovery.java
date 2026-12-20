@@ -19,6 +19,11 @@ final class Discovery {
         }
         return b.toString();
     }
+    // The broadcaster aliases below can introduce new matches as a query grows.
+    static boolean refines(String previous,String key){
+        return !previous.isEmpty()&&key.startsWith(previous)
+                &&!key.startsWith("ctv")&&!key.startsWith("tsn")&&!key.startsWith("bbc");
+    }
     static boolean matches(String text,String key){
         if(key.isEmpty())return false;
         // Compare at word starts without allocating a normalized copy of every

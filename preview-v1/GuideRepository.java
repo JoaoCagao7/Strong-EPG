@@ -22,6 +22,14 @@ final class GuideRepository {
     private volatile boolean ready=false;
 
     private final android.util.LruCache<String,GuideRepository> windows=new android.util.LruCache<>(8);
+    void configure(PerformancePolicy policy){
+        windows.resize(policy.windows);
+        if(policy==PerformancePolicy.LIGHT)cancelWarm();
+    }
+    void trim(){cancelWarm();windows.evictAll();}
+    GuideRepository cachedWindow(Context context,List<Models.Channel> channels,long start){
+        return windows.get(windowKey(context,channels,start));
+    }
     private volatile Thread warm;
     private String warming="";
     synchronized void cancelWarm(){
@@ -39,7 +47,7 @@ final class GuideRepository {
         cancelWarm();warming=key;
         warm=new Thread(()->{
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            try{Thread.sleep(1800);window(app,rows,start,start+PreviewGuide.SPAN);}
+            try{Thread.sleep(TvPerformance.current()==PerformancePolicy.LIGHT?4000:1800);window(app,rows,start,start+PreviewGuide.SPAN);}
             catch(Exception ignored){/* normal foreground lookup can retry */}
             finally{synchronized(GuideRepository.this){if(warm==Thread.currentThread()){warm=null;warming="";}}}
         },"Tomorrow guide");
@@ -66,7 +74,7 @@ final class GuideRepository {
         if(found!=null)return found;
         GuideRepository slice=new GuideRepository();
         slice.readWindow(context,channels,base,base+interval+PreviewGuide.SPAN);
-        windows.put(name,slice);
+        if(!Thread.currentThread().isInterrupted())windows.put(name,slice);
         return slice;
         }
     }
@@ -229,6 +237,7 @@ final class GuideRepository {
         parse(xmlFile,channels,now,now+16L*60*60*1000,listener,programmes,names);
         // Don't replace the working schedule until parsing has fully succeeded.
         progress(listener,98);
+        trim();
         byId=programmes;idByName=names;ready=true;
         timing("match and parse",began);began=ticks();
         save(context,programmes,names);snapshot(context).setLastModified(xmlFile.lastModified());timing("save",began);

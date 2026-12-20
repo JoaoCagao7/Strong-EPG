@@ -8,7 +8,7 @@ if [[ "${PIE_UPDATER:-false}" == true || "${ROUTE_TV:-false}" == true ]]; then i
 "$sdk/sdkmanager" 'emulator' 'platform-tools' "$image"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sudo chmod 666 /dev/kvm
-export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds-${PIE_UPDATER:-false}"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds-${PIE_UPDATER:-false}-${ROUTE_TV:-false}"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n streamnova-upgrade -k "$image" --force
 emulator="$ANDROID_HOME/emulator/emulator"

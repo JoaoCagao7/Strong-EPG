@@ -192,8 +192,7 @@ public final class PlayerActivity extends Activity {
             return;
         }
 
-        android.app.ActivityManager manager=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
-        boolean small=manager!=null&&(manager.isLowRamDevice()||manager.getMemoryClass()<=192);
+        boolean small=TvPerformance.compactBuffer(this);
         DefaultLoadControl.Builder buffers=new DefaultLoadControl.Builder();
         if(vod()){
             // Keep a larger reserve for on-demand playback, bounded on memory-constrained sticks.

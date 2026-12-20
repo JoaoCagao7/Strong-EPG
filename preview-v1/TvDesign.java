@@ -50,7 +50,7 @@ class TvDesign {
         v.setTextColor(INK);v.setBackground(bg);return v;
     }
     void spotlight(View v){
-        if(context.getSharedPreferences("tv_settings",0).getBoolean("reduce_motion",false))return;
+        if(TvPerformance.reduceMotion(context))return;
         android.animation.StateListAnimator states=new android.animation.StateListAnimator();
         for(boolean on:new boolean[]{true,false}){
             float z=on?1.025f:1f;

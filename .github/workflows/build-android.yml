@@ -135,7 +135,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
         run: bash scripts/sign-release.sh
       - name: Verify large-library search, VPN routing and Settings on Android TV 9
-        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.7.5'
+        if: env.PUBLISH == 'true' && env.STREAMNOVA_VERSION == '1.8.0'
         env:
           ROUTE_TV: 'true'
         timeout-minutes: 18
@@ -164,7 +164,7 @@ jobs:
           python3 preview-v1/apply.py "$RUNNER_TEMP/production" --production
           gradle --no-daemon -p "$RUNNER_TEMP/production" :app:assembleRelease
           cp "$RUNNER_TEMP/production/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/production-unsigned.apk"
-      - name: Stage signed v0.9 and v1.0 for device upgrade
+      - name: Stage signed builds for device upgrades
         if: env.PREVIEW_QA == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
@@ -177,7 +177,7 @@ jobs:
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease
           apk=StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/preview-badging"
-          grep -F "package: name='net.streamnova.tv.preview' versionCode='33' versionName='1.7.1-preview.1'" "$RUNNER_TEMP/preview-badging"
+          grep -F "package: name='net.streamnova.tv.preview' versionCode='38' versionName='1.8.0-preview.1'" "$RUNNER_TEMP/preview-badging"
           grep '^leanback-launchable-activity:' "$RUNNER_TEMP/preview-badging"
           cp "$apk" "$RUNNER_TEMP/preview-unsigned.apk"
           openssl cms -encrypt -aes-256-cbc -binary -in "$apk" -outform DER -out "$RUNNER_TEMP/preview.cms" preview-v1/delivery.pem
@@ -189,6 +189,35 @@ jobs:
           path: ${{ runner.temp }}/preview.cms
           retention-days: 3
           if-no-files-found: error
+      - name: Compare 1.7.5 and 1.8 with the same Android TV 9 library
+        if: env.PREVIEW_QA == 'true'
+        timeout-minutes: 22
+        env:
+          ROUTE_TV: 'true'
+          STREAMNOVA_VERSION: '1.8.0'
+          STREAMNOVA_VERSION_CODE: '39'
+        run: |
+          cp "$RUNNER_TEMP/production-v1.apk" "$RUNNER_TEMP/StreamNovaTV-v1.8.0.apk"
+          javac -d "$RUNNER_TEMP" preview-v1/{PerformancePolicy,GridPolicy,ProviderRoute,Discovery}.java preview-v1/tests/{PerformanceTest,ProviderRouteTest,DiscoveryTest}.java
+          for test in PerformanceTest ProviderRouteTest DiscoveryTest; do
+            java -cp "$RUNNER_TEMP" net.streamnova.tv.$test
+          done
+          bash scripts/test-signed-upgrade.sh
+      - name: Encrypt signed preview for private device testing
+        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
+        env:
+          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
+        run: bash preview-v1/publish-candidate.sh --private
+      - name: Retain signed device preview
+        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamNova-signed-device-preview
+          path: ${{ runner.temp }}/signed-preview.cms
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Prepare test video encoder before starting the emulator
         if: env.PREVIEW_QA == 'true'
         timeout-minutes: 25
@@ -220,18 +249,3 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
           GH_TOKEN: ${{ github.token }}
         run: bash preview-v1/publish-candidate.sh
-
-      - name: Encrypt signed preview for private device testing
-        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
-        env:
-          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
-        run: bash preview-v1/publish-candidate.sh --private
-      - name: Retain signed device preview
-        if: env.PREVIEW_QA == 'true' && github.event.head_commit.message == 'Test private preview on Android TV'
-        uses: actions/upload-artifact@v4
-        with:
-          name: StreamNova-signed-device-preview
-          path: ${{ runner.temp }}/signed-preview.cms
-          if-no-files-found: error
-          retention-days: 3

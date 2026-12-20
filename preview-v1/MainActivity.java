@@ -90,6 +90,8 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);Diagnostics.install(this);
+        TvPerformance.begin();
+        applyPerformance();
         if(savedInstanceState!=null){
             restoreKey=savedInstanceState.getString("media_key","");
             restoringAccount=savedInstanceState.getString("media_owner","");
@@ -255,28 +257,51 @@ public final class MainActivity extends Activity {
     private static final int PREVIEW_PLAYER=731;
     static java.lang.ref.WeakReference<MainActivity> playerHost=new java.lang.ref.WeakReference<>(null);
 
+    private void applyPerformance(){
+        PerformancePolicy policy=TvPerformance.configure(this);
+        guide.configure(policy);
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level<TRIM_MEMORY_RUNNING_LOW)return;
+        TvPerformance.trim();
+        guide.trim();
+        if(level!=TRIM_MEMORY_UI_HIDDEN||TvPerformance.current()==PerformancePolicy.LIGHT){
+            if(movies!=null)movies.release();
+            if(series!=null)series.release();
+        }
+    }
+    @Override public void onLowMemory(){
+        super.onLowMemory();
+        onTrimMemory(TRIM_MEMORY_COMPLETE);
+    }
+
     private void showHome(){
         screen=Screen.HOME;grid=null;
         List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
         Set<String> restricted=new HashSet<>();
         CategorySettings prefs=categories();
-        for(Models.Category cat:lineup.categories)if(Discovery.adult(cat.name))restricted.add(cat.id);
         Set<String> saved=favourites();
         Map<String,Models.Channel> remembered=new HashMap<>();
-        String[] history=preferences.getString("recent_"+cacheIdentity,"").split(",");
+        String historyValue=preferences.getString("recent_"+cacheIdentity,"");
+        String[] history=historyValue.isEmpty()?new String[0]:historyValue.split(",");
         Set<String> ids=new HashSet<>(java.util.Arrays.asList(history));
-        for(Models.Channel c:lineup.channels){
-            if(!saved.contains(c.id)&&!ids.contains(c.id))continue;
-            if(prefs.hidden(c.categoryId)||restricted.contains(c.categoryId)
-                    ||Discovery.adult(c.name)||Discovery.adult(guide.nowText(c)))continue;
-            if(saved.contains(c.id)&&fav.size()<24)fav.add(c);
-            if(ids.contains(c.id))remembered.put(c.id,c);
+        if(!saved.isEmpty()||!ids.isEmpty()){
+            for(Models.Category cat:lineup.categories)if(Discovery.adult(cat.name))restricted.add(cat.id);
+            for(Models.Channel c:lineup.channels){
+                if(!saved.contains(c.id)&&!ids.contains(c.id))continue;
+                if(prefs.hidden(c.categoryId)||restricted.contains(c.categoryId)
+                        ||Discovery.adult(c.name)||Discovery.adult(guide.nowText(c)))continue;
+                if(saved.contains(c.id)&&fav.size()<24)fav.add(c);
+                if(ids.contains(c.id))remembered.put(c.id,c);
+            }
+            for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         }
-        for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         PreviewHome home=new PreviewHome(this);
         mount(home.build(fav,recent,guide,()->navigate(Screen.GUIDE),()->{selectedCategory="ALL";showLive();},()->navigate(Screen.SPORTS),
                 (ch,list)->playFrom(ch,list)));
         status=home.progress;setStatus(guideStatus);
+        home.progress.post(TvPerformance::ready);
     }
     LibraryPage library;
     private Catalogue movies,series;
@@ -662,16 +687,16 @@ public final class MainActivity extends Activity {
         View divider=new View(this);divider.setBackgroundColor(0xff29292d);split.addView(divider,dp(1),-1);
         LinearLayout options=vertical();options.setPadding(dp(25),0,0,dp(10));
         ScrollView detail=new ScrollView(this);detail.addView(options);split.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
-        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback","Help","Appearance","Live TV options","Audio & subtitles","Multiview","Storage & cache","Diagnostics"};
+        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback","Help","Appearance","Live TV options","Audio & subtitles","Multiview","Storage & cache","Diagnostics","Performance"};
         TextView[] links=new TextView[tabs.length];
-        for(int pos:new int[]{3,6,7,1,4,8,9,0,10,2,11,5}){
+        for(int pos:new int[]{3,6,7,1,4,8,9,0,10,2,11,5,12}){
             TextView link=ui.action(tabs[pos],()->settings(pos));links[pos]=link;
             link.setGravity(Gravity.CENTER_VERTICAL);link.setPadding(dp(14),0,0,0);
             ui.focus(link,pos==tab?0xff2b2b31:0);if(pos==tab)link.setTextColor(0xffff8997);
             menu.addView(link,margins(222,36,2));
         }
         options.addView(ui.label(tabs[tab],23,WHITE,true),-1,dp(46));
-        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Choose a topic for remote control tips.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Choose audio and subtitle tracks in the player. Set subtitle styling here.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors."};
+        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Choose a topic for remote control tips.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Choose audio and subtitle tracks in the player. Set subtitle styling here.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
         TextView desc=ui.label(descriptions[tab],14,MUTED,false);desc.setPadding(0,0,0,dp(15));options.addView(desc);
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -711,7 +736,7 @@ public final class MainActivity extends Activity {
             if(tab!=7)choice(options,"Multiview quality","multiview_quality",GridPolicy.NAMES,null,0);
             options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Live rewind uses up to 512 MB. Changing channels clears the buffer.",14,MUTED,false));
         }else if(tab==6){
-            toggleSetting(options,"Reduce motion","reduce_motion",false);
+            toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             toggleSetting(options,"Show clock","clock",true);
         }else if(tab==8){
             choice(options,"Subtitle size","caption_size",new String[]{"Small","Medium","Large","Extra large"},null,1);
@@ -721,6 +746,10 @@ public final class MainActivity extends Activity {
             options.addView(ui.action("Clear movie and series cache",()->new android.app.AlertDialog.Builder(this)
                 .setTitle("Clear catalogues?").setMessage("Movies and series will download again the next time you open them.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{clearCatalogues();Toast.makeText(this,"Catalogues cleared",Toast.LENGTH_SHORT).show();}).show()),margins(-1,46,6));
+        }else if(tab==12){
+            choice(options,"Performance mode",PerformancePolicy.KEY,PerformancePolicy.LABELS,null,0);
+            options.addView(ui.label(TvPerformance.status(),15,WHITE,false),margins(-1,-2,12));
+            options.addView(ui.label("Automatic uses your device’s capabilities. Low memory may limit your choice. Full-screen resolution stays unrestricted.",14,MUTED,false),margins(-1,-2,12));
         }else if(tab==11){
             SharedPreferences support=getSharedPreferences("support",0);
             for(String line:new String[]{android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE,"StreamNova "+BuildConfig.VERSION_NAME,
@@ -776,7 +805,7 @@ public final class MainActivity extends Activity {
         row.addView(ui.label(title,16,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
         row.addView(ui.label(names[checked]+"     ›",15,TvDesign.MIST,false));
         row.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(title)
-            .setSingleChoiceItems(names,checked,(d,i)->{preferences.edit().putInt(key,values==null?i:values[i]).apply();d.dismiss();settings(currentTab,rowIndex);}).show());
+            .setSingleChoiceItems(names,checked,(d,i)->{preferences.edit().putInt(key,values==null?i:values[i]).apply();if(PerformancePolicy.KEY.equals(key))applyPerformance();d.dismiss();settings(currentTab,rowIndex);}).show());
         options.addView(row,margins(-1,46,4));
     }
     private int manageRequest;
@@ -1059,7 +1088,7 @@ public final class MainActivity extends Activity {
     private void loadGuide(boolean force) {
         if(client==null || lineup==null||guideLoading)return;
         prepareSports(false);guideLoading=true;
-        final List<Models.Channel> snapshot=new ArrayList<>(lineup.channels);
+        final List<Models.Channel> snapshot=lineup.channels;
         nextGuideAttempt=System.currentTimeMillis()+30*60*1000L;
         setStatus("EPG loading 0%");
         io.execute(()->{
@@ -1113,7 +1142,7 @@ public final class MainActivity extends Activity {
     private boolean foreground;
     private void warmGuide(){
         if(!foreground||lineup==null||!guide.hasSchedule())return;
-        if(grid!=null)return;
+        if(grid!=null||TvPerformance.current()==PerformancePolicy.LIGHT)return;
         List<Models.Channel> rows=new ArrayList<>();
         CategorySettings prefs=categories();
         for(Models.Channel ch:lineup.channels){
