@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 37,
-  "version": "1.7.5",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.7.5/StreamNovaTV-v1.7.5.apk",
-  "sha256": "7d63519b811a342af6e7d5d7fbbe7269a181030cea89b117144e398ea915ea4d",
-  "notes": "Press Up from the first row of search results to return directly to the selected filter. Use Left or Right to switch between All, Live TV, Series and Movies."
+  "versionCode": 39,
+  "version": "1.8.0",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.0/StreamNovaTV-v1.8.0.apk",
+  "sha256": "3a64882dcc6cfd6a0a4ae36d52e89c6026d7f7d914419bdcaf22a1bb3d704dcb",
+  "notes": "StreamNova now adapts artwork, guide caching and Multiview to your device. Search reuses saved results as you type. Choose Automatic or adjust your profile in Settings > Performance."
 }
