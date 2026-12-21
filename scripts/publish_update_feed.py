@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Press Up from the first row of search results to return directly to the selected filter. Use Left or Right to switch between All, Live TV, Series and Movies."
+    "notes":"StreamNova now adapts artwork, guide caching and Multiview to your device. Search reuses saved results as you type. Choose Automatic or adjust your profile in Settings > Performance."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

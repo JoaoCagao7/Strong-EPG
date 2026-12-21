@@ -1,6 +1,6 @@
 # StreamNova TV 1.8 performance preview
 
-Keep 1.7.5 on the stable feed. The separate Android TV preview has its own login, settings and history. No public preview or stable rollout from this checklist.
+1.8.0 (code 39) is approved for stable rollout through the signed updater. The separate preview remains private. Physical device checks remain open.
 
 - [x] Share one automatic profile across artwork, guide, motion, buffering and Multiview. Preserve full-screen quality and existing explicit playback preferences.
 - [x] Show the effective profile, heap, trim count and artwork use in Settings → Performance. Limit manual requests when memory is constrained.
@@ -11,13 +11,13 @@ Keep 1.7.5 on the stable feed. The separate Android TV preview has its own login
 - [x] Exercise the isolated preview on Android TV 16 with the large guide, navigation, media, Multiview and upgrade fixtures.
 - [ ] Check an older Fire TV Stick and an onn. 1080p stick with the same account and library as 1.7.5. Repeat cold starts, hold Down in the guide, return from playback and search during refresh. Check long-session memory and switching between apps.
 - [ ] Check a SHIELD on Automatic and Premium. Compare art, repeated channel changes, full-screen UHD playback and concurrent streams on real hardware.
-- [ ] Review any regressions and device results before approving rollout. Playback feature work and the visual redesign stay separate.
+- [ ] Review regressions and device results after rollout. Playback feature work and the visual redesign stay separate.
 
 Timing from a synthetic provider measures local behaviour only. Android process launch, in-app Home preparation, and live provider latency are distinct measurements.
 
 ## Preview 1 results · December 20, 2026
 
-[Android TV validation run](https://github.com/JoaoCagao7/Strong-EPG/actions/runs/50598158559) passed at revision `f53eb715dc21c347f5b9baec3d88ec3e65f6ea3c`. Preview 1 uses version code 38. The production variant, code 39, was staged solely for in-place upgrade testing. Stable remains 1.7.5, code 37.
+[Android TV validation run](https://github.com/JoaoCagao7/Strong-EPG/actions/runs/50598158559) passed at revision `f53eb715dc21c347f5b9baec3d88ec3e65f6ea3c`. Preview 1 uses version code 38. The production variant, code 39, was staged solely for in-place upgrade testing. The stable version at the time of testing was 1.7.5, code 37.
 
 ### Android TV 9
 

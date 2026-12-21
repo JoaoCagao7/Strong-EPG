@@ -106,3 +106,8 @@ echo "TV emulator installed the public release through the app updater and retai
 if [[ -f "$RUNNER_TEMP/preview-unsigned.apk" ]]; then
   bash preview-v1/test-preview.sh
 fi
+if [[ "${PUBLISH:-false}" == true ]]; then
+  curl -fsSL --retry 5 --retry-all-errors --proto '=https' --proto-redir '=https' "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/tv.apk" -o "$RUNNER_TEMP/latest-client.apk"
+  cmp "$RUNNER_TEMP/downloaded.apk" "$RUNNER_TEMP/latest-client.apk"
+  echo "Downloader latest link returned the verified APK."
+fi
