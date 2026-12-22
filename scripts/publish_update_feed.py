@@ -14,13 +14,15 @@ if version_code<9 or not apk.is_file() or apk.stat().st_size<10000:
     raise SystemExit("Missing or invalid signed APK")
 url=f"https://github.com/JoaoCagao7/Strong-EPG/releases/download/{tag}/StreamNovaTV-v{version}.apk"
 digest=hashlib.sha256(apk.read_bytes()).hexdigest()
+entry=json.loads(pathlib.Path("preview-v1/releases.json").read_text())[0]
+if entry[:2]!=[version_code,version]:raise SystemExit("Release history does not match the APK")
 manifest={
     "schema":1,
     "versionCode":version_code,
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"Movies and series now prefer English audio and start with subtitles off. Customize defaults under Settings > Audio & subtitles. Adds remote Play/Pause handling and a new voice search path with an optional microphone permission."
+    "notes":entry[3]
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

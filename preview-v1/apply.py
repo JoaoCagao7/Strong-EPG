@@ -17,7 +17,7 @@ def change(path, old, new):
         raise RuntimeError(f"Unexpected source at {path.name}: {old[:65]}")
     path.write_text(text.replace(old,new))
 
-for name in ("PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
+for name in ("HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
              "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "LivePanel", "SearchPad"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 manifest=app/"src/main/AndroidManifest.xml"
@@ -44,8 +44,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 40" if production else "versionCode 38")
-change(gradle,"versionName '0.9.0'","versionName '1.8.1'" if production else "versionName '1.8.0-preview.1'")
+change(gradle,"versionCode 9","versionCode 41" if production else "versionCode 38")
+change(gradle,"versionName '0.9.0'","versionName '1.8.2'" if production else "versionName '1.8.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
@@ -62,3 +62,19 @@ change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"'
 change(gradle, "dependencies {", "dependencies {\n    implementation 'androidx.recyclerview:recyclerview:1.4.0'")
 
 change(src/"UpdateManager.java","    private static JSONObject fetchFeed()", (overlay/"UpdateOffer.inc").read_text()+"    static JSONObject fetchFeed()")
+
+# Keep the in-app history and update notification on one source of truth.
+import json, re
+notes=json.loads((overlay/"releases.json").read_text())
+code=int(re.search(r"versionCode (\d+)",gradle.read_text())[1])
+version=re.search(r"versionName '([^']+)'",gradle.read_text())[1]
+if production and notes[0][:2]!=[code,version]:
+    raise RuntimeError("Add a Help release entry matching the new build before publishing.")
+if any(a[0]<=b[0] for a,b in zip(notes,notes[1:])):
+    raise RuntimeError("Release codes must descend without duplicates")
+rows=[]
+for number,name,title,details in notes:
+    if not title.strip() or not details.strip():raise RuntimeError("Incomplete release notes")
+    if number<=code:
+        rows.append("{"+",".join(json.dumps(str(x),ensure_ascii=False) for x in (number,name,title,details))+"}")
+(src/"ReleaseNotes.java").write_text("package net.streamnova.tv;\nfinal class ReleaseNotes { static final String[][] ALL={\n"+",\n".join(rows)+"\n}; }\n")

@@ -161,6 +161,22 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
+    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.2":
+        visible("Help",click=True,timeout=20)
+        visible("Remote shortcuts",timeout=12)
+        key("DPAD_RIGHT")
+        visible("What’s New   •   20 unread",click=True,timeout=15)
+        visible("Mark all read",timeout=12)
+        visible("v1.8.2   •   Help and update history   •   Unread",click=True,timeout=12)
+        visible("v1.8.2   •   Help and update history",timeout=12)
+        visible("v1.8.1   •   Audio, subtitles and voice search   •   Unread",timeout=12)
+        key("BACK")
+        visible("What’s New   •   19 unread",timeout=12)
+        visible("Remote shortcuts",click=True,timeout=12)
+        visible("Play / Pause","Play / Pause. Press once to pause and again to resume. If the remote has no media key, press OK and choose Pause or Play.",timeout=12)
+        key("BACK")
+        visible("Remote shortcuts",timeout=12)
+        print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
     assert movies_requested.is_set()
     movies_ready.set()

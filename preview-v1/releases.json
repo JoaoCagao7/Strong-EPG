@@ -1,0 +1,122 @@
+[
+  [
+    41,
+    "1.8.2",
+    "Help and update history",
+    "Open Settings > Help for remote shortcuts, step-by-step guides and troubleshooting. What’s New keeps every update on this TV, including versions you skipped. Mark entries read when you’re ready."
+  ],
+  [
+    40,
+    "1.8.1",
+    "Audio, subtitles and voice search",
+    "Movies and episodes prefer English and start with subtitles off. Change defaults in Settings > Audio & subtitles. Use Play/Pause on your remote or try Voice in Search."
+  ],
+  [
+    39,
+    "1.8.0",
+    "Performance profiles",
+    "Automatic adapts artwork, guide caching and Multiview to your device. See Settings > Performance. Search reuses saved results as you type."
+  ],
+  [
+    37,
+    "1.7.5",
+    "Search shortcuts",
+    "Press Up from the first result row to return to your filter. Left and Right switch between All, Live TV, Series and Movies."
+  ],
+  [
+    36,
+    "1.7.4",
+    "Faster search",
+    "Open a movie or series as soon as it appears, even while the other library is loading."
+  ],
+  [
+    35,
+    "1.7.3",
+    "VPN detection and Settings",
+    "StreamNova chooses a server route for your VPN connection. Press Down in the sidebar to reach Settings."
+  ],
+  [
+    34,
+    "1.7.2",
+    "Update installation",
+    "Improved update verification on Android 9 and affected Fire TV devices."
+  ],
+  [
+    33,
+    "1.7.1",
+    "Episode controls",
+    "Mark episodes or seasons watched or unwatched. Skip recaps when timing information is available. Live playback can start as rewind fills."
+  ],
+  [
+    32,
+    "1.7.0",
+    "Home and series",
+    "Find favourites and viewing history on Home. Browse full seasons and use Next episode during playback. Improved NBA filtering and live buffering."
+  ],
+  [
+    29,
+    "1.6.0",
+    "Playback controls",
+    "Scan at 10×, 30× or 60×, choose an exact position and change audio or subtitles. In the guide, press OK once to preview and again for full screen."
+  ],
+  [
+    27,
+    "1.5.1",
+    "Recent titles and rewind",
+    "Find recent movies and series on Home, view episode details before playing and press Left to rewind live TV."
+  ],
+  [
+    25,
+    "1.4.1",
+    "Guide refresh",
+    "The guide checks for updates every two hours while browsing. Saved listings stay available if the download fails."
+  ],
+  [
+    24,
+    "1.4.0",
+    "Channel names and quality",
+    "Filter categories by country, review changes and undo visibility edits. Open player controls to see the video resolution."
+  ],
+  [
+    23,
+    "1.3.0",
+    "Combined categories",
+    "Merge categories into a named alphabetical list. Live TV shows sports matchups when listings include them."
+  ],
+  [
+    22,
+    "1.2.2",
+    "Category browsing",
+    "Browse Movies and Series categories with the remote. Restore hidden categories. Find Liga Portugal under Sports > Soccer."
+  ],
+  [
+    21,
+    "1.2.1",
+    "Bulk category editing",
+    "Select several categories to move, hide or restore together. Browse posters continuously."
+  ],
+  [
+    20,
+    "1.2.0",
+    "Resume watching",
+    "Resume movies and episodes, filter searches by type and hold OK for more options."
+  ],
+  [
+    19,
+    "1.1.1",
+    "Rewind steps",
+    "Adjust rewind steps in Settings and use Live TV categories in Multiview."
+  ],
+  [
+    18,
+    "1.1.0",
+    "Live playback",
+    "Pause and rewind live TV, watch multiple feeds, browse Sports and save favourites."
+  ],
+  [
+    9,
+    "0.9.0",
+    "In-app updates",
+    "Check for app updates, customize categories and see guide loading progress."
+  ]
+]

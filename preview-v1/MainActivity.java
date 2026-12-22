@@ -302,6 +302,7 @@ public final class MainActivity extends Activity {
                 (ch,list)->playFrom(ch,list)));
         status=home.progress;setStatus(guideStatus);
         home.progress.post(TvPerformance::ready);
+        home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
     }
     LibraryPage library;
     private Catalogue movies,series;
@@ -700,7 +701,7 @@ public final class MainActivity extends Activity {
             menu.addView(link,margins(222,36,2));
         }
         options.addView(ui.label(tabs[tab],23,WHITE,true),-1,dp(46));
-        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Choose a topic for remote control tips.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Set movie and series defaults. You can still switch tracks during playback.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
+        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Set movie and series defaults. You can still switch tracks during playback.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
         TextView desc=ui.label(descriptions[tab],14,MUTED,false);desc.setPadding(0,0,0,dp(15));options.addView(desc);
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -713,20 +714,12 @@ public final class MainActivity extends Activity {
             options.addView(ui.label("Version "+BuildConfig.VERSION_NAME,20,WHITE,true));
             if(getPackageName().equals("net.streamnova.tv"))options.addView(ui.action("Check for updates",()->UpdateManager.check(this)),margins(-1,48,5));
             else options.addView(ui.label("Preview updates are installed with Downloader.",15,MUTED,false));
+            new HelpCenter(this,this::settings).historyButton(options);
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
                 .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("liveStart","")+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
         }else if(tab==5){
-            String[] topics={"Live TV and rewind","Multiview","Favourites and categories","Guide and updates","Movies, series and search"};
-            String[] instructions={
-                "Back opens the mini guide. Press Back again to leave or double-tap Back from full screen for the previous channel. Up and Down change channels. Press OK to pause, resume or go live. The bar spans the scheduled programme. Its red section shows the recording available on this device. Press Left or Right to scan at 10×, 30× or 60×. Press Up while scanning for manual positioning. Press OK to play or Back to cancel. Without guide data, the bar spans only the recording. Changing channel clears the buffer.",
-                "Press OK in live TV and choose Multiview. Choose Add channel, pick a live TV category, then a channel. Move the highlight to hear that tile. OK enlarges it and Back returns to the grid. Each feed uses a provider connection. Set Multiview quality under Playback. Automatic adjusts to the device and playback performance. Enlarging a feed removes the grid limit. Quality choices depend on the provider.",
-                "Use the star beside a live channel to put it on Home. In Settings, open Manage categories and choose Live TV, Movie or Series. Choose what I see to select categories by country or search, then review and save. Hold OK on a Live TV category to hide it or move it to the top. Select multiple keeps selections across searches. Press Right for actions. Merge selected combines categories into one A–Z list. Select a merged category to edit or unmerge it. Open Hidden categories to restore one or several categories. Choose Sort for custom, alphabetical or playlist order. Select a category to rename it or move it to a position.",
-                "In the guide, press OK once to preview a channel and again to watch full screen. Highlighting alone never tunes. Settings offers a manual guide refresh. StreamNova checks for updates when opened. Choose Download & install and approve the Android installation prompt. You can also check under App & updates.",
-                "From Browse all, press Right for Favourites and history. Use Search in the sidebar to find a title. From a category, press Down for posters or Up for the featured title. Press OK during playback for audio, subtitles, speed and picture size. Select Episodes to switch episodes. Left and Right scan at 10×, 30× or 60×. Press OK then Up to select the timeline. Tap or hold Left or Right for manual positioning. OK confirms and Back cancels. Hold OK on a channel, movie or series for more options. Recently watched remembers movies and episodes you play on this device. Open a partially watched title to resume or start over. Search can show All, Live TV, Series or Movies."
-            };
-            for(int i=0;i<topics.length;i++){final int n=i;options.addView(ui.action(topics[i],()->new android.app.AlertDialog.Builder(this)
-                .setTitle(topics[n]).setMessage(instructions[n]).setPositiveButton("Close",null).show()),margins(-1,46,4));}
+            new HelpCenter(this,this::settings).topics(options);
         }else if(tab==4||tab==7||tab==9){
             if(tab!=9){
                 choice(options,"Live rewind","rewind_minutes",new String[]{"Off","10 minutes","30 minutes","60 minutes"},new int[]{0,10,30,60},30);
