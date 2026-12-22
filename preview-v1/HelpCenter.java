@@ -68,7 +68,11 @@ final class HelpCenter extends TvDesign {
         void open(){
             show();
             getWindow().setLayout(-1,-1);
-            if(body.getChildCount()>0)body.getChildAt(0).requestFocus();
+            if(body.getChildCount()>0){
+                View first=body.getChildAt(0);
+                first.setFocusableInTouchMode(true);
+                first.requestFocus();
+            }
         }
     }
     private void history(TextView trigger){

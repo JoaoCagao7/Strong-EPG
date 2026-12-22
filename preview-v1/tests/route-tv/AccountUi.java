@@ -57,7 +57,11 @@ public final class AccountUi extends Instrumentation {
                 find("★");
             }else{
                 long start=SystemClock.elapsedRealtime();
-                if(mode.startsWith("performance/")){
+                if(mode.equals("help")){
+                    AccessibilityNodeInfo link=find("Help");
+                    if(!link.isFocused()&&!link.performAction(AccessibilityNodeInfo.ACTION_FOCUS))
+                        throw new AssertionError("Could not focus Help");
+                }else if(mode.startsWith("performance/")){
                     String expected=mode.substring("performance/".length());
                     click("Settings");
                     find("Live TV categories");
