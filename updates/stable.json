@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 40,
-  "version": "1.8.1",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.1/StreamNovaTV-v1.8.1.apk",
-  "sha256": "7309f40b3d7cd0ebd4b53890c65db2bd9a5950aac6b8f4b9e90ad02923d22795",
-  "notes": "Movies and series now prefer English audio and start with subtitles off. Customize defaults under Settings > Audio & subtitles. Adds remote Play/Pause handling and a new voice search path with an optional microphone permission."
+  "versionCode": 41,
+  "version": "1.8.2",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.2/StreamNovaTV-v1.8.2.apk",
+  "sha256": "e2eea4f03250e3a78cb270608e7745fa9180bf001127f1824a9a27cd20b948bd",
+  "notes": "Open Settings > Help for remote shortcuts, step-by-step guides and troubleshooting. What\u2019s New keeps every update on this TV, including versions you skipped. Mark entries read when you\u2019re ready."
 }
