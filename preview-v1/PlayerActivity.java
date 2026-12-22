@@ -5,6 +5,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -24,6 +27,51 @@ import androidx.media3.ui.PlayerView;
 /** TV live playback. Tries live HLS first, falls back to working MPEG-TS. */
 public final class PlayerActivity extends Activity {
     private ExoPlayer player;
+    private MediaSession mediaSession;
+    private void updateSession(){
+        if(mediaSession==null||player==null)return;
+        boolean play=player.getPlayWhenReady();
+        mediaSession.setPlaybackState(new PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE)
+            .setState(play?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,
+                player.getCurrentPosition(),play?player.getPlaybackParameters().speed:0f).build());
+    }
+    private void transport(int key){
+        if(player==null||isFinishing()||ended)return;
+        cancelBack();
+        if(scrubbing){
+            if(key!=KeyEvent.KEYCODE_MEDIA_PAUSE)endScan(true);
+            return;
+        }
+        boolean play=key==KeyEvent.KEYCODE_MEDIA_PLAY||
+            (key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE&&!player.getPlayWhenReady());
+        player.setPlayWhenReady(play);
+        if(panel!=null&&panel.getVisibility()==View.VISIBLE){refreshPanel();resetFade();}
+    }
+    private boolean mediaKey(KeyEvent event){
+        int code=event.getKeyCode();
+        if(player==null||(code!=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE&&
+            code!=KeyEvent.KEYCODE_MEDIA_PLAY&&code!=KeyEvent.KEYCODE_MEDIA_PAUSE))return false;
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)transport(code);
+        return true;
+    }
+    // Some Fire TV remotes deliver media commands to Android's active session
+    // instead of the focused activity. Handle each event at its first receiver.
+    private void startSession(){
+        if(player==null||mediaSession!=null)return;
+        mediaSession=new MediaSession(this,"StreamNovaPlayer");
+        mediaSession.setCallback(new MediaSession.Callback(){
+            @Override public void onPlay(){transport(KeyEvent.KEYCODE_MEDIA_PLAY);}
+            @Override public void onPause(){transport(KeyEvent.KEYCODE_MEDIA_PAUSE);}
+            @Override public boolean onMediaButtonEvent(android.content.Intent intent){
+                KeyEvent key=intent.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT);
+                if(key!=null&&mediaKey(key))return true;
+                return super.onMediaButtonEvent(intent);
+            }
+        },mainHandler);
+        updateSession();
+        mediaSession.setActive(true);
+    }
     private PlayerView playerView;
     private FrameLayout root;
     private PreviewGuide miniGuide;
@@ -211,6 +259,7 @@ public final class PlayerActivity extends Activity {
         playerView.setPlayer(player);tools.bind(player);
         buildPanel();
         player.addListener(new Player.Listener(){
+            @Override public void onPlayWhenReadyChanged(boolean ready,int reason){updateSession();}
             @Override public void onRenderedFirstFrame(){
                 if(!vod())android.util.Log.i("StreamNovaTune","first frame ms="+(android.os.SystemClock.elapsedRealtime()-openingAt));
             }
@@ -609,7 +658,7 @@ public final class PlayerActivity extends Activity {
                 extendBanner();return super.dispatchTouchEvent(event);
             }
             @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
-                extendBanner();return super.dispatchKeyEvent(event);
+                extendBanner();return mediaKey(event)||super.dispatchKeyEvent(event);
             }
         };banner.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box=ui.column();box.setPadding(ui.dp(32),ui.dp(12),ui.dp(32),ui.dp(14));box.setBackground(new android.graphics.drawable.GradientDrawable(
@@ -807,6 +856,7 @@ public final class PlayerActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
+        if(mediaKey(event))return true;
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
         if(miniGuide!=null){
             if(key==android.view.KeyEvent.KEYCODE_BACK){
@@ -859,7 +909,7 @@ public final class PlayerActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
     @Override protected void onResume(){
-        super.onResume();
+        super.onResume();startSession();
         GuideReminders.resume();
         if(nextPrompt!=null&&runCountdown)countdown.run();
     }
@@ -872,6 +922,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}
 
     @Override protected void onStop(){
+        if(mediaSession!=null){mediaSession.setActive(false);mediaSession.release();mediaSession=null;}
         mainHandler.removeCallbacks(finishVod);
         if(nextPrompt!=null){nextPrompt.dismiss();nextPrompt=null;}
         saveProgress();mainHandler.removeCallbacks(checkpoint);mainHandler.removeCallbacks(recapTick);played=false;

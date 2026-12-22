@@ -22,7 +22,7 @@ for name in ("PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRout
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 manifest=app/"src/main/AndroidManifest.xml"
 internet='<uses-permission android:name="android.permission.INTERNET" />'
-change(manifest, internet, internet+'\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />')
+change(manifest, internet, internet+'\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>')
 values=app/"src/main/res/values"
 values.mkdir(exist_ok=True)
 shutil.copy(overlay/"theme.xml",values/"streamnova_theme.xml")
@@ -44,8 +44,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 39" if production else "versionCode 38")
-change(gradle,"versionName '0.9.0'","versionName '1.8.0'" if production else "versionName '1.8.0-preview.1'")
+change(gradle,"versionCode 9","versionCode 40" if production else "versionCode 38")
+change(gradle,"versionName '0.9.0'","versionName '1.8.1'" if production else "versionName '1.8.0-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

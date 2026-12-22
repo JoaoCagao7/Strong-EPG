@@ -25,7 +25,38 @@ final class PlaybackTools extends TvDesign {
         view.setResizeMode(size==1?AspectRatioFrameLayout.RESIZE_MODE_ZOOM:size==2?AspectRatioFrameLayout.RESIZE_MODE_FILL:AspectRatioFrameLayout.RESIZE_MODE_FIT);
         style();
     }
-    void bind(ExoPlayer player){this.player=player;}
+    static final String AUDIO="vod_audio_language",TEXT="vod_subtitle_language",REMEMBER="vod_remember_audio";
+    static final String[] AUDIO_LABELS={"English","Stream default","Portuguese","French","Spanish"};
+    static final String[] TEXT_LABELS={"Off","English","Portuguese","French","Spanish"};
+    private static final String[] AUDIO_CODES={"en",null,"pt","fr","es"};
+    private static final String[] TEXT_CODES={null,"en","pt","fr","es"};
+    private SharedPreferences history;
+    private String mediaKey;
+    private boolean vod;
+    private String preferredAudio(){
+        String lang=AUDIO_CODES[prefs.getInt(AUDIO,0)];
+        if(history!=null&&prefs.getBoolean(REMEMBER,true))
+            lang=history.getString(mediaKey,lang);
+        return lang;
+    }
+    void bind(ExoPlayer player){
+        this.player=player;
+        Intent intent=owner.getIntent();
+        vod=intent.getBooleanExtra("vod",false);
+        if(!vod)return;
+        String account=intent.getStringExtra("watch_account"),media=intent.getStringExtra("watch_media");
+        if(account!=null&&media!=null&&!media.isEmpty()){
+            history=owner.getSharedPreferences("watch_"+account,0);
+            mediaKey="audio/"+media;
+        }
+        // Use language preferences rather than track indices. Sources can reorder tracks
+        // between episodes or have no English track at all.
+        String subtitles=TEXT_CODES[prefs.getInt(TEXT,0)];
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+            .setPreferredAudioLanguage(preferredAudio())
+            .setPreferredTextLanguage(subtitles)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitles==null).build());
+    }
     RenderersFactory timed(DefaultRenderersFactory factory){
         return (handler,video,audio,text,metadata)->{
             Renderer[] renderers=factory.createRenderers(handler,video,audio,text,metadata);
@@ -76,7 +107,8 @@ final class PlaybackTools extends TvDesign {
     private void tracks(int type){
         boolean captions=type==C.TRACK_TYPE_TEXT;
         ArrayList<String> labels=new ArrayList<>();ArrayList<TrackSelectionOverride> overrides=new ArrayList<>();
-        labels.add(captions?"Off":"Automatic");int selected=0;
+        ArrayList<String> languages=new ArrayList<>();
+        labels.add(captions?"Off":vod?"Use preferred audio":"Automatic");int selected=0;
         for(Tracks.Group g:player.getCurrentTracks().getGroups()){
             if(g.getType()!=type)continue;
             for(int j=0;j<g.length;j++){
@@ -87,6 +119,7 @@ final class PlaybackTools extends TvDesign {
                 if(name.isEmpty())name="Track "+labels.size();
                 if(!captions&&f.channelCount>0)name+="  ·  "+f.channelCount+" ch";
                 if(g.isTrackSelected(j))selected=labels.size();
+                languages.add(f.language);
                 labels.add(name);overrides.add(new TrackSelectionOverride(g.getMediaTrackGroup(),j));
             }
         }
@@ -98,6 +131,18 @@ final class PlaybackTools extends TvDesign {
             TrackSelectionParameters.Builder b=player.getTrackSelectionParameters().buildUpon()
                 .clearOverridesOfType(type).setTrackTypeDisabled(type,captions&&n==0);
             if(n>0)b.setOverrideForType(overrides.get(n-1));
+            if(vod&&captions&&n==0)prefs.edit().putInt(TEXT,0).apply();
+            if(vod&&!captions){
+                String chosen=n==0?null:languages.get(n-1);
+                if(history!=null){
+                    SharedPreferences.Editor edit=history.edit();
+                    if(chosen==null||"und".equals(chosen)||!prefs.getBoolean(REMEMBER,true))
+                        edit.remove(mediaKey);
+                    else edit.putString(mediaKey,chosen);
+                    edit.apply();
+                }
+                b.setPreferredAudioLanguage(n==0?preferredAudio():chosen);
+            }
             player.setTrackSelectionParameters(b.build());
         });
     }

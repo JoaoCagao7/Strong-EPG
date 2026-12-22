@@ -20,7 +20,7 @@ manifest={
     "version":version,
     "apkUrl":url,
     "sha256":digest,
-    "notes":"StreamNova now adapts artwork, guide caching and Multiview to your device. Search reuses saved results as you type. Choose Automatic or adjust your profile in Settings > Performance."
+    "notes":"Movies and series now prefer English audio and start with subtitles off. Customize defaults under Settings > Audio & subtitles. Adds remote Play/Pause handling and a new voice search path with an optional microphone permission."
 }
 directory=pathlib.Path("updates")
 directory.mkdir(exist_ok=True)

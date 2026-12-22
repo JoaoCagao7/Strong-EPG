@@ -4,6 +4,16 @@ tag="streamnova-tv-v$STREAMNOVA_VERSION"
 asset="StreamNovaTV-v$STREAMNOVA_VERSION.apk"
 signed="$RUNNER_TEMP/$asset"
 download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset"
+# Test the signed production APK before creating the public release. The existing
+# workflow's Android 9 step was scoped to v1.8.0 only.
+if [[ "$STREAMNOVA_VERSION" == "1.8.1" ]]; then
+  javac -d "$RUNNER_TEMP" preview-v1/{PerformancePolicy,GridPolicy,ProviderRoute,Discovery,SeekSession}.java preview-v1/tests/{PerformanceTest,ProviderRouteTest,DiscoveryTest,PlaybackTest}.java
+  for test in PerformanceTest ProviderRouteTest DiscoveryTest PlaybackTest; do
+    java -cp "$RUNNER_TEMP" net.streamnova.tv.$test
+  done
+  bash preview-v1/test-live-buffer.sh
+  ROUTE_TV=true PLAYBACK_CHECK=true bash scripts/test-signed-upgrade.sh
+fi
 actual=""
 if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
   # A retry may follow a successful upload. Use only the original tagged bytes.

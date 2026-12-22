@@ -18,6 +18,8 @@ final class LibraryPage extends TvDesign {
     private final WatchHistory history;
     private String filter="All";
     private SearchPad pad;
+    void stopListening(){if(pad!=null)pad.stopListening();}
+    void microphone(boolean allowed){if(pad!=null)pad.permission(allowed);}
     void voice(Intent data){if(pad!=null)pad.result(data);}
     private final android.util.SparseArray<String> headers=new android.util.SparseArray<>();
     private int offset(int position){
@@ -211,6 +213,7 @@ final class LibraryPage extends TvDesign {
         prefs.put("Movie",host.mediaPrefs(true));prefs.put("Series",host.mediaPrefs(false));this.api=api;channels=live;this.guide=guide;this.watch=watch;
     }
     void close(){
+        if(pad!=null)pad.stop();
         closed=true;generation++;
         worker.shutdownNow();
         liveWorker.shutdownNow();

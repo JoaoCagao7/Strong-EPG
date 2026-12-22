@@ -563,9 +563,13 @@ public final class MainActivity extends Activity {
         if(lineup!=null&&screen!=Screen.HOME){navigate(Screen.HOME);return;}
         super.onBackPressed();
     }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==SearchPad.MIC&&library!=null)library.microphone(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==SearchPad.VOICE&&result==RESULT_OK&&data!=null&&library!=null)library.voice(data);
+        if(request==SearchPad.VOICE&&library!=null)library.voice(result==RESULT_OK?data:null);
         if(request==LibraryPage.EPISODE_REQUEST){
             if(library!=null)library.returnEpisode(result==RESULT_OK);
             else if(!restoreKey.isEmpty())restoreAuto=result==RESULT_OK;
@@ -696,7 +700,7 @@ public final class MainActivity extends Activity {
             menu.addView(link,margins(222,36,2));
         }
         options.addView(ui.label(tabs[tab],23,WHITE,true),-1,dp(46));
-        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Choose a topic for remote control tips.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Choose audio and subtitle tracks in the player. Set subtitle styling here.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
+        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Choose a topic for remote control tips.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Set movie and series defaults. You can still switch tracks during playback.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
         TextView desc=ui.label(descriptions[tab],14,MUTED,false);desc.setPadding(0,0,0,dp(15));options.addView(desc);
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -739,6 +743,9 @@ public final class MainActivity extends Activity {
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             toggleSetting(options,"Show clock","clock",true);
         }else if(tab==8){
+            choice(options,"Preferred audio",PlaybackTools.AUDIO,PlaybackTools.AUDIO_LABELS,null,0);
+            choice(options,"Default subtitles",PlaybackTools.TEXT,PlaybackTools.TEXT_LABELS,null,0);
+            toggleSetting(options,"Remember audio per movie or episode",PlaybackTools.REMEMBER,true);
             choice(options,"Subtitle size","caption_size",new String[]{"Small","Medium","Large","Extra large"},null,1);
             choice(options,"Subtitle appearance","caption_theme",new String[]{"White outline","White on black","Yellow outline"},null,0);
         }else if(tab==10){
@@ -1138,7 +1145,7 @@ public final class MainActivity extends Activity {
             }catch(Exception ignored){}finally{check.shutdown();}
         });
     }
-    @Override protected void onStop(){updateGeneration++;super.onStop();}
+    @Override protected void onStop(){if(library!=null)library.stopListening();updateGeneration++;super.onStop();}
     private boolean foreground;
     private void warmGuide(){
         if(!foreground||lineup==null||!guide.hasSchedule())return;

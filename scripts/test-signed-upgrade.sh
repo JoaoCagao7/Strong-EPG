@@ -53,6 +53,9 @@ for attempt in {1..5}; do
 done
 if [[ "${ROUTE_TV:-false}" == true ]]; then
   bash preview-v1/tests/route-tv/run.sh
+  if [[ "${PLAYBACK_CHECK:-false}" == true ]]; then
+    bash preview-v1/tests/playback/check.sh
+  fi
   exit 0
 fi
 if [[ "${PREVIEW_QA:-false}" == true ]]; then
