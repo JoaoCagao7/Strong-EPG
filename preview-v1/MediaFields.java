@@ -28,9 +28,43 @@ final class MediaFields {
     static boolean generic(String title){
         return title.trim().matches("(?i)(?:episode|ep\\.?|e)?\\s*\\d+|^$");
     }
-    static String clean(String title){
-        String value=title.trim().replaceFirst("(?i)^(?:(?:EN|ENG|US|UK|CA|HD|FHD|UHD|4K)\\s*(?:[|:]|[-–—]\\s+)\\s*)+","");
-        // Remove stacked provider suffixes, keeping years for separate disambiguation.
-        return value.replaceFirst("(?i)(?:\\s*[\\[(](?:(?:19|20)\\d{2}|US|UK|CA|AU|EN|ENG|4K|HD|FHD|UHD|1080P|2160P)[\\])])+$","").trim();
+    // Keep title text intact for display. Only remove delimited provider tags for lookup.
+    private static final String SERVICE="(?:OSN\\s*\\+?|NF|NETFLIX|HBO(?: MAX)?|MAX|AMZN|AMAZON PRIME|PRIME VIDEO|ATV\\+|APPLE TV\\+?|D\\+|DSNP|DISNEY\\+?|HULU|PARAMOUNT\\+?|PEACOCK|SHAHID|CRAVE|STARZ)";
+    private static final String TAG="(?:"+SERVICE+"|EN|ENG|US|USA|UK|GB|CA|AU|NZ|IE|FR|FRA|DE|DEU|GER|IT|ITA|ES|ESP|SPA|PT|POR|BR|BRA|PT-BR|PT-PT|MX|LAT|LATINO|NL|PL|TR|AR|ARA|IN|HI|HIN|KR|KO|JP|JA|CN|ZH|SE|NO|DK|FI|RU|GR|RO|HD|FHD|UHD|4K|720P|1080P|2160P)";
+    private static final String WRAPPED="(?:\\|"+TAG+"\\||\\["+TAG+"\\]|\\("+TAG+"\\))";
+    private static final java.util.regex.Pattern PREFIX=java.util.regex.Pattern.compile(
+        "(?i)^(?:"+WRAPPED+"\\s*(?:[|:–—-]\\s*)?|"+TAG+"\\s*(?:[|:]|[-–—]\\s+)\\s*)");
+    private static final java.util.regex.Pattern SUFFIX=java.util.regex.Pattern.compile(
+        "(?i)\\s*(?:"+WRAPPED+"|\\((?:19|20)\\d{2}\\)|\\[(?:19|20)\\d{2}\\])$");
+    private static final java.util.regex.Pattern BRAND=java.util.regex.Pattern.compile(
+        "(?i)^(?:OSN\\s*\\+|NF|NETFLIX|AMZN|DSNP|ATV\\+|D\\+)(?:\\s*[-–—|:]\\s*|\\s+)");
+    // For unfamiliar providers require the same label in the playlist category.
+    private static final java.util.regex.Pattern LABEL=java.util.regex.Pattern.compile(
+        "(?i)^(?:[\\[(|]([^\\]()|]{2,30})[\\])|]\\s*[-:|]?\\s*|([\\p{L}0-9+ .&]{2,30}?)\\s*(?:\\||\\s[-–—]\\s)\\s*)");
+    static String clean(String title){return clean(title,"");}
+    static String clean(String title,String category){
+        String value=title.replace('\u00a0',' ').replace('｜','|').replace('│','|').replace('┃','|').replace('＋','+').trim();
+        for(int i=0;i<8;i++){
+            String next=SUFFIX.matcher(value).replaceFirst("").trim();
+            if(next.isEmpty()||next.equals(value))break;
+            value=next;
+        }
+        for(int i=0;i<8;i++){
+            if(value.regionMatches(true,0,"It:",0,3))break;
+            String next=PREFIX.matcher(value).replaceFirst("").trim();
+            if(next.equals(value))next=BRAND.matcher(value).replaceFirst("").trim();
+            if(next.equals(value)&&!category.isEmpty()){
+                java.util.regex.Matcher m=LABEL.matcher(value);
+                if(m.find()){
+                    String label=(m.group(1)==null?m.group(2):m.group(1)).trim();
+                    if(label.length()>=2&&java.util.regex.Pattern.compile("(?i)(?<![\\p{L}0-9])"
+                            +java.util.regex.Pattern.quote(label)+"(?![\\p{L}0-9])").matcher(category).find())
+                        next=value.substring(m.end()).trim();
+                }
+            }
+            if(next.isEmpty()||next.equals(value))break;
+            value=next;
+        }
+        return value;
     }
 }

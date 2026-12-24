@@ -6,7 +6,7 @@ signed="$RUNNER_TEMP/$asset"
 download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset"
 # Test the signed production APK before creating the public release. The existing
 # workflow's Android 9 step was scoped to v1.8.0 only.
-if [[ "$STREAMNOVA_VERSION" == "1.8.5" ]]; then
+if [[ "$STREAMNOVA_VERSION" == "1.8.6" ]]; then
   javac -d "$RUNNER_TEMP" preview-v1/{PerformancePolicy,GridPolicy,MediaFields,ProviderRoute,Discovery,SeekSession}.java preview-v1/tests/{PerformanceTest,MediaFieldsTest,ProviderRouteTest,DiscoveryTest,PlaybackTest}.java
   for test in PerformanceTest MediaFieldsTest ProviderRouteTest DiscoveryTest PlaybackTest; do
     java -cp "$RUNNER_TEMP" net.streamnova.tv.$test

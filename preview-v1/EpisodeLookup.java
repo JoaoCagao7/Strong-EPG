@@ -17,16 +17,16 @@ final class EpisodeLookup {
             return out.toString("UTF-8");
         }finally{c.disconnect();}
     }
-    private static int resolve(String title,String year,String imdb)throws Exception{
+    private static int resolve(String title,String year,String imdb,String category)throws Exception{
         int id=-1;
         if(imdb.matches("tt[0-9]+")){
             try{id=new JSONObject(get("/lookup/shows?imdb="+imdb)).optInt("id",-1);}
             catch(FileNotFoundException staleId){/* Retry using the public title. */}
         }
         if(id<=0){
-            String clean=MediaFields.clean(title);
+            String clean=MediaFields.clean(title,category);
             if(clean.isEmpty()||clean.length()>150||clean.matches(".*[/?@=&].*"))return -1;
-            java.util.regex.Matcher date=java.util.regex.Pattern.compile("\\(((?:19|20)[0-9]{2})\\)").matcher(title);
+            java.util.regex.Matcher date=java.util.regex.Pattern.compile("[\\[(]((?:19|20)[0-9]{2})[\\])]").matcher(title);
             if(date.find())year=date.group(1);
             JSONArray shows=new JSONArray(get("/search/shows?q="+Uri.encode(clean)));
             for(int i=0;i<shows.length();i++){
@@ -44,11 +44,11 @@ final class EpisodeLookup {
     private String lastKey="";
     private long expires;
     private JSONArray cached;
-    JSONArray season(String title,String year,String imdb,String season)throws Exception{
+    JSONArray season(String title,String year,String imdb,String category,String season)throws Exception{
         if(!season.matches("[0-9]{1,3}"))return null;
-        String key=title+"\n"+year+"\n"+imdb+"\n"+season;
+        String key=category+"\n"+title+"\n"+year+"\n"+imdb+"\n"+season;
         if(key.equals(lastKey)&&System.currentTimeMillis()<expires)return cached;
-        int id=resolve(title,year,imdb);
+        int id=resolve(title,year,imdb,category);
         if(id<=0)return null;
         JSONArray list=new JSONArray(get("/shows/"+id+"/seasons"));
         for(int i=0;i<list.length();i++){
@@ -61,9 +61,9 @@ final class EpisodeLookup {
         }
         return null;
     }
-    static JSONObject find(String title,String year,String imdb,String season,String number)throws Exception{
+    static JSONObject find(String title,String year,String imdb,String category,String season,String number)throws Exception{
         if(!season.matches("[0-9]{1,3}")||!number.matches("[0-9]{1,4}"))return null;
-        int id=resolve(title,year,imdb);
+        int id=resolve(title,year,imdb,category);
         if(id<=0)return null;
         JSONObject ep=new JSONObject(get("/shows/"+id+"/episodebynumber?season="+season+"&number="+number));
         if(ep.optInt("season",-1)!=Integer.parseInt(season)||ep.optInt("number",-1)!=Integer.parseInt(number))return null;

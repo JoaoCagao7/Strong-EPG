@@ -1,5 +1,11 @@
 [
   [
+    45,
+    "1.8.6",
+    "Episode descriptions across categories",
+    "Episode searches now recognize OSN+, NF and more provider and language labels. StreamNova also checks category names to identify unfamiliar prefixes while keeping your playlist titles unchanged."
+  ],
+  [
     44,
     "1.8.5",
     "Faster browsing and episode details",

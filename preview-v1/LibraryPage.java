@@ -1011,7 +1011,7 @@ final class LibraryPage extends TvDesign {
                 if(closed||token!=seasonTicket||!owner.autoEpisodeDetails())return;
                 Map<Integer,JSONObject> byNumber=new HashMap<>();
                 try{
-                    JSONArray rows=lookupCache.season(title,year,id,first.season);
+                    JSONArray rows=lookupCache.season(title,year,id,series.groupName,first.season);
                     if(rows!=null)for(int i=0;i<rows.length();i++){
                         JSONObject item=rows.optJSONObject(i);
                         if(item!=null&&item.optInt("number",-1)>0)byNumber.put(item.optInt("number"),item);
@@ -1069,12 +1069,12 @@ final class LibraryPage extends TvDesign {
             try{
                 String name=ep.series.name,year=ep.series.meta.year,id=ep.series.imdb;
                 if(automatic){
-                    JSONArray season=lookupCache.season(name,year,id,ep.season);
+                    JSONArray season=lookupCache.season(name,year,id,ep.series.groupName,ep.season);
                     for(int i=0;season!=null&&i<season.length();i++){
                         JSONObject row=season.optJSONObject(i);
                         if(row!=null&&row.optInt("number",-1)==number(ep.episode)){found=row;break;}
                     }
-                }else found=EpisodeLookup.find(name,year,id,ep.season,ep.episode);
+                }else found=EpisodeLookup.find(name,year,id,ep.series.groupName,ep.season,ep.episode);
             }catch(Exception unavailable){failed=true;}
             final JSONObject data=found;
             final boolean error=failed;
