@@ -969,15 +969,15 @@ final class LibraryPage extends TvDesign {
     private void fillSeason(List<Entry> entries,RecyclerView list,TextView counter){
         int token=++seasonTicket;
         Entry first=entries.get(0),series=first.series;
-        if(closed||!series.safe()||!owner.getSharedPreferences("tv_settings",0).getBoolean("episode_auto",false))return;
+        if(closed||!series.safe()||!owner.autoEpisodeDetails())return;
         boolean needed=false;
         for(Entry ep:entries)if(missing(ep)){needed=true;break;}
         if(!needed)return;
         String title=series.name,year=series.meta.year,id=series.imdb;
         list.postDelayed(()->{
-            if(closed||token!=seasonTicket||!list.isAttachedToWindow())return;
+            if(closed||token!=seasonTicket||!list.isAttachedToWindow()||!owner.autoEpisodeDetails())return;
             metadataWorker.execute(()->{
-                if(closed||token!=seasonTicket)return;
+                if(closed||token!=seasonTicket||!owner.autoEpisodeDetails())return;
                 Map<Integer,JSONObject> byNumber=new HashMap<>();
                 try{
                     JSONArray rows=lookupCache.season(title,year,id,first.season);
@@ -987,7 +987,7 @@ final class LibraryPage extends TvDesign {
                     }
                 }catch(Exception unavailable){return;}
                 owner.runOnUiThread(()->{
-                    if(closed||token!=seasonTicket||!list.isAttachedToWindow())return;
+                    if(closed||token!=seasonTicket||!list.isAttachedToWindow()||!owner.autoEpisodeDetails())return;
                     boolean changed=false;
                     for(Entry ep:entries)if(missing(ep))changed|=enrich(ep,byNumber.get(number(ep.episode)));
                     if(changed){
@@ -1011,15 +1011,6 @@ final class LibraryPage extends TvDesign {
             sheet.dismiss();episodeOptions(ep,alternate);
         });
         if(missing(ep)&&ep.series.safe()){
-            if(!owner.getSharedPreferences("tv_settings",0).getBoolean("episode_auto",false))
-                sheet.option("Enable automatic season details…",()->new AlertDialog.Builder(owner)
-                    .setTitle("Automatically fill episode details?")
-                    .setMessage("Share the show title or IMDb ID with TVmaze for this and future seasons. Turn off in Playback.")
-                    .setNegativeButton("Cancel",(d,i)->episodeOptions(ep,alternate))
-                    .setPositiveButton("Enable",(d,i)->{
-                        owner.getSharedPreferences("tv_settings",0).edit().putBoolean("episode_auto",true).apply();
-                        select(ep.series);
-                    }).show());
             TextView lookup=sheet.stay("Find details on TVmaze",()->{});
             lookup.setOnClickListener(v->{
                 lookup.setEnabled(false);lookup.setText("Looking up episode…");

@@ -728,7 +728,7 @@ public final class MainActivity extends Activity {
             if(tab==4){
                 toggleSetting(options,"Auto-play next episode","autoplay",true);
                 toggleSetting(options,"Resume playback","resume_enabled",true);
-                toggleSetting(options,"Auto-fill episodes from TVmaze","episode_auto",false);
+                toggleSetting(options,"Auto-fill episodes from TVmaze",EPISODE_AUTO,DEFAULT_EPISODE_AUTO);
                 options.addView(ui.label("Sends the series title or IMDb ID to TVmaze for missing season details. TVmaze data under CC BY-SA.",14,MUTED,false));
                 choice(options,"Picture size","picture_mode",new String[]{"Fit","Zoom","Stretch"},null,0);
             }
@@ -782,6 +782,11 @@ public final class MainActivity extends Activity {
             View restored=options.getChildAt(restoreRow);
             restored.setFocusableInTouchMode(true);restored.requestFocus();
         }
+    }
+    private static final String EPISODE_AUTO="episode_auto";
+    private static final boolean DEFAULT_EPISODE_AUTO=true;
+    boolean autoEpisodeDetails(){
+        return preferences.getBoolean(EPISODE_AUTO,DEFAULT_EPISODE_AUTO);
     }
     private void toggleSetting(LinearLayout options,String title,String key,boolean initial){
         TvDesign ui=new TvDesign(this);

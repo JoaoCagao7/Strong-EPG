@@ -1,5 +1,11 @@
 [
   [
+    43,
+    "1.8.4",
+    "Automatic episode details",
+    "Missing episode details now fill automatically when you open a season. This sends the series title or IMDb ID to TVmaze. To opt out, turn off Auto-fill episodes from TVmaze in Settings > Playback. Saved choices are preserved."
+  ],
+  [
     42,
     "1.8.3",
     "Movie and episode details",

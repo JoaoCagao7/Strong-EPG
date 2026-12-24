@@ -170,7 +170,7 @@ final class HelpCenter extends TvDesign {
             "Resume|Open a partially watched title to resume or start over. Recently watched is saved on this device.",
             "OK|During playback, open controls for speed, picture size and languages. Choose Episodes to switch episodes when available.",
             "OK then Up|Select the timeline. Tap or hold Left or Right to move. OK confirms and Back cancels.",
-            "Episode details|In Playback, enable Auto-fill episodes from TVmaze to fill missing information for the open season. This shares the series name or IMDb ID. TVmaze data is adapted under CC BY-SA (tvmaze.com/api).",
+            "Episode details|TVmaze fills missing season details automatically using the series name or IMDb ID. Turn off Auto-fill episodes from TVmaze in Playback to stop automatic lookups. TVmaze data is adapted under CC BY-SA (tvmaze.com/api).",
             "Artwork and ratings|Wide images appear when supplied. Otherwise the poster fills the banner. Named scores come from available metadata. A star alone shows a rating out of ten.",
             "Episodes|Use Next episode to advance. Skip recap appears when timing information is available. Set automatic playback in Playback.");
         topic(box,"Audio and subtitles",8,"Audio & subtitles",
