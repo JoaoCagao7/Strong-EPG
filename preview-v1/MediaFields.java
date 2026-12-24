@@ -15,7 +15,9 @@ final class MediaFields {
     }
     static double valid(String raw,double max){
         try{
-            double n=Double.parseDouble(raw.trim().replace(',','.').replaceFirst("%$",""));
+            String v=raw.trim().replace(',', '.');
+            if(v.isEmpty())return 0;
+            double n=Double.parseDouble(v.endsWith("%")?v.substring(0,v.length()-1):v);
             return n>0&&n<=max?n:0;
         }catch(NumberFormatException ex){return 0;}
     }
@@ -27,8 +29,8 @@ final class MediaFields {
         return title.trim().matches("(?i)(?:episode|ep\\.?|e)?\\s*\\d+|^$");
     }
     static String clean(String title){
-        return title.replaceFirst("(?i)^\\s*(?:EN|ENG|US|UK|CA|HD|FHD|4K)\\s*[|:]\\s*","")
-            .replaceFirst("(?i)\\s*(?:\\[(?:4K|HD|FHD|UHD|1080P|2160P)\\]|\\((?:HD|4K)\\))\\s*$","")
-            .replaceFirst("\\s*\\((?:19|20)[0-9]{2}\\)\\s*$","").trim();
+        String value=title.trim().replaceFirst("(?i)^(?:(?:EN|ENG|US|UK|CA|HD|FHD|UHD|4K)\\s*(?:[|:]|[-–—]\\s+)\\s*)+","");
+        // Remove stacked provider suffixes, keeping years for separate disambiguation.
+        return value.replaceFirst("(?i)(?:\\s*[\\[(](?:(?:19|20)\\d{2}|US|UK|CA|AU|EN|ENG|4K|HD|FHD|UHD|1080P|2160P)[\\])])+$","").trim();
     }
 }

@@ -139,11 +139,17 @@ final class ChannelArt {
     static int bytes(){return cache.size();}
     static void load(String url,ImageView view){load(url,view,false,false);}
     static void landscape(String url,ImageView view){load(url,view,false,true);}
+    // One latest-only slot keeps large banners out of the poster queue on slow sticks.
+    private static final ThreadPoolExecutor banners=new ThreadPoolExecutor(0,1,15,TimeUnit.SECONDS,
+        new ArrayBlockingQueue<Runnable>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
     static void cinematic(String preferred,String fallback,ImageView view){
         Binding binding=new Binding(view);
         int epoch=generation;
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        jobs.execute(()->{
+        if(preferred==null||preferred.isEmpty())return;
+        Bitmap hit=cache.get(key(preferred,true));
+        if(hit!=null){display(view,hit,true,false);return;}
+        banners.execute(()->{
             if(!binding.valid())return;
             Bitmap art=fetch(preferred,true,epoch);
             if(art==null&&binding.valid()&&fallback!=null&&!fallback.equals(preferred))

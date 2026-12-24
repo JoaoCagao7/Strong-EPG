@@ -161,7 +161,7 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.4":
+    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.5":
         def expect_help(label):
             actual=focus()
             print("Help focus",actual,flush=True)
@@ -171,15 +171,15 @@ try:
         key("DPAD_CENTER")
         visible("Remote shortcuts",timeout=15)
         key("DPAD_RIGHT")
-        expect_help("What’s New   •   22 unread")
+        expect_help("What’s New   •   23 unread")
         key("DPAD_CENTER")
         visible("Mark all read",timeout=15)
-        expect_help("v1.8.4   •   Automatic episode details   •   Unread")
+        expect_help("v1.8.5   •   Faster browsing and episode details   •   Unread")
         key("DPAD_CENTER")
         key("DPAD_DOWN")
-        expect_help("v1.8.3   •   Movie and episode details   •   Unread")
+        expect_help("v1.8.4   •   Automatic episode details   •   Unread")
         key("BACK")
-        expect_help("What’s New   •   21 unread")
+        expect_help("What’s New   •   22 unread")
         key("DPAD_DOWN")
         expect_help("Remote shortcuts")
         key("DPAD_CENTER")
@@ -190,7 +190,7 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
-    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.4":
+    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.5":
         visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()

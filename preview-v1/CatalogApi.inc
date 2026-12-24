@@ -63,7 +63,7 @@
                             case "genre":meta.genre=json.nextString();break;
                             case "cast":case "actors":meta.cast=json.nextString();break;
                             case "director":meta.director=json.nextString();break;
-                            case "rating":case "vote_average":String stars=MediaFields.score(json.nextString(),10);if(!stars.isEmpty())meta.rating=stars;break;
+                            case "rating":case "vote_average":String stars=json.nextString().trim().replace(',','.');if(MediaFields.valid(stars,10)>0)meta.rating=stars;break;
                             case "rating_5based":double five=MediaFields.valid(json.nextString(),5);if(five>0&&meta.rating.isEmpty())meta.rating=String.valueOf(five*2);break;
                             case "duration":meta.duration=json.nextString();break;
                             case "backdrop":case "fanart":case "backdrop_path":meta.backdrop=MediaFields.image(json.nextString(),false);break;

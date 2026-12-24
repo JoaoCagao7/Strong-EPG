@@ -19,16 +19,19 @@ final class EpisodeLookup {
     }
     private static int resolve(String title,String year,String imdb)throws Exception{
         int id=-1;
-        if(imdb.matches("tt[0-9]+"))id=new JSONObject(get("/lookup/shows?imdb="+imdb)).optInt("id",-1);
-        else{
+        if(imdb.matches("tt[0-9]+")){
+            try{id=new JSONObject(get("/lookup/shows?imdb="+imdb)).optInt("id",-1);}
+            catch(FileNotFoundException staleId){/* Retry using the public title. */}
+        }
+        if(id<=0){
             String clean=MediaFields.clean(title);
             if(clean.isEmpty()||clean.length()>150||clean.matches(".*[/?@=&].*"))return -1;
             java.util.regex.Matcher date=java.util.regex.Pattern.compile("\\(((?:19|20)[0-9]{2})\\)").matcher(title);
-            if(!year.matches("[0-9]{4}")&&date.find())year=date.group(1);
+            if(date.find())year=date.group(1);
             JSONArray shows=new JSONArray(get("/search/shows?q="+Uri.encode(clean)));
             for(int i=0;i<shows.length();i++){
                 JSONObject show=shows.getJSONObject(i).getJSONObject("show");
-                if(!clean.equalsIgnoreCase(show.optString("name")))continue;
+                if(!clean.equalsIgnoreCase(show.optString("name"))&&!title.trim().equalsIgnoreCase(show.optString("name")))continue;
                 if(year.matches("[0-9]{4}")&&!show.optString("premiered").startsWith(year))continue;
                 if(id>0)return -1;
                 id=show.optInt("id",-1);

@@ -45,18 +45,21 @@ final class Cinema extends TvDesign {
 
     interface SeasonLoader {void load(List<Entry> entries,RecyclerView list,TextView counter);}
     private static final int HERO_ART=0x00ad0211;
+    static boolean hasWide(Entry e){
+        return !e.meta.backdrop.isEmpty()&&!e.image().equals(e.art);
+    }
     void refreshArt(View root,Entry e){
         ImageView art=root.findViewById(HERO_ART);
         if(art!=null)ChannelArt.cinematic(e.image(),e.art,art);
     }
-    private FrameLayout background(Entry e) {
+    private FrameLayout background(Entry e,boolean browsing) {
         FrameLayout frame = new FrameLayout(context);
         frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
             new int[]{INK,0xff172030,0xff333347}));
         ImageView art=new ImageView(context);
         art.setId(HERO_ART);
         frame.addView(art,new FrameLayout.LayoutParams(-1,-1));
-        refreshArt(frame,e);
+        if(!browsing||hasWide(e))refreshArt(frame,e);
         shade(frame);
         return frame;
     }
@@ -97,7 +100,7 @@ final class Cinema extends TvDesign {
     }
 
     View feature(Entry e,Runnable details,Runnable play) {
-        FrameLayout hero=background(e);
+        FrameLayout hero=background(e,true);
         LinearLayout copy=heading(hero,e,true);
         LinearLayout row=new LinearLayout(context);
         row.setPadding(0,dp(12),0,0);
@@ -223,7 +226,7 @@ final class Cinema extends TvDesign {
             scroll.setBackgroundColor(INK);
             scroll.addView(body);
             dialog.setContentView(scroll);
-            FrameLayout hero=background(e);
+            FrameLayout hero=background(e,false);
             body.addView(hero,-1,dp(movie?275:202));
             LinearLayout copy=heading(hero,e,false);
             if(movie && !e.meta.cast.isEmpty())copy.addView(lines("Cast   "+e.meta.cast,13,MIST,1));

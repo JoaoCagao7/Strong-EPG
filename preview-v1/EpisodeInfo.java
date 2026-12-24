@@ -70,6 +70,15 @@ final class EpisodeInfo {
         }
         return android.text.TextUtils.join("    •    ",out);
     }
+    String synopsis(){
+        for(JSONObject part:parts)for(String key:new String[]{"plot","description","overview","summary","synopsis","episode_description","episode_plot","short_description"}){
+            Object raw=part.opt(key);
+            if(!(raw instanceof String))continue;
+            String v=raw.toString().trim();
+            if(!v.isEmpty()&&!v.matches("(?i)null|n/a|none|no (?:description|overview|synopsis)(?: available)?[.]?|[-]+"))return v;
+        }
+        return "";
+    }
     String runtime(){
         String text=field("duration","runtime","run_time");
         if(text.matches("[0-9]+"))return text+" min";

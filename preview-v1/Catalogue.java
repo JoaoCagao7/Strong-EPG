@@ -100,6 +100,7 @@ final class Catalogue {
         List<Entry> list=api.catalog(movie);
         List<Models.Category> groups;
         try{groups=api.mediaGroups(movie);}catch(Exception unavailable){groups=new ArrayList<>();}
+        if(groups.isEmpty()&&data!=null)throw new IOException("Missing refreshed categories");
         data=new Data(list,groups,now);
         if(invalid||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         if(list.isEmpty() && ready!=null && peek()!=null)throw new IOException("Empty catalogue refresh");

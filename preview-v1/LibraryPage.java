@@ -327,7 +327,29 @@ final class LibraryPage extends TvDesign {
     }
     private List<Entry> library(String type)throws Exception{
         if(cache.containsKey(type))return cache.get(type);
-        Catalogue.Data data=sources.get(type).load(api);
+        Catalogue source=sources.get(type);
+        Catalogue.Data data=source.peek();
+        if(data==null)data=source.saved();
+        if(closed)throw new InterruptedException();
+        if(data==null){
+            // Release the browser worker as soon as classification completes, before disk I/O.
+            ArrayBlockingQueue<Catalogue.Data> ready=new ArrayBlockingQueue<>(1);
+            CountDownLatch done=new CountDownLatch(1);
+            loaders.execute(()->{
+                try{source.load(api,d->{ready.offer(d);done.countDown();});}
+                catch(Exception unavailable){/* Report a failed load on the browser worker. */}
+                finally{done.countDown();}
+            });
+            done.await();
+            data=ready.poll();
+            if(data==null)throw new java.io.IOException("Catalogue unavailable");
+        }else if(!data.fresh()){
+            // Never reset the active selection while the viewer is browsing.
+            loaders.execute(()->{
+                try{if(!closed)source.load(api,d->{});}
+                catch(Exception unavailable){/* Keep the last complete catalogue. */}
+            });
+        }
         byId.put(type,data.index);groups.put(type,data.groups);cache.put(type,data.titles);
         return data.titles;
     }
@@ -646,27 +668,34 @@ final class LibraryPage extends TvDesign {
     }
     private volatile Entry featuredEntry;
     private final ExecutorService featureWorker=Executors.newSingleThreadExecutor();
-    private final Set<String> triedArt=new LinkedHashSet<>();
+    private final Map<String,Long> absentArt=new LinkedHashMap<>();
     private void requestWideArt(View hero,Entry item){
-        if(!item.meta.backdrop.isEmpty()||!item.safe()||closed)return;
+        if(Cinema.hasWide(item)||!item.safe()||closed)return;
+        Long last=absentArt.get(item.key());
+        if(last!=null&&android.os.SystemClock.elapsedRealtime()-last<60000){
+            cinema.refreshArt(hero,item);return;
+        }
         hero.postDelayed(()->{
-            if(closed||featuredEntry!=item||!hero.isShown()||opening!=null||!triedArt.add(item.key()))return;
-            if(triedArt.size()>64)triedArt.remove(triedArt.iterator().next());
+            if(closed||featuredEntry!=item||!hero.isShown()||opening!=null)return;
             featureWorker.execute(()->{
                 if(closed||featuredEntry!=item)return;
+                String result="";
                 try{
                     JSONObject data=api.details(item.type.equals("Movie"),item.id);
-                    EpisodeInfo fields=new EpisodeInfo(data);
-                    String wide=fields.artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
-                    if(wide.isEmpty())return;
-                    owner.runOnUiThread(()->{
-                        if(closed)return;
-                        item.meta.backdrop=wide;
-                        if(featuredEntry==item&&hero.isAttachedToWindow())cinema.refreshArt(hero,item);
-                    });
-                }catch(Exception unavailable){/* Keep the local poster without blocking playback. */}
+                    result=new EpisodeInfo(data).artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+                }catch(Exception unavailable){/* Fall back to the poster only after the attempt. */}
+                final String wide=result;
+                owner.runOnUiThread(()->{
+                    if(closed)return;
+                    if(!wide.isEmpty()&&!wide.equals(item.art))item.meta.backdrop=wide;
+                    else{
+                        absentArt.put(item.key(),android.os.SystemClock.elapsedRealtime());
+                        if(absentArt.size()>64)absentArt.remove(absentArt.keySet().iterator().next());
+                    }
+                    if(featuredEntry==item&&hero.isAttachedToWindow())cinema.refreshArt(hero,item);
+                });
             });
-        },850);
+        },110);
     }
     private void feature(Entry item){
         if(featured==null||item==featuredEntry||!item.safe())return;
@@ -911,7 +940,7 @@ final class LibraryPage extends TvDesign {
         if(row==null||!row.optString("id").matches("[0-9]+"))return null;
         EpisodeInfo info=new EpisodeInfo(row);
         String still=info.artwork(true,"still_path","episode_image","still","thumbnail","image","movie_image","cover","stream_icon");
-        String plot=plain(info.field("plot","description","overview","summary","synopsis","episode_description"));
+        String plot=plain(info.synopsis());
         if(still.equals(series.art)||still.equals(series.image())||!still.startsWith("http"))still="";
         String title=info.field("title","name").trim().replaceFirst("(?i)^.*?\\bS\\d{1,3}\\s*E\\d{1,4}\\b\\s*[-:|–.]*\\s*","");
         if(title.isEmpty()||title.equalsIgnoreCase("null"))title="Episode "+row.optString("episode_num",String.valueOf(index+1));
@@ -974,6 +1003,8 @@ final class LibraryPage extends TvDesign {
         for(Entry ep:entries)if(missing(ep)){needed=true;break;}
         if(!needed)return;
         String title=series.name,year=series.meta.year,id=series.imdb;
+        final String original=counter.getText().toString();
+        counter.setText(original+"    •    Loading episode details…");
         list.postDelayed(()->{
             if(closed||token!=seasonTicket||!list.isAttachedToWindow()||!owner.autoEpisodeDetails())return;
             metadataWorker.execute(()->{
@@ -985,18 +1016,24 @@ final class LibraryPage extends TvDesign {
                         JSONObject item=rows.optJSONObject(i);
                         if(item!=null&&item.optInt("number",-1)>0)byNumber.put(item.optInt("number"),item);
                     }
-                }catch(Exception unavailable){return;}
+                }catch(Exception unavailable){
+                    owner.runOnUiThread(()->{
+                        if(!closed&&token==seasonTicket&&list.isAttachedToWindow())
+                            counter.setText(original+"    •    Lookup unavailable. Select an episode to retry.");
+                    });
+                    return;
+                }
                 owner.runOnUiThread(()->{
                     if(closed||token!=seasonTicket||!list.isAttachedToWindow()||!owner.autoEpisodeDetails())return;
                     boolean changed=false;
                     for(Entry ep:entries)if(missing(ep))changed|=enrich(ep,byNumber.get(number(ep.episode)));
                     if(changed){
-                        counter.append("    •    TVmaze (CC BY-SA)");
+                        counter.setText(original+"    •    TVmaze (CC BY-SA)");
                         list.getAdapter().notifyItemRangeChanged(0,entries.size(),"metadata");
-                    }
+                    }else counter.setText(original+"    •    No matching season found");
                 });
             });
-        },350);
+        },100);
     }
     private void episodeOptions(Entry ep,Entry alternate){
         long pos=history.position(ep.key());
@@ -1012,30 +1049,51 @@ final class LibraryPage extends TvDesign {
         });
         if(missing(ep)&&ep.series.safe()){
             TextView lookup=sheet.stay("Find details on TVmaze",()->{});
-            lookup.setOnClickListener(v->{
-                lookup.setEnabled(false);lookup.setText("Looking up episode…");
-                liveWorker.execute(()->{
-                    JSONObject result=null;
-                    try{result=EpisodeLookup.find(ep.series.name,ep.series.meta.year,ep.series.imdb,ep.season,ep.episode);}catch(Exception ignored){}
-                    final JSONObject data=result;
-                    owner.runOnUiThread(()->{
-                        if(closed||!sheet.showing())return;
-                        if(enrich(ep,data)){
-                            sheet.refresh(ep.name,ep.art);
-                            sheet.description(description(ep));lookup.setText("TVmaze episode page");
-                            String link=data.optString("url","");
-                            if(link.startsWith("https://www.tvmaze.com/episodes/")){
-                                lookup.setEnabled(true);lookup.setOnClickListener(x->{try{
-                                    owner.startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link)));
-                                }catch(ActivityNotFoundException ignored){}});
-                            }
-                        }else{lookup.setText("No matching episode details • Retry");lookup.setEnabled(true);}
-                    });
-                });
-            });
+            lookup.setOnClickListener(v->lookupEpisode(ep,sheet,lookup,false));
+            if(owner.autoEpisodeDetails()&&ep.summary.isEmpty()){
+                // The list is detached when the viewer presses OK. Finish on the new sheet.
+                lookup.post(()->{if(!closed&&sheet.showing()&&lookup.isEnabled()&&owner.autoEpisodeDetails())
+                    lookupEpisode(ep,sheet,lookup,true);});
+            }
         }
         if(ep.next!=null)sheet.option("Next episode",()->episodeOptions(ep.next,alternate));
         sheet.show();
+    }
+    private void lookupEpisode(Entry ep,DetailSheet sheet,TextView lookup,boolean automatic){
+        lookup.setEnabled(false);lookup.setText("Looking up episode…");
+        if(ep.summary.isEmpty())sheet.description(description(ep).replace("Episode synopsis unavailable.","Loading synopsis…"));
+        metadataWorker.execute(()->{
+            if(closed||automatic&&!owner.autoEpisodeDetails())return;
+            JSONObject found=null;
+            boolean failed=false;
+            try{
+                String name=ep.series.name,year=ep.series.meta.year,id=ep.series.imdb;
+                if(automatic){
+                    JSONArray season=lookupCache.season(name,year,id,ep.season);
+                    for(int i=0;season!=null&&i<season.length();i++){
+                        JSONObject row=season.optJSONObject(i);
+                        if(row!=null&&row.optInt("number",-1)==number(ep.episode)){found=row;break;}
+                    }
+                }else found=EpisodeLookup.find(name,year,id,ep.season,ep.episode);
+            }catch(Exception unavailable){failed=true;}
+            final JSONObject data=found;
+            final boolean error=failed;
+            owner.runOnUiThread(()->{
+                if(closed||!sheet.showing())return;
+                boolean matched=enrich(ep,data);
+                if(matched)sheet.refresh(ep.name,ep.art);
+                sheet.description(description(ep));
+                lookup.setEnabled(true);
+                lookup.setText(error?"Lookup unavailable • Retry":matched?"Refresh episode details":"No matching episode • Retry");
+                String link=matched?data.optString("url",""):"";
+                if(!ep.summary.isEmpty()&&link.startsWith("https://www.tvmaze.com/episodes/")){
+                    lookup.setText("TVmaze episode page");
+                    lookup.setOnClickListener(x->{try{
+                        owner.startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link)));
+                    }catch(ActivityNotFoundException ignored){}});
+                }
+            });
+        });
     }
     private void seasons(Entry e,JSONObject episodes,Entry alternate,boolean resume){
         if(episodes==null||episodes.length()==0){status.setText("No episodes listed");return;}

@@ -1,5 +1,11 @@
 [
   [
+    44,
+    "1.8.5",
+    "Faster browsing and episode details",
+    "Movies and Series can open saved lists while refreshing. Wide artwork gets priority as you browse. Episode descriptions now match more playlist titles and can load while the episode screen is open."
+  ],
+  [
     43,
     "1.8.4",
     "Automatic episode details",
