@@ -728,6 +728,8 @@ public final class MainActivity extends Activity {
             if(tab==4){
                 toggleSetting(options,"Auto-play next episode","autoplay",true);
                 toggleSetting(options,"Resume playback","resume_enabled",true);
+                toggleSetting(options,"Auto-fill episodes from TVmaze","episode_auto",false);
+                options.addView(ui.label("Sends the series title or IMDb ID to TVmaze for missing season details. TVmaze data under CC BY-SA.",14,MUTED,false));
                 choice(options,"Picture size","picture_mode",new String[]{"Fit","Zoom","Stretch"},null,0);
             }
             if(tab!=7)choice(options,"Multiview quality","multiview_quality",GridPolicy.NAMES,null,0);

@@ -29,6 +29,9 @@ final class LibraryPage extends TvDesign {
     private final List<TextView> filters=new ArrayList<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ExecutorService loaders=Executors.newFixedThreadPool(2);
+    private final EpisodeLookup lookupCache=new EpisodeLookup();
+    private final ExecutorService metadataWorker=Executors.newSingleThreadExecutor();
+    private volatile int seasonTicket;
     private final ExecutorService detailsWorker=Executors.newSingleThreadExecutor();
     // Limit the peak heap on older sticks when both saved catalogues need replacing.
     private final Object refreshLock=new Object();
@@ -124,6 +127,7 @@ final class LibraryPage extends TvDesign {
     private List<Entry> newTitles=Collections.emptyList(), popular=Collections.emptyList(), trending=Collections.emptyList();
 
     static class Metadata {
+        String ratings="";
         String year="", duration="", genre="", rating="", cast="", director="", backdrop="", trailer="";
         boolean adult;
         String stars(){return String.format(Locale.ROOT,"%.1f",score(rating));}
@@ -150,12 +154,14 @@ final class LibraryPage extends TvDesign {
             genre=field(info,"genre",genre);
             cast=field(info,"cast",field(info,"actors",cast));
             director=field(info,"director",director);
-            rating=field(info,"rating",rating);
-            duration=field(info,"duration",duration);
+            EpisodeInfo fields=new EpisodeInfo(info);
+            String score=fields.rating(),runtime=fields.runtime(),wide=fields.artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+            if(!score.isEmpty())rating=score;
+            String labels=fields.ratings();
+            if(!labels.isEmpty())ratings=labels;
+            if(!runtime.isEmpty())duration=runtime;
+            if(!wide.isEmpty())backdrop=wide;
             trailer=field(info,"youtube_trailer",trailer);
-            JSONArray images=info.optJSONArray("backdrop_path");
-            if(images!=null)backdrop=images.optString(0,backdrop);
-            else backdrop=field(info,"backdrop_path",backdrop);
         }
     }
     static class Entry {
@@ -219,7 +225,7 @@ final class LibraryPage extends TvDesign {
         liveWorker.shutdownNow();
         loaders.shutdownNow();
         recommendations.shutdownNow();
-        detailsWorker.shutdownNow();
+        detailsWorker.shutdownNow();metadataWorker.shutdownNow();featureWorker.shutdownNow();
     }
     View open(String mode){
         section=mode;query="";
@@ -638,13 +644,37 @@ final class LibraryPage extends TvDesign {
     private int qualityOrder(Entry e){
         return Arrays.asList("4K UHD","1080p","720p","HD","SD").indexOf(e.quality);
     }
-    private Entry featuredEntry;
+    private volatile Entry featuredEntry;
+    private final ExecutorService featureWorker=Executors.newSingleThreadExecutor();
+    private final Set<String> triedArt=new LinkedHashSet<>();
+    private void requestWideArt(View hero,Entry item){
+        if(!item.meta.backdrop.isEmpty()||!item.safe()||closed)return;
+        hero.postDelayed(()->{
+            if(closed||featuredEntry!=item||!hero.isShown()||opening!=null||!triedArt.add(item.key()))return;
+            if(triedArt.size()>64)triedArt.remove(triedArt.iterator().next());
+            featureWorker.execute(()->{
+                if(closed||featuredEntry!=item)return;
+                try{
+                    JSONObject data=api.details(item.type.equals("Movie"),item.id);
+                    EpisodeInfo fields=new EpisodeInfo(data);
+                    String wide=fields.artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+                    if(wide.isEmpty())return;
+                    owner.runOnUiThread(()->{
+                        if(closed)return;
+                        item.meta.backdrop=wide;
+                        if(featuredEntry==item&&hero.isAttachedToWindow())cinema.refreshArt(hero,item);
+                    });
+                }catch(Exception unavailable){/* Keep the local poster without blocking playback. */}
+            });
+        },850);
+    }
     private void feature(Entry item){
         if(featured==null||item==featuredEntry||!item.safe())return;
         featuredEntry=item;
         featured.removeAllViews();
         View hero=cinema.feature(item,()->select(item),()->select(item,true));
         featured.addView(hero,-1,-1);
+        requestWideArt(hero,item);
         TextView heading=label(section,20,WHITE,true);heading.setPadding(dp(14),0,0,0);featured.addView(heading,-2,dp(39));
     }
     private void render(){
@@ -773,20 +803,21 @@ final class LibraryPage extends TvDesign {
             try{
                 boolean movie=e.type.equals("Movie");
                 JSONObject data=api.details(movie,e.id);
-                JSONObject info=data.optJSONObject("info");
+                JSONObject info=EpisodeInfo.object(data.opt("info"));
                 List<Entry> versions=movie?versions(e):Collections.emptyList();
                 Entry alternate=hdVersion(e);
                 owner.runOnUiThread(()->{
                     if(closed||task!=selection)return;
                     opening=null;
                     status.setText(e.name);
+                    e.meta.fill(data.optJSONObject("movie_data"));
                     e.meta.fill(info);
-                    if(info!=null)e.imdb=info.optString("imdb_id",info.optString("imdb",""));
-                    if(info!=null){
-                        String plot=info.optString("plot",info.optString("description",""));
-                        if(!plot.isEmpty()&&!plot.equals("null"))e.summary=plot;
-                        if(e.art.isEmpty())e.art=info.optString("movie_image",info.optString("cover",""));
-                    }
+                    EpisodeInfo details=new EpisodeInfo(data);
+                    e.imdb=details.field("imdb_id","imdb");
+                    String overview=details.field("plot","description","overview","synopsis","summary");
+                    if(!overview.isEmpty())e.summary=plain(overview);
+                    if(e.art.isEmpty())e.art=details.artwork(false,"movie_image","cover","poster_path","stream_icon");
+                    if(featuredEntry==e&&featured!=null)cinema.refreshArt(featured,e);
                     if(movie){
                         if(resume)play(e,alternate,history.position(e.key()));
                         else movieDetails(e,alternate,versions);
@@ -879,7 +910,7 @@ final class LibraryPage extends TvDesign {
     private Entry episode(Entry series,String season,JSONObject row,int index){
         if(row==null||!row.optString("id").matches("[0-9]+"))return null;
         EpisodeInfo info=new EpisodeInfo(row);
-        String still=info.field("movie_image","still_path","image","cover","stream_icon");
+        String still=info.artwork(true,"still_path","episode_image","still","thumbnail","image","movie_image","cover","stream_icon");
         String plot=plain(info.field("plot","description","overview","summary","synopsis","episode_description"));
         if(still.equals(series.art)||still.equals(series.image())||!still.startsWith("http"))still="";
         String title=info.field("title","name").trim().replaceFirst("(?i)^.*?\\bS\\d{1,3}\\s*E\\d{1,4}\\b\\s*[-:|–.]*\\s*","");
@@ -888,6 +919,7 @@ final class LibraryPage extends TvDesign {
             still,row.optString("container_extension","mp4"),plot);
         ep.meta.fill(EpisodeInfo.object(row.opt("info")));
         ep.meta.duration=info.runtime();
+        ep.meta.rating=info.rating();ep.meta.ratings=info.ratings();
         ep.airDate=info.field("air_date","airdate","release_date","releasedate","releaseDate","first_aired");
         ep.recapStart=info.recapStart;ep.recapEnd=info.recapEnd;
         ep.meta.added=Metadata.timestamp(row.optString("added",""));
@@ -903,10 +935,68 @@ final class LibraryPage extends TvDesign {
         String facts="S"+ep.season+" E"+ep.episode;
         if(!ep.meta.duration.isEmpty())facts+="   •   "+ep.meta.duration;
         if(!ep.airDate.isEmpty())facts+="   •   "+ep.airDate;
+        if(!ep.meta.ratings.isEmpty())facts+="\n"+ep.meta.ratings;
+        else if(Metadata.score(ep.meta.rating)>0)facts+="   •   ★ "+ep.meta.stars()+"/10";
         return facts+"\n"+(ep.summary.isEmpty()?"Episode synopsis unavailable.":ep.summary)+ep.credit;
     }
     private void mark(List<Entry> items,boolean watched){
         history.mark(items,choices,watched);refreshShelves();
+    }
+    private boolean missing(Entry ep){
+        return ep.summary.isEmpty()||ep.art.isEmpty()||ep.airDate.isEmpty()||MediaFields.generic(ep.name)
+                ||ep.meta.duration.isEmpty()||Metadata.score(ep.meta.rating)<=0;
+    }
+    private boolean enrich(Entry ep,JSONObject data){
+        if(data==null||number(ep.season)!=data.optInt("season",-1)||number(ep.episode)!=data.optInt("number",-1))return false;
+        EpisodeInfo fields=new EpisodeInfo(data);
+        String title=fields.field("name"),plot=fields.field("summary");
+        if(MediaFields.generic(ep.name)&&!title.isEmpty())ep.name=title;
+        if(ep.summary.isEmpty()&&!plot.isEmpty())ep.summary=plain(plot);
+        if(ep.airDate.isEmpty())ep.airDate=fields.field("airdate");
+        if(ep.meta.duration.isEmpty()&&data.optInt("runtime")>0)ep.meta.duration=data.optInt("runtime")+" min";
+        if(ep.art.isEmpty())ep.art=fields.artwork(true,"image");
+        JSONObject score=data.optJSONObject("rating");
+        if(score!=null&&Metadata.score(ep.meta.rating)<=0){
+            String value=MediaFields.score(score.optString("average",""),10);
+            if(!value.isEmpty()){
+                ep.meta.rating=value;
+                ep.meta.ratings+=(ep.meta.ratings.isEmpty()?"":"   •   ")+"TVmaze "+value+"/10";
+            }
+        }
+        ep.credit="\nEpisode information from TVmaze (CC BY-SA).";
+        return true;
+    }
+    private void fillSeason(List<Entry> entries,RecyclerView list,TextView counter){
+        int token=++seasonTicket;
+        Entry first=entries.get(0),series=first.series;
+        if(closed||!series.safe()||!owner.getSharedPreferences("tv_settings",0).getBoolean("episode_auto",false))return;
+        boolean needed=false;
+        for(Entry ep:entries)if(missing(ep)){needed=true;break;}
+        if(!needed)return;
+        String title=series.name,year=series.meta.year,id=series.imdb;
+        list.postDelayed(()->{
+            if(closed||token!=seasonTicket||!list.isAttachedToWindow())return;
+            metadataWorker.execute(()->{
+                if(closed||token!=seasonTicket)return;
+                Map<Integer,JSONObject> byNumber=new HashMap<>();
+                try{
+                    JSONArray rows=lookupCache.season(title,year,id,first.season);
+                    if(rows!=null)for(int i=0;i<rows.length();i++){
+                        JSONObject item=rows.optJSONObject(i);
+                        if(item!=null&&item.optInt("number",-1)>0)byNumber.put(item.optInt("number"),item);
+                    }
+                }catch(Exception unavailable){return;}
+                owner.runOnUiThread(()->{
+                    if(closed||token!=seasonTicket||!list.isAttachedToWindow())return;
+                    boolean changed=false;
+                    for(Entry ep:entries)if(missing(ep))changed|=enrich(ep,byNumber.get(number(ep.episode)));
+                    if(changed){
+                        counter.append("    •    TVmaze (CC BY-SA)");
+                        list.getAdapter().notifyItemRangeChanged(0,entries.size(),"metadata");
+                    }
+                });
+            });
+        },350);
     }
     private void episodeOptions(Entry ep,Entry alternate){
         long pos=history.position(ep.key());
@@ -920,7 +1010,16 @@ final class LibraryPage extends TvDesign {
             // Rebuild actions so old resume positions cannot be selected after a manual change.
             sheet.dismiss();episodeOptions(ep,alternate);
         });
-        if(ep.summary.isEmpty()&&ep.series.safe()){
+        if(missing(ep)&&ep.series.safe()){
+            if(!owner.getSharedPreferences("tv_settings",0).getBoolean("episode_auto",false))
+                sheet.option("Enable automatic season details…",()->new AlertDialog.Builder(owner)
+                    .setTitle("Automatically fill episode details?")
+                    .setMessage("Share the show title or IMDb ID with TVmaze for this and future seasons. Turn off in Playback.")
+                    .setNegativeButton("Cancel",(d,i)->episodeOptions(ep,alternate))
+                    .setPositiveButton("Enable",(d,i)->{
+                        owner.getSharedPreferences("tv_settings",0).edit().putBoolean("episode_auto",true).apply();
+                        select(ep.series);
+                    }).show());
             TextView lookup=sheet.stay("Find details on TVmaze",()->{});
             lookup.setOnClickListener(v->{
                 lookup.setEnabled(false);lookup.setText("Looking up episode…");
@@ -930,11 +1029,8 @@ final class LibraryPage extends TvDesign {
                     final JSONObject data=result;
                     owner.runOnUiThread(()->{
                         if(closed||!sheet.showing())return;
-                        if(data!=null&&!data.isNull("summary")){
-                            ep.summary=plain(data.optString("summary"));
-                            if(ep.airDate.isEmpty())ep.airDate=data.optString("airdate","");
-                            if(ep.meta.duration.isEmpty()&&data.optInt("runtime")>0)ep.meta.duration=data.optInt("runtime")+" min";
-                            ep.credit="\nEpisode information from TVmaze (CC BY-SA).";
+                        if(enrich(ep,data)){
+                            sheet.refresh(ep.name,ep.art);
                             sheet.description(description(ep));lookup.setText("TVmaze episode page");
                             String link=data.optString("url","");
                             if(link.startsWith("https://www.tvmaze.com/episodes/")){
@@ -990,6 +1086,7 @@ final class LibraryPage extends TvDesign {
             sheet.option("Start episode over",()->playEpisode(current,alternate,0));
         }else sheet.option("Play "+code,()->playEpisode(current,alternate,0));
         sheet.extras(favouriteText(e),()->toggle(e));
+        sheet.onSeason=this::fillSeason;
         sheet.seasons(seasons,current,ep->episodeOptions(ep,alternate),(entries,watched)->{
             mark(entries,watched);sheet.dialog.dismiss();seasons(e,episodes,alternate,false);
         });

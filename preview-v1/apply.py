@@ -17,7 +17,7 @@ def change(path, old, new):
         raise RuntimeError(f"Unexpected source at {path.name}: {old[:65]}")
     path.write_text(text.replace(old,new))
 
-for name in ("HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
+for name in ("MediaFields", "HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
              "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "LivePanel", "SearchPad"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 manifest=app/"src/main/AndroidManifest.xml"

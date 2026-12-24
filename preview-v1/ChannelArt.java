@@ -139,6 +139,18 @@ final class ChannelArt {
     static int bytes(){return cache.size();}
     static void load(String url,ImageView view){load(url,view,false,false);}
     static void landscape(String url,ImageView view){load(url,view,false,true);}
+    static void cinematic(String preferred,String fallback,ImageView view){
+        Binding binding=new Binding(view);
+        int epoch=generation;
+        view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        jobs.execute(()->{
+            if(!binding.valid())return;
+            Bitmap art=fetch(preferred,true,epoch);
+            if(art==null&&binding.valid()&&fallback!=null&&!fallback.equals(preferred))
+                art=fetch(fallback,true,epoch);
+            binding.deliver(art,epoch,true,false);
+        });
+    }
     static void backdrop(String url,ImageView view){load(url,view,true,true);}
     private static void load(String url,ImageView view,boolean wide,boolean landscape){
         Binding binding=new Binding(view);

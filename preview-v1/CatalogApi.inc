@@ -38,7 +38,7 @@
                         if(field.equals("backdrop_path") && token==android.util.JsonToken.BEGIN_ARRAY){
                             json.beginArray();
                             while(json.hasNext()){
-                                if(meta.backdrop.isEmpty() && json.peek()==android.util.JsonToken.STRING)meta.backdrop=json.nextString();
+                                if(meta.backdrop.isEmpty() && json.peek()==android.util.JsonToken.STRING)meta.backdrop=MediaFields.image(json.nextString(),false);
                                 else json.skipValue();
                             }
                             json.endArray();
@@ -58,14 +58,15 @@
                             case "series_id":case "stream_id":id=json.nextString();break;
                             case "cover":case "stream_icon":art=json.nextString();break;
                             case "container_extension":ext=json.nextString();break;
-                            case "plot":String raw=json.nextString();summary=raw.substring(0,Math.min(raw.length(),420));break;
+                            case "overview":case "description":case "plot":String raw=json.nextString();if(!raw.isEmpty()&&!raw.equals("null"))summary=raw.substring(0,Math.min(raw.length(),420));break;
                             case "year":case "releaseDate":case "release_date":meta.setYear(json.nextString());break;
                             case "genre":meta.genre=json.nextString();break;
                             case "cast":case "actors":meta.cast=json.nextString();break;
                             case "director":meta.director=json.nextString();break;
-                            case "rating":meta.rating=json.nextString();break;
+                            case "rating":case "vote_average":String stars=MediaFields.score(json.nextString(),10);if(!stars.isEmpty())meta.rating=stars;break;
+                            case "rating_5based":double five=MediaFields.valid(json.nextString(),5);if(five>0&&meta.rating.isEmpty())meta.rating=String.valueOf(five*2);break;
                             case "duration":meta.duration=json.nextString();break;
-                            case "backdrop_path":meta.backdrop=json.nextString();break;
+                            case "backdrop":case "fanart":case "backdrop_path":meta.backdrop=MediaFields.image(json.nextString(),false);break;
                             case "added":case "last_modified":meta.added=Math.max(meta.added,LibraryPage.Metadata.timestamp(json.nextString()));break;
                             case "popularity":meta.popularity=LibraryPage.Metadata.score(json.nextString());break;
                             case "trending_rank":meta.rank=LibraryPage.Metadata.score(json.nextString());break;

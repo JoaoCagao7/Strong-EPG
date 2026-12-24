@@ -43,14 +43,20 @@ final class Cinema extends TvDesign {
         return view;
     }
 
+    interface SeasonLoader {void load(List<Entry> entries,RecyclerView list,TextView counter);}
+    private static final int HERO_ART=0x00ad0211;
+    void refreshArt(View root,Entry e){
+        ImageView art=root.findViewById(HERO_ART);
+        if(art!=null)ChannelArt.cinematic(e.image(),e.art,art);
+    }
     private FrameLayout background(Entry e) {
         FrameLayout frame = new FrameLayout(context);
         frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
             new int[]{INK,0xff172030,0xff333347}));
         ImageView art=new ImageView(context);
-        int width=context.getResources().getConfiguration().screenWidthDp;
-        frame.addView(art,new FrameLayout.LayoutParams(dp(width*62/100),-1,Gravity.END));
-        ChannelArt.backdrop(e.image(),art);
+        art.setId(HERO_ART);
+        frame.addView(art,new FrameLayout.LayoutParams(-1,-1));
+        refreshArt(frame,e);
         shade(frame);
         return frame;
     }
@@ -58,7 +64,7 @@ final class Cinema extends TvDesign {
     private String facts(Entry e) {
         Metadata m=e.meta;
         List<String> parts=new ArrayList<>();
-        if(Metadata.score(m.rating)>0)parts.add("★ "+m.stars());
+        if(MediaFields.valid(m.rating,10)>0&&(compact||m.ratings.isEmpty()))parts.add("★ "+m.stars()+"/10");
         for(String field:new String[]{m.year,m.duration,m.genre,e.quality})
             if(!field.isEmpty() && !field.equalsIgnoreCase("null"))parts.add(field);
         return TextUtils.join("    •    ",parts);
@@ -208,6 +214,7 @@ final class Cinema extends TvDesign {
         final LinearLayout body=column();
         final LinearLayout actions=new LinearLayout(context);
         final Entry entry;
+        SeasonLoader onSeason;
         final boolean movie;
         Details(Entry e) {
             entry=e;
@@ -226,6 +233,10 @@ final class Cinema extends TvDesign {
                 ProgressBar line=progress();
                 line.setProgress(seen);
                 copy.addView(line,dp(290),dp(12));
+            }
+            if(!e.meta.ratings.isEmpty()){
+                TextView scores=label(e.meta.ratings,15,WHITE,false);
+                scores.setPadding(dp(34),dp(4),dp(20),dp(10));body.addView(scores);
             }
             actions.setPadding(dp(32),0,0,dp(8));
             HorizontalScrollView options=new HorizontalScrollView(context);
@@ -287,7 +298,7 @@ final class Cinema extends TvDesign {
 
         final class EpisodeRow extends RecyclerView.ViewHolder {
             final ImageView image=new ImageView(context);
-            final TextView title=lines("",17,WHITE,1),plot=lines("",14,MIST,2),time=lines("",14,MIST,1);
+            final TextView title=lines("",17,WHITE,1),plot=lines("",14,MIST,2),time=lines("",13,MIST,3);
             final TextView fallback=label("",18,MIST,true);
             final ProgressBar position=progress();
             EpisodeRow(LinearLayout row){
@@ -310,13 +321,15 @@ final class Cinema extends TvDesign {
                 plot.setText(ep.summary.isEmpty()?"Select for episode details":ep.summary);
                 fallback.setText("S"+ep.season+"  E"+ep.episode);
                 image.setImageDrawable(null);ChannelArt.load(ep.art,image);
-                time.setText((history.completed(ep.key())?"✓   ":"")+ep.meta.duration);
+                String score=Metadata.score(ep.meta.rating)>0?"\n★ "+ep.meta.stars()+"/10":"";
+                time.setText((history.completed(ep.key())?"✓   ":"")+ep.meta.duration+
+                    (ep.airDate.isEmpty()?"":"\n"+ep.airDate)+score);
                 int percent=history.percent(ep.key());position.setProgress(percent);
                 position.setVisibility(percent>0&&percent<100?View.VISIBLE:View.GONE);
                 itemView.setOnClickListener(v->{dialog.dismiss();open.open(ep);});
             }
         }
-        private void episodes(FrameLayout panel,List<Entry> entries,Pick open,int start,TextView tab) {
+        private void episodes(FrameLayout panel,List<Entry> entries,Pick open,int start,TextView tab,TextView counter) {
             panel.removeAllViews();
             RemoteGrid row=new RemoteGrid(context,0,1,tab::requestFocus);
             row.setVerticalScrollBarEnabled(true);
@@ -337,6 +350,7 @@ final class Cinema extends TvDesign {
                 public void onBindViewHolder(EpisodeRow item,int position){item.show(entries.get(position),open);}
             });
             panel.addView(row,-1,-1);
+            if(onSeason!=null)onSeason.load(entries,row,counter);
             if(start>0)manager.scrollToPositionWithOffset(start,0);
         }
         void seasons(List<List<Entry>> seasons,Entry resume,Pick open,SeasonMark mark) {
@@ -379,7 +393,7 @@ final class Cinema extends TvDesign {
                     }
                     counter.setText(season.size()+(season.size()==1?" episode":" episodes")+(season.size()>3?"    •    ↓  Scroll for more":""));
                     panel.getLayoutParams().height=dp(Math.min(324,season.size()*81));
-                    episodes(panel,season,open,season.indexOf(resume),tab);
+                    episodes(panel,season,open,season.indexOf(resume),tab,counter);
                 });
                 if(season.contains(resume)||active==null)active=tab;
             }

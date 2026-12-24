@@ -33,6 +33,43 @@ final class EpisodeInfo {
         }
         return "";
     }
+    String artwork(boolean still,String... keys){
+        for(String key:keys)for(JSONObject part:parts){
+            Object raw=part.opt(key);
+            if(raw instanceof String&&raw.toString().trim().startsWith("["))
+                try{raw=new JSONArray(raw.toString());}catch(JSONException ignored){}
+            JSONArray list=raw instanceof JSONArray?(JSONArray)raw:null;
+            for(int i=0;i<(list==null?1:list.length());i++){
+                Object item=list==null?raw:list.opt(i);
+                if(item instanceof JSONObject){
+                    JSONObject obj=(JSONObject)item;
+                    item=obj.optString("medium",obj.optString("file_path",obj.optString("original",obj.optString("url",""))));
+                }
+                String url=MediaFields.image(String.valueOf(item),still);
+                if(!url.isEmpty())return url;
+            }
+        }
+        return "";
+    }
+    String rating(){
+        for(String key:new String[]{"rating","vote_average","tmdb_rating","imdb_rating"}){
+            String value=MediaFields.score(field(key),10);
+            if(!value.isEmpty())return value;
+        }
+        double five=MediaFields.valid(field("rating_5based"),5);
+        return five>0?MediaFields.score(String.valueOf(five*2),10):"";
+    }
+    String ratings(){
+        List<String> out=new ArrayList<>();
+        for(String[] pair:new String[][]{{"IMDb","imdb_rating","imdb_score"},{"TMDB","tmdb_rating","vote_average"},
+            {"Rotten Tomatoes","rotten_tomatoes","tomatometer","rt_score"},{"Audience","audience_score"},
+            {"Trakt","trakt_percent"},{"Metacritic","metacritic","metascore"}}){
+            int max=pair[0].equals("IMDb")||pair[0].equals("TMDB")?10:100;
+            String value=MediaFields.score(field(Arrays.copyOfRange(pair,1,pair.length)),max);
+            if(!value.isEmpty())out.add(pair[0]+" "+value+(max==10?"/10":pair[0].equals("Metacritic")?"/100":"%"));
+        }
+        return android.text.TextUtils.join("    •    ",out);
+    }
     String runtime(){
         String text=field("duration","runtime","run_time");
         if(text.matches("[0-9]+"))return text+" min";
