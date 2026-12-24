@@ -61,7 +61,7 @@ final class Cinema extends TvDesign {
         return frame;
     }
 
-    private String facts(Entry e) {
+    private String facts(Entry e,boolean compact) {
         Metadata m=e.meta;
         List<String> parts=new ArrayList<>();
         if(MediaFields.valid(m.rating,10)>0&&(compact||m.ratings.isEmpty()))parts.add("★ "+m.stars()+"/10");
@@ -84,7 +84,7 @@ final class Cinema extends TvDesign {
             name.setMaxHeight(dp(76));
         }
         copy.addView(name);
-        String facts=facts(e);
+        String facts=facts(e,compact);
         if(!facts.isEmpty()){
             TextView factsLine=lines(facts,14,WHITE,1);factsLine.setPadding(0,dp(6),0,dp(4));copy.addView(factsLine);
         }
