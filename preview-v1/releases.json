@@ -1,5 +1,11 @@
 [
   [
+    42,
+    "1.8.3",
+    "Movie and episode details",
+    "Movies and series now look for wide artwork. Episodes show dates, runtimes, thumbnails and ratings when available. In Settings > Playback, turn on Auto-fill episodes from TVmaze to fill gaps in the season you open. This optional lookup shares a series title or IMDb ID."
+  ],
+  [
     41,
     "1.8.2",
     "Help and update history",

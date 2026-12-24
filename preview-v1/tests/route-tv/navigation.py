@@ -60,7 +60,7 @@ class SearchFixture(Fixture):
         elif action in ("get_series_categories","get_vod_categories"):
             reply = [{"category_id":"7","category_name":"Drama"}]
         elif action == "get_series_info":
-            reply = {"info":{}, "episodes":{"1":[{"id":12345,"episode_num":1,"title":"Opening Scene"}]}}
+            reply = {"info":{}, "episodes":{"1":[{"id":12345,"episode_num":1,"title":"Opening Scene","info":{"overview":"Fixture episode synopsis","duration_secs":1740,"air_date":"2026-11-30","rating":"7.2"}}]}}
         elif action == "get_vod_info":
             reply = {"info":{"plot":"Test film"}}
         else:
@@ -161,7 +161,7 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.2":
+    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.3":
         def expect_help(label):
             actual=focus()
             print("Help focus",actual,flush=True)
@@ -171,15 +171,15 @@ try:
         key("DPAD_CENTER")
         visible("Remote shortcuts",timeout=15)
         key("DPAD_RIGHT")
-        expect_help("What’s New   •   20 unread")
+        expect_help("What’s New   •   21 unread")
         key("DPAD_CENTER")
         visible("Mark all read",timeout=15)
-        expect_help("v1.8.2   •   Help and update history   •   Unread")
+        expect_help("v1.8.3   •   Movie and episode details   •   Unread")
         key("DPAD_CENTER")
         key("DPAD_DOWN")
-        expect_help("v1.8.1   •   Audio, subtitles and voice search   •   Unread")
+        expect_help("v1.8.2   •   Help and update history   •   Unread")
         key("BACK")
-        expect_help("What’s New   •   19 unread")
+        expect_help("What’s New   •   20 unread")
         key("DPAD_DOWN")
         expect_help("Remote shortcuts")
         key("DPAD_CENTER")
@@ -190,6 +190,8 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
+    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.3":
+        visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()
     key("BACK")
