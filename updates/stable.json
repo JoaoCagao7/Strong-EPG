@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 41,
-  "version": "1.8.2",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.2/StreamNovaTV-v1.8.2.apk",
-  "sha256": "e2eea4f03250e3a78cb270608e7745fa9180bf001127f1824a9a27cd20b948bd",
-  "notes": "Open Settings > Help for remote shortcuts, step-by-step guides and troubleshooting. What\u2019s New keeps every update on this TV, including versions you skipped. Mark entries read when you\u2019re ready."
+  "versionCode": 42,
+  "version": "1.8.3",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.3/StreamNovaTV-v1.8.3.apk",
+  "sha256": "00fb1e3b45c4e756770ace4506aa559e530e2b4b11c43e8a472bcfa441309e71",
+  "notes": "Movies and series now look for wide artwork. Episodes show dates, runtimes, thumbnails and ratings when available. In Settings > Playback, turn on Auto-fill episodes from TVmaze to fill gaps in the season you open. This optional lookup shares a series title or IMDb ID."
 }
