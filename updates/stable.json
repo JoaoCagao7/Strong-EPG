@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 43,
-  "version": "1.8.4",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.4/StreamNovaTV-v1.8.4.apk",
-  "sha256": "f0dc4ad3f314ccca7eca8049d21616e64e12795173149d64b80d18e92ef76b9d",
-  "notes": "Missing episode details now fill automatically when you open a season. This sends the series title or IMDb ID to TVmaze. To opt out, turn off Auto-fill episodes from TVmaze in Settings > Playback. Saved choices are preserved."
+  "versionCode": 44,
+  "version": "1.8.5",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.5/StreamNovaTV-v1.8.5.apk",
+  "sha256": "3dbe331cbb82e450ade8045f8eecda7bbb1728da48b7bbb972951075d86e07de",
+  "notes": "Movies and Series can open saved lists while refreshing. Wide artwork gets priority as you browse. Episode descriptions now match more playlist titles and can load while the episode screen is open."
 }
