@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 42,
-  "version": "1.8.3",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.3/StreamNovaTV-v1.8.3.apk",
-  "sha256": "00fb1e3b45c4e756770ace4506aa559e530e2b4b11c43e8a472bcfa441309e71",
-  "notes": "Movies and series now look for wide artwork. Episodes show dates, runtimes, thumbnails and ratings when available. In Settings > Playback, turn on Auto-fill episodes from TVmaze to fill gaps in the season you open. This optional lookup shares a series title or IMDb ID."
+  "versionCode": 43,
+  "version": "1.8.4",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.4/StreamNovaTV-v1.8.4.apk",
+  "sha256": "f0dc4ad3f314ccca7eca8049d21616e64e12795173149d64b80d18e92ef76b9d",
+  "notes": "Missing episode details now fill automatically when you open a season. This sends the series title or IMDb ID to TVmaze. To opt out, turn off Auto-fill episodes from TVmaze in Settings > Playback. Saved choices are preserved."
 }
