@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 44,
-  "version": "1.8.5",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.5/StreamNovaTV-v1.8.5.apk",
-  "sha256": "3dbe331cbb82e450ade8045f8eecda7bbb1728da48b7bbb972951075d86e07de",
-  "notes": "Movies and Series can open saved lists while refreshing. Wide artwork gets priority as you browse. Episode descriptions now match more playlist titles and can load while the episode screen is open."
+  "versionCode": 45,
+  "version": "1.8.6",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.6/StreamNovaTV-v1.8.6.apk",
+  "sha256": "84ab99df689beb925fa2cb94622a8ec3a09be8858af680e22792a04e615dc62f",
+  "notes": "Episode searches now recognize OSN+, NF and more provider and language labels. StreamNova also checks category names to identify unfamiliar prefixes while keeping your playlist titles unchanged."
 }
