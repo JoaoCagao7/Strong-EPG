@@ -21,14 +21,16 @@ final class LiveBuffer implements Runnable {
     private volatile boolean closed,failed;
     private volatile HttpURLConnection active;
     private long next=-1,bytes,duration,firstClock,discontinuities;
-    static final int LIVE_MS=16000;
+    static final int LIVE_MS=24000;
     private int target=1;
-    // Start with a short cushion of already-published media. Publish the upstream window before fetching its bytes.
+    // Round up to whole segments. With 10–15 s segments the old 16 s cap
+    // left one segment and no margin for a delayed playlist refresh.
+    private static final int MAX_WINDOW_MS=32000;
     static int startIndex(long[] lengths){
         int first=lengths.length;
         long ahead=0;
-        while(first>0&&ahead<LIVE_MS&&lengths.length-first<6){
-            if(ahead>0&&lengths[first-1]+ahead>16000)break;
+        while(first>0&&ahead<LIVE_MS&&lengths.length-first<12){
+            if(ahead>0&&lengths[first-1]+ahead>MAX_WINDOW_MS)break;
             ahead+=lengths[--first];
         }
         return first;
@@ -192,6 +194,7 @@ final class LiveBuffer implements Runnable {
             if(!dir.mkdirs())throw new IOException();
             media=source;long last=System.nanoTime();
             while(!closed){
+                long pollStarted=System.nanoTime();
                 List<Segment> segments;
                 try{segments=poll(media,0);}
                 catch(IOException ex){
@@ -227,7 +230,10 @@ final class LiveBuffer implements Runnable {
                     if(!expired.isEmpty())publish(expired);
                 }
                 if(System.nanoTime()-last>Math.max(25L,target*4L)*1000000000L)throw new IOException();
-                Thread.sleep(Math.max(450,Math.min(1700,target*300)));
+                // A slow download should not add another full poll interval.
+                long interval=Math.max(450,Math.min(1700,target*300));
+                long spent=(System.nanoTime()-pollStarted)/1000000L;
+                Thread.sleep(Math.max(100L,interval-spent));
             }
         }catch(Exception ex){synchronized(this){failed=true;notifyAll();}if(!closed)listener.unavailable();}
         finally{if(active!=null)active.disconnect();File[] files=dir.listFiles();if(files!=null)for(File f:files)f.delete();dir.delete();}

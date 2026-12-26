@@ -143,7 +143,11 @@ public final class PlayerActivity extends Activity {
             long delay=now-stalledAt;stalledAt=0;
             if(delay<300)return;
             stallCount++;stallMillis+=delay;
-            if(!vod())android.util.Log.i("StreamNovaTune","rebuffer ms="+delay);
+            if(!vod()){
+                String mode=local?"HLS rewind":isHls(options.get(optionIndex))?"HLS":"TS";
+                quality+=" • "+mode+" • "+player.getTotalBufferedDuration()+" ms buffered at recovery";
+                android.util.Log.i("StreamNovaTune","rebuffer ms="+delay+quality);
+            }
             androidx.media3.common.Format f=player.getVideoFormat();
             String quality=f==null||f.height<=0?"":(" • "+f.height+"p");
             getSharedPreferences("support",0).edit().putString("stalls",(vod()?"Last affected video":"Last affected live channel")+quality+" • "+
@@ -247,7 +251,7 @@ public final class PlayerActivity extends Activity {
             buffers.setBufferDurationsMs(35000,90000,1800,6000)
                 .setTargetBufferBytes((small?24:56)*1024*1024)
                 .setPrioritizeTimeOverSizeThresholds(false);
-        }else buffers.setBufferDurationsMs(18000,60000,650,4000)
+        }else buffers.setBufferDurationsMs(24000,60000,1800,5500)
                 .setTargetBufferBytes((small?24:48)*1024*1024);
         DefaultLoadControl loadControl=buffers.build();
         androidx.media3.exoplayer.DefaultRenderersFactory renderers=new androidx.media3.exoplayer.DefaultRenderersFactory(this);

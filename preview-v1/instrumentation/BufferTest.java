@@ -50,7 +50,13 @@ public final class BufferTest {
         growingSegment();
         if(LiveBuffer.startIndex(new long[]{4000,4000,4000,4000})!=0||
            LiveBuffer.startIndex(new long[]{6000,6000})!=0||
-           LiveBuffer.startIndex(new long[]{10000,10000})!=1||
+           LiveBuffer.startIndex(new long[]{10000,10000})!=0||
+           LiveBuffer.startIndex(new long[]{10000,10000,10000,10000})!=1||
+           LiveBuffer.startIndex(new long[]{12000,12000,12000})!=1||
+           LiveBuffer.startIndex(new long[]{15000,15000,15000})!=1||
+           LiveBuffer.startIndex(new long[]{17000,17000})!=1||
+           LiveBuffer.startIndex(new long[]{6000,6000,6000,6000,6000})!=1||
+           LiveBuffer.startIndex(new long[]{9000,11000,10000})!=0||
            LiveBuffer.startIndex(new long[]{3000})!=0)throw new AssertionError("Incorrect starting segment");
         AtomicInteger transientErrors=new AtomicInteger();
         AtomicInteger seq=new AtomicInteger(),requests=new AtomicInteger();
