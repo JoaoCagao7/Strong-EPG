@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 45,
-  "version": "1.8.6",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.6/StreamNovaTV-v1.8.6.apk",
-  "sha256": "84ab99df689beb925fa2cb94622a8ec3a09be8858af680e22792a04e615dc62f",
-  "notes": "Episode searches now recognize OSN+, NF and more provider and language labels. StreamNova also checks category names to identify unfamiliar prefixes while keeping your playlist titles unchanged."
+  "versionCode": 46,
+  "version": "1.8.7",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.7/StreamNovaTV-v1.8.7.apk",
+  "sha256": "93c8edfeba411806c68e83661284ba53f1a3825698e5a366bf4c32008c84b28a",
+  "notes": "Live TV keeps more video ahead when available to help prevent repeated pauses. Playback may start a little later and run farther behind live. Diagnostics now shows the stream format and buffer after a stall."
 }
