@@ -143,13 +143,13 @@ public final class PlayerActivity extends Activity {
             long delay=now-stalledAt;stalledAt=0;
             if(delay<300)return;
             stallCount++;stallMillis+=delay;
+            androidx.media3.common.Format f=player.getVideoFormat();
+            String quality=f==null||f.height<=0?"":(" • "+f.height+"p");
             if(!vod()){
                 String mode=local?"HLS rewind":isHls(options.get(optionIndex))?"HLS":"TS";
                 quality+=" • "+mode+" • "+player.getTotalBufferedDuration()+" ms buffered at recovery";
                 android.util.Log.i("StreamNovaTune","rebuffer ms="+delay+quality);
             }
-            androidx.media3.common.Format f=player.getVideoFormat();
-            String quality=f==null||f.height<=0?"":(" • "+f.height+"p");
             getSharedPreferences("support",0).edit().putString("stalls",(vod()?"Last affected video":"Last affected live channel")+quality+" • "+
                 stallCount+" stalls • "+stallMillis+" ms total • last "+delay+" ms").apply();
         }
