@@ -128,7 +128,7 @@ final class PreviewHome extends TvDesign {
         LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
         TextView cta=primary("Explore Sports",sports);
         cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(0xff08090c);cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
-        item(buttons,action("TV guide",grid),111,38);
+        item(buttons,action("Live TV",grid),111,38);
         copy.addView(hero.indicators,-2,dp(35));
         LinearLayout rows=column();rows.setPadding(dp(18),0,0,dp(9));page.addView(rows);
         if(favourites.isEmpty()){

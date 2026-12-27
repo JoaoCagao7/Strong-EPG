@@ -136,7 +136,8 @@ try:
         print("Process starts ms", label,[restart() for _ in range(3)],flush=True)
         memory("Home")
     key("DPAD_LEFT")
-    order = ["Search","Home","Live TV","TV guide","Sports","Movies","Series","Favourites","Settings"]
+    order = ["Search","Home","Live TV","Sports","Movies","Series","Favourites","Settings"]
+    if baseline:order.insert(3,"TV guide")
     first = focus()
     for _ in range(3):
         if first in order:
