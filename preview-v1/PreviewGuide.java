@@ -192,6 +192,12 @@ final class PreviewGuide extends TvDesign {
         render();
     }
     private android.app.Dialog drawer;
+    private int highlighted;
+    private void highlightGroup(ListView list,int index){
+        highlighted=Math.max(0,Math.min(groups.size()-1,index));
+        list.setSelection(highlighted);
+        ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
+    }
     private void pickGroup(int index){
         if(index<0||index>=groups.size())return;
         String next=groups.get(index).id;
@@ -212,6 +218,7 @@ final class PreviewGuide extends TvDesign {
         body.setPadding(dp(15),dp(18),dp(15),dp(12));
         TextView title=label("Categories",22,WHITE,true);
         title.setPadding(dp(10),0,0,0);body.addView(title,-1,dp(43));
+        highlighted=Math.max(0,groupIndex(filter));
         ListView list=new ListView(context);
         list.setDivider(null);list.setSelector(new android.graphics.drawable.ColorDrawable(0));
         list.setAdapter(new BaseAdapter(){
@@ -226,19 +233,38 @@ final class PreviewGuide extends TvDesign {
                 row.setPadding(dp(12),0,dp(8),0);
                 row.setLayoutParams(new AbsListView.LayoutParams(-1,dp(44)));
                 android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();
-                bg.addState(new int[]{android.R.attr.state_selected},shape(FOCUS,WHITE));
+
                 bg.addState(new int[]{android.R.attr.state_pressed},shape(FOCUS,WHITE));
-                bg.addState(new int[]{},shape(current?0xff85112b:0,0));
+                bg.addState(new int[]{},shape(current?0xff85112b:i==highlighted?FOCUS:0,i==highlighted?WHITE:0));
                 row.setBackground(bg);
                 return row;
             }
         });
         list.setOnItemClickListener((parent,v,i,id)->pickGroup(i));
-        list.setOnKeyListener((v,key,e)->{
-            if(key!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)
-                pickGroup(list.getSelectedItemPosition());
-            return true;
+        // ListView can report INVALID_POSITION when all categories fit or a
+        // touch event preceded the remote. Own the cursor for the whole dialog.
+        dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener(){
+            boolean held;
+            public boolean onKey(android.content.DialogInterface d,int key,KeyEvent e){
+                boolean down=e.getAction()==KeyEvent.ACTION_DOWN;
+                if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
+                    if(down)highlightGroup(list,highlighted+(key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1));
+                    return true;
+                }
+                if(key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                    if(!down&&!e.isCanceled())pickGroup(highlighted);
+                    return true;
+                }
+                if(key!=KeyEvent.KEYCODE_DPAD_CENTER&&key!=KeyEvent.KEYCODE_ENTER)return false;
+                if(down){
+                    if(e.getRepeatCount()==0)held=false;
+                    else if(!held&&highlighted>=3){
+                        held=true;
+                        list.getOnItemLongClickListener().onItemLongClick(list,null,highlighted,highlighted);
+                    }
+                }else if(!held&&!e.isCanceled())pickGroup(highlighted);
+                return true;
+            }
         });
         list.setOnItemLongClickListener((parent,v,index,rowId)->{
             if(index<3)return false;
@@ -250,8 +276,7 @@ final class PreviewGuide extends TvDesign {
                     select(filter,channelFocus,false);savePosition();render();
                     if(i==1)dialog.dismiss();
                     else{
-                        ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
-                        list.setSelection(groupIndex(group.id));
+                        highlightGroup(list,groupIndex(group.id));
                     }
                 }).setNegativeButton("Cancel",null).show();
             return true;
@@ -266,7 +291,7 @@ final class PreviewGuide extends TvDesign {
         w.setLayout(dp(300),-1);
         dialog.show();
         list.requestFocusFromTouch();
-        list.setSelection(Math.max(0,groupIndex(filter)));
+        list.setSelection(highlighted);
     }
     private boolean options(View anchor,Models.Channel channel){
         anchor.requestFocusFromTouch();
