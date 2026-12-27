@@ -126,6 +126,11 @@ final class Catalogue {
                     out.writeLong(m.added);out.writeDouble(m.rank);out.writeDouble(m.popularity);out.writeBoolean(e.adult);
                 }
                 out.writeInt(CLASSIFIER_VERSION);
+                // Optional tail keeps the old title rows and thumbnail offsets intact.
+                if(!movie){
+                    out.writeInt(IMDB_IDS);
+                    for(Entry e:data.titles)out.writeUTF(e.meta.imdb);
+                }
             }
             if(!invalid)tmp.renameTo(file);
         }finally{tmp.delete();}
@@ -162,6 +167,7 @@ final class Catalogue {
     }
     // Bump this marker whenever a content classification rule changes. A missing
     // or unknown footer triggers full reclassification without flushing old caches.
+    private static final int IMDB_IDS=0x494d4442;
     private static final int CLASSIFIER_VERSION=0x534e1801;
     private static final class RowInput extends BufferedInputStream {
         private final DataInputStream data=new DataInputStream(this);
@@ -200,7 +206,11 @@ final class Catalogue {
                 m.rank=in.readDouble();m.popularity=in.readDouble();m.adult=in.readBoolean();
                 titles.add(e);
             }
-            try{classified=in.readInt()==CLASSIFIER_VERSION;}catch(EOFException legacy){/* check all rows */}
+            try{
+                classified=in.readInt()==CLASSIFIER_VERSION;
+                if(!movie&&in.readInt()==IMDB_IDS)
+                    for(Entry e:titles)e.meta.imdb=rows.field();
+            }catch(EOFException legacy){/* Older catalogues may lack one or both markers. */}
         }
         return new Data(titles,groups,file.lastModified(),classified);
     }

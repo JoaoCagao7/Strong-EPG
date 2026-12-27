@@ -4,7 +4,6 @@ import android.net.Uri;
 import org.json.*;
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
 
 /** Only public series identifiers or clean titles are sent to TVmaze. */
 final class EpisodeLookup {
@@ -17,25 +16,37 @@ final class EpisodeLookup {
             return out.toString("UTF-8");
         }finally{c.disconnect();}
     }
+    // Never choose the first search hit for a remake or another same-name show.
+    static int match(JSONArray shows,String clean,String year){
+        String wanted=MediaFields.matchName(clean);
+        if(wanted.isEmpty())return -1;
+        int id=-1;
+        for(int i=0;i<shows.length();i++){
+            JSONObject row=shows.optJSONObject(i);
+            JSONObject show=row==null?null:row.optJSONObject("show");
+            if(show==null||!wanted.equals(MediaFields.matchName(show.optString("name",""))))continue;
+            if(year.matches("[0-9]{4}")&&!show.optString("premiered","").startsWith(year))continue;
+            int candidate=show.optInt("id",-1);
+            if(candidate<=0)continue;
+            if(id>0&&id!=candidate)return -1;
+            id=candidate;
+        }
+        return id;
+    }
     private static int resolve(String title,String year,String imdb,String category)throws Exception{
         int id=-1;
-        if(imdb.matches("tt[0-9]+")){
+        imdb=MediaFields.imdbId(imdb);
+        if(!imdb.isEmpty()){
             try{id=new JSONObject(get("/lookup/shows?imdb="+imdb)).optInt("id",-1);}
             catch(FileNotFoundException staleId){/* Retry using the public title. */}
         }
         if(id<=0){
             String clean=MediaFields.clean(title,category);
-            if(clean.isEmpty()||clean.length()>150||clean.matches(".*[/?@=&].*"))return -1;
+            if(!MediaFields.searchable(clean))return -1;
             java.util.regex.Matcher date=java.util.regex.Pattern.compile("[\\[(]((?:19|20)[0-9]{2})[\\])]").matcher(title);
             if(date.find())year=date.group(1);
             JSONArray shows=new JSONArray(get("/search/shows?q="+Uri.encode(clean)));
-            for(int i=0;i<shows.length();i++){
-                JSONObject show=shows.getJSONObject(i).getJSONObject("show");
-                if(!clean.equalsIgnoreCase(show.optString("name"))&&!title.trim().equalsIgnoreCase(show.optString("name")))continue;
-                if(year.matches("[0-9]{4}")&&!show.optString("premiered").startsWith(year))continue;
-                if(id>0)return -1;
-                id=show.optInt("id",-1);
-            }
+            return match(shows,clean,year);
         }
 
         return id;

@@ -22,6 +22,37 @@
             return readTitles(movie,openApi(path,12000,25000));
         }
     }
+    // Read one image at a time even for very large catalogues. Skip unused
+    // resolutions and consume the rest of each container before returning.
+    static String readBackdrop(android.util.JsonReader json,int depth)throws java.io.IOException{
+        String result="";
+        if(depth>3){json.skipValue();return result;}
+        switch(json.peek()){
+            case STRING:return EpisodeInfo.imageValue(json.nextString(),false,depth);
+            case BEGIN_ARRAY:
+                json.beginArray();
+                while(json.hasNext()){
+                    if(result.isEmpty())result=readBackdrop(json,depth+1);
+                    else json.skipValue();
+                }
+                json.endArray();
+                break;
+            case BEGIN_OBJECT:
+                int best=0;
+                json.beginObject();
+                while(json.hasNext()){
+                    String key=json.nextName();
+                    int priority=key.equals("file_path")?4:key.equals("original")?3:key.equals("url")?2:key.equals("medium")?1:0;
+                    if(priority<=best){json.skipValue();continue;}
+                    String url=readBackdrop(json,depth+1);
+                    if(!url.isEmpty()){best=priority;result=url;}
+                }
+                json.endObject();
+                break;
+            default:json.skipValue();
+        }
+        return result;
+    }
     private java.util.List<LibraryPage.Entry> readTitles(boolean movie,HttpURLConnection conn)throws java.io.IOException{
         java.util.List<LibraryPage.Entry> titles=new java.util.ArrayList<>();
         try{
@@ -35,14 +66,11 @@
                     json.beginObject();
                     while(json.hasNext()){
                         String field=json.nextName();android.util.JsonToken token=json.peek();
-                        if(field.equals("backdrop_path") && token==android.util.JsonToken.BEGIN_ARRAY){
-                            json.beginArray();
-                            while(json.hasNext()){
-                                if(meta.backdrop.isEmpty() && json.peek()==android.util.JsonToken.STRING)meta.backdrop=MediaFields.image(json.nextString(),false);
-                                else json.skipValue();
-                            }
-                            json.endArray();
-                            continue;
+                        switch(field){
+                            case "backdrop":case "fanart":case "backdrop_path":case "background":case "backdrop_url":case "backdrops":
+                                String wide=readBackdrop(json,0);
+                                if(!wide.isEmpty()&&(meta.backdrop.isEmpty()||field.equals("backdrop_path")))meta.backdrop=wide;
+                                continue;
                         }
                         if(field.equals("is_adult")||field.equals("adult")||field.equals("isAdult")){
                             if(token==android.util.JsonToken.BOOLEAN)meta.adult|=json.nextBoolean();
@@ -59,14 +87,17 @@
                             case "cover":case "stream_icon":art=json.nextString();break;
                             case "container_extension":ext=json.nextString();break;
                             case "overview":case "description":case "plot":String raw=json.nextString();if(!raw.isEmpty()&&!raw.equals("null"))summary=raw.substring(0,Math.min(raw.length(),420));break;
-                            case "year":case "releaseDate":case "release_date":meta.setYear(json.nextString());break;
+                            case "imdb_id":case "imdb":case "imdbId":case "imdb_url":
+                                String idValue=MediaFields.imdbId(json.nextString());
+                                if(!idValue.isEmpty())meta.imdb=idValue;
+                                break;
+                            case "year":case "releaseDate":case "release_date":case "first_air_date":meta.setYear(json.nextString());break;
                             case "genre":meta.genre=json.nextString();break;
                             case "cast":case "actors":meta.cast=json.nextString();break;
                             case "director":meta.director=json.nextString();break;
                             case "rating":case "vote_average":String stars=json.nextString().trim().replace(',','.');if(MediaFields.valid(stars,10)>0)meta.rating=stars;break;
                             case "rating_5based":double five=MediaFields.valid(json.nextString(),5);if(five>0&&meta.rating.isEmpty())meta.rating=String.valueOf(five*2);break;
                             case "duration":meta.duration=json.nextString();break;
-                            case "backdrop":case "fanart":case "backdrop_path":meta.backdrop=MediaFields.image(json.nextString(),false);break;
                             case "added":case "last_modified":meta.added=Math.max(meta.added,LibraryPage.Metadata.timestamp(json.nextString()));break;
                             case "popularity":meta.popularity=LibraryPage.Metadata.score(json.nextString());break;
                             case "trending_rank":meta.rank=LibraryPage.Metadata.score(json.nextString());break;

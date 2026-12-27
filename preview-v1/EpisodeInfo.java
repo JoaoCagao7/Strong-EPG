@@ -20,7 +20,7 @@ final class EpisodeInfo {
     }
     private void collect(JSONObject root,int depth){
         if(root==null||depth>3)return;
-        for(String key:new String[]{"episode_info","info","metadata","episode","tmdb","details"})
+        for(String key:new String[]{"episode_info","info","metadata","episode","tmdb","details","movie_data","series_info","images"})
             collect(object(root.opt(key)),depth+1);
         parts.add(root);
     }
@@ -33,19 +33,56 @@ final class EpisodeInfo {
         }
         return "";
     }
+    static String episodeNumber(JSONObject row,String fallback){
+        for(String key:new String[]{"episode_num","episode_number","number","episode"}){
+            Object raw=row.opt(key);
+            if(!(raw instanceof Number||raw instanceof String))continue;
+            String value=raw.toString().trim();
+            String number=MediaFields.ordinal(value,false);
+            if(!number.isEmpty())return number;
+            // An explicit special such as 2A must never be matched by list position.
+            if(key.equals("episode_num")&&!value.isEmpty()&&!value.equalsIgnoreCase("null")
+                    &&!value.equalsIgnoreCase("N/A"))return value;
+        }
+        return fallback;
+    }
+    String imdbId(){
+        for(JSONObject part:parts)for(String key:new String[]{"imdb_id","imdb","imdbId","imdb_url"}){
+            String id=MediaFields.imdbId(part.optString(key,""));
+            if(!id.isEmpty())return id;
+        }
+        return "";
+    }
+    String backdrop(){
+        return artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+    }
     String artwork(boolean still,String... keys){
         for(String key:keys)for(JSONObject part:parts){
-            Object raw=part.opt(key);
-            if(raw instanceof String&&raw.toString().trim().startsWith("["))
-                try{raw=new JSONArray(raw.toString());}catch(JSONException ignored){}
-            JSONArray list=raw instanceof JSONArray?(JSONArray)raw:null;
-            for(int i=0;i<(list==null?1:list.length());i++){
-                Object item=list==null?raw:list.opt(i);
-                if(item instanceof JSONObject){
-                    JSONObject obj=(JSONObject)item;
-                    item=obj.optString("medium",obj.optString("file_path",obj.optString("original",obj.optString("url",""))));
-                }
-                String url=MediaFields.image(String.valueOf(item),still);
+            String url=imageValue(part.opt(key),still,0);
+            if(!url.isEmpty())return url;
+        }
+        return "";
+    }
+    static String imageValue(Object raw,boolean still,int depth){
+        if(depth>3||raw==null||raw==JSONObject.NULL)return "";
+        if(raw instanceof String){
+            String s=((String)raw).trim();
+            if(!s.startsWith("[")&&!s.startsWith("{"))return MediaFields.image(s,still);
+            try{raw=s.startsWith("[")?new JSONArray(s):new JSONObject(s);}
+            catch(JSONException bad){return "";}
+        }
+        if(raw instanceof JSONArray){
+            JSONArray list=(JSONArray)raw;
+            for(int i=0;i<list.length();i++){
+                String url=imageValue(list.opt(i),still,depth+1);
+                if(!url.isEmpty())return url;
+            }
+        }else if(raw instanceof JSONObject){
+            JSONObject obj=(JSONObject)raw;
+            String[] keys=still?new String[]{"medium","file_path","original","url"}:
+                new String[]{"file_path","original","url","medium"};
+            for(String key:keys){
+                String url=imageValue(obj.opt(key),still,depth+1);
                 if(!url.isEmpty())return url;
             }
         }
@@ -81,6 +118,7 @@ final class EpisodeInfo {
     }
     String runtime(){
         String text=field("duration","runtime","run_time");
+        if(text.matches("0+(:00){0,2}"))text="";
         if(text.matches("[0-9]+"))return text+" min";
         if(!text.isEmpty())return text;
         try{int n=Integer.parseInt(field("duration_secs","duration_seconds"));return n>0?Math.max(1,Math.round(n/60f))+" min":"";}

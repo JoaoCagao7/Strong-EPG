@@ -23,6 +23,18 @@ public class EpisodeFieldsTest {
         eq("",new EpisodeInfo(new JSONObject().put("imdb_id","tt123")).ratings());
         eq("https://sample.invalid/s.jpg",new EpisodeInfo(new JSONObject().put("image",new JSONObject()
                 .put("medium","https://sample.invalid/s.jpg"))).artwork(true,"image"));
-        System.out.println("Nested S02E06, movie backdrop array, named scores, five-star conversion and TVmaze image passed");
+        eq("6",EpisodeInfo.episodeNumber(new JSONObject().put("episode_num",JSONObject.NULL)
+                .put("episode_number","E06"),"1"));
+        eq("2A",EpisodeInfo.episodeNumber(new JSONObject().put("episode_num","2A"),"2"));
+        eq("2",EpisodeInfo.episodeNumber(new JSONObject().put("number",2),""));
+        eq("29 min",new EpisodeInfo(row.put("duration","00:00:00")).runtime());
+        EpisodeInfo nested=new EpisodeInfo(new JSONObject().put("movie_data",new JSONObject()
+                .put("imdb","https://www.imdb.com/title/tt1234567/")
+                .put("images",new JSONObject().put("backdrops","[null,{\"file_path\":\"/wide.jpg\"}]"))));
+        eq("tt1234567",nested.imdbId());
+        eq("https://image.tmdb.org/t/p/w1280/wide.jpg",nested.backdrop());
+        eq("https://example.invalid/wide",new EpisodeInfo(new JSONObject().put("backdrop",new JSONObject()
+                .put("medium","https://example.invalid/small").put("original","https://example.invalid/wide"))).backdrop());
+        System.out.println("Episode fields, provider artwork, ratings and IMDb identifiers passed.");
     }
 }

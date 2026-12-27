@@ -127,7 +127,7 @@ final class LibraryPage extends TvDesign {
     private List<Entry> newTitles=Collections.emptyList(), popular=Collections.emptyList(), trending=Collections.emptyList();
 
     static class Metadata {
-        String ratings="";
+        String ratings="",imdb="";
         String year="", duration="", genre="", rating="", cast="", director="", backdrop="", trailer="";
         boolean adult;
         String stars(){return String.format(Locale.ROOT,"%.1f",score(rating));}
@@ -150,12 +150,14 @@ final class LibraryPage extends TvDesign {
         }
         void fill(JSONObject info){
             if(info==null)return;
+            fill(info,new EpisodeInfo(info));
+        }
+        void fill(JSONObject info,EpisodeInfo fields){
             setYear(field(info,"releasedate",field(info,"release_date",field(info,"releaseDate",field(info,"year","")))));
             genre=field(info,"genre",genre);
             cast=field(info,"cast",field(info,"actors",cast));
             director=field(info,"director",director);
-            EpisodeInfo fields=new EpisodeInfo(info);
-            String score=fields.rating(),runtime=fields.runtime(),wide=fields.artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+            String score=fields.rating(),runtime=fields.runtime(),wide=fields.backdrop();
             if(!score.isEmpty())rating=score;
             String labels=fields.ratings();
             if(!labels.isEmpty())ratings=labels;
@@ -192,7 +194,7 @@ final class LibraryPage extends TvDesign {
         }
         Models.Channel channel;
         Entry series;
-        String season="",episode="",airDate="",imdb="",credit="";
+        String season="",episode="",airDate="",credit="";
         long recapStart=-1,recapEnd=-1;
         Models.Programme programme;
         String key(){return type+"/"+id;}
@@ -682,7 +684,7 @@ final class LibraryPage extends TvDesign {
                 String result="";
                 try{
                     JSONObject data=api.details(item.type.equals("Movie"),item.id);
-                    result=new EpisodeInfo(data).artwork(false,"backdrop_path","backdrop","fanart","background","backdrop_url","backdrops");
+                    result=new EpisodeInfo(data).backdrop();
                 }catch(Exception unavailable){/* Fall back to the poster only after the attempt. */}
                 final String wide=result;
                 owner.runOnUiThread(()->{
@@ -832,18 +834,19 @@ final class LibraryPage extends TvDesign {
             try{
                 boolean movie=e.type.equals("Movie");
                 JSONObject data=api.details(movie,e.id);
-                JSONObject info=EpisodeInfo.object(data.opt("info"));
+                EpisodeInfo details=new EpisodeInfo(data);
                 List<Entry> versions=movie?versions(e):Collections.emptyList();
                 Entry alternate=hdVersion(e);
                 owner.runOnUiThread(()->{
                     if(closed||task!=selection)return;
                     opening=null;
                     status.setText(e.name);
-                    e.meta.fill(data.optJSONObject("movie_data"));
-                    e.meta.fill(info);
-                    EpisodeInfo details=new EpisodeInfo(data);
-                    e.imdb=details.field("imdb_id","imdb");
-                    String overview=details.field("plot","description","overview","synopsis","summary");
+                    e.meta.fill(data,details);
+                    e.meta.fill(EpisodeInfo.object(data.opt(movie?"movie_data":"series_info")));
+                    e.meta.fill(EpisodeInfo.object(data.opt("info")));
+                    String imdb=details.imdbId();
+                    if(!imdb.isEmpty())e.meta.imdb=imdb;
+                    String overview=details.synopsis();
                     if(!overview.isEmpty())e.summary=plain(overview);
                     if(e.art.isEmpty())e.art=details.artwork(false,"movie_image","cover","poster_path","stream_icon");
                     if(featuredEntry==e&&featured!=null)cinema.refreshArt(featured,e);
@@ -943,7 +946,8 @@ final class LibraryPage extends TvDesign {
         String plot=plain(info.synopsis());
         if(still.equals(series.art)||still.equals(series.image())||!still.startsWith("http"))still="";
         String title=info.field("title","name").trim().replaceFirst("(?i)^.*?\\bS\\d{1,3}\\s*E\\d{1,4}\\b\\s*[-:|–.]*\\s*","");
-        if(title.isEmpty()||title.equalsIgnoreCase("null"))title="Episode "+row.optString("episode_num",String.valueOf(index+1));
+        String episodeNumber=EpisodeInfo.episodeNumber(row,String.valueOf(index+1));
+        if(title.isEmpty()||title.equalsIgnoreCase("null"))title="Episode "+episodeNumber;
         Entry ep=new Entry(title,row.optString("id"),"Episode",
             still,row.optString("container_extension","mp4"),plot);
         ep.meta.fill(EpisodeInfo.object(row.opt("info")));
@@ -953,8 +957,9 @@ final class LibraryPage extends TvDesign {
         ep.recapStart=info.recapStart;ep.recapEnd=info.recapEnd;
         ep.meta.added=Metadata.timestamp(row.optString("added",""));
         ep.series=series;
-        ep.season=season;
-        ep.episode=row.optString("episode_num",String.valueOf(index+1));
+        String ordinal=MediaFields.ordinal(season,true);
+        ep.season=ordinal.isEmpty()?season:ordinal;
+        ep.episode=episodeNumber;
         return ep;
     }
     private static String plain(String value){
@@ -1002,7 +1007,7 @@ final class LibraryPage extends TvDesign {
         boolean needed=false;
         for(Entry ep:entries)if(missing(ep)){needed=true;break;}
         if(!needed)return;
-        String title=series.name,year=series.meta.year,id=series.imdb;
+        String title=series.name,year=series.meta.year,id=series.meta.imdb;
         final String original=counter.getText().toString();
         counter.setText(original+"    •    Loading episode details…");
         list.postDelayed(()->{
@@ -1067,7 +1072,7 @@ final class LibraryPage extends TvDesign {
             JSONObject found=null;
             boolean failed=false;
             try{
-                String name=ep.series.name,year=ep.series.meta.year,id=ep.series.imdb;
+                String name=ep.series.name,year=ep.series.meta.year,id=ep.series.meta.imdb;
                 if(automatic){
                     JSONArray season=lookupCache.season(name,year,id,ep.series.groupName,ep.season);
                     for(int i=0;season!=null&&i<season.length();i++){
@@ -1079,7 +1084,7 @@ final class LibraryPage extends TvDesign {
             final JSONObject data=found;
             final boolean error=failed;
             owner.runOnUiThread(()->{
-                if(closed||!sheet.showing())return;
+                if(closed||!sheet.showing()||automatic&&!owner.autoEpisodeDetails())return;
                 boolean matched=enrich(ep,data);
                 if(matched)sheet.refresh(ep.name,ep.art);
                 sheet.description(description(ep));
@@ -1099,7 +1104,7 @@ final class LibraryPage extends TvDesign {
         if(episodes==null||episodes.length()==0){status.setText("No episodes listed");return;}
         List<String> keys=new ArrayList<>();
         for(Iterator<String> it=episodes.keys();it.hasNext();)keys.add(it.next());
-        Collections.sort(keys,(a,b)->Integer.compare(number(a),number(b)));
+        Collections.sort(keys,(a,b)->Integer.compare(number(MediaFields.ordinal(a,true)),number(MediaFields.ordinal(b,true))));
         String last=history.lastEpisode(e.key());
         Entry previous=null, saved=null;
         List<List<Entry>> seasons=new ArrayList<>();
@@ -1170,9 +1175,17 @@ final class LibraryPage extends TvDesign {
             try{
                 JSONObject seasons=api.details(false,alternate.id).optJSONObject("episodes");
                 JSONArray list=seasons==null?null:seasons.optJSONArray(season);
+                if(list==null&&seasons!=null&&!season.isEmpty()){
+                    for(Iterator<String> keys=seasons.keys();keys.hasNext();){
+                        String key=keys.next();
+                        if(!season.equals(MediaFields.ordinal(key,true)))continue;
+                        if(list!=null){list=null;break;}
+                        list=seasons.optJSONArray(key);
+                    }
+                }
                 for(int i=0;list!=null&&i<list.length();i++){
                     JSONObject row=list.optJSONObject(i);
-                    if(row==null||!number.equals(row.optString("episode_num"))||!row.optString("id").matches("[0-9]+")
+                    if(row==null||!number.equals(EpisodeInfo.episodeNumber(row,""))||!row.optString("id").matches("[0-9]+")
                             ||row.optString("id").equals(episode.id))continue;
                     if(match!=null){match=null;break;}
                     match=new Entry(episode.name,row.optString("id"),"Episode","",row.optString("container_extension","mp4"),"");

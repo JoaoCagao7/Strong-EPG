@@ -16,6 +16,23 @@ public class MediaFieldsTest {
         for(String tag:new String[]{"Osn+ - ","OSN+|","OSN+ ","NF ","NF-","[NF] ","NF : ","(Osn+) ","EN | NF - ","NF ┃ 4K - ","Netflix - ","|NF| "})
             eq("Stick",MediaFields.clean(tag+"Stick (2025) (US)","Series | NF"));
         eq("Stick",MediaFields.clean("Other TV - Stick (2025)","EN | Other TV | Drama"));
+        eq("Stick",MediaFields.clean("Other TV: Stick (2025) | 4K","EN | Other TV | Drama"));
+        eq("Other TV: Stick",MediaFields.clean("Other TV: Stick (2025)","Other TV2"));
+        for(String suffix:new String[]{" | 4K"," - FHD"," 1080p"," [MULTI]"," │ HD"," | US | 4K"})
+            eq("Stick",MediaFields.clean("\u200f[ NF ] Stick (2025)"+suffix));
+        eq("Law & Order",MediaFields.clean("OSN+ | Law & Order (1990) [ HD ]"));
+        if(!MediaFields.searchable("Law & Order"))throw new AssertionError();
+        for(String bad:new String[]{"","a=b","abc?x","https://example.invalid","a/b","a@b","a\nb","a\\b"})
+            if(MediaFields.searchable(bad))throw new AssertionError(bad);
+        eq("tt1234567",MediaFields.imdbId("https://www.imdb.com/title/tt1234567/"));
+        eq("tt12345678",MediaFields.imdbId(" TT12345678 "));
+        for(String bad:new String[]{"tt0","12345678","https://example.invalid/title/tt1234567","tt1234567?query"})
+            eq("",MediaFields.imdbId(bad));
+        eq("2",MediaFields.ordinal("Season 02",true));
+        eq("0",MediaFields.ordinal("S00",true));
+        eq("6",MediaFields.ordinal("Ep. 06",false));
+        eq("",MediaFields.ordinal("S2E6",false));
+        eq("",MediaFields.ordinal("Specials",true));
         eq("Stick",MediaFields.clean("[XYZ] Stick (2025)","XYZ Series"));
         eq("XYZ - Stick",MediaFields.clean("XYZ - Stick","XYZabc"));
         eq("Stick",MediaFields.clean("|OSN+| Stick (2025)"));
