@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 46,
-  "version": "1.8.7",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.7/StreamNovaTV-v1.8.7.apk",
-  "sha256": "93c8edfeba411806c68e83661284ba53f1a3825698e5a366bf4c32008c84b28a",
-  "notes": "Live TV keeps more video ahead when available to help prevent repeated pauses. Playback may start a little later and run farther behind live. Diagnostics now shows the stream format and buffer after a stall."
+  "versionCode": 47,
+  "version": "1.8.8",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.8/StreamNovaTV-v1.8.8.apk",
+  "sha256": "468d1be02255dd81b760cf2a752d85b74db0f605f630c096d2116a347a53fe27",
+  "notes": "StreamNova now uses more IMDb IDs and recognizes more playlist labels and episode numbers when looking up missing descriptions. Movies and Series can display wide artwork from more catalogue formats."
 }
