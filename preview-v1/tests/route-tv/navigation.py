@@ -161,7 +161,12 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.7":
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8"):
+        releases=json.loads(Path("preview-v1/releases.json").read_text())
+        assert releases[0][:2]==[int(os.environ["STREAMNOVA_VERSION_CODE"]),os.environ["STREAMNOVA_VERSION"]]
+        def unread_entry(index):
+            _,version_name,title,_=releases[index]
+            return f"v{version_name}   •   {title}   •   Unread"
         def expect_help(label):
             actual=focus()
             print("Help focus",actual,flush=True)
@@ -171,15 +176,15 @@ try:
         key("DPAD_CENTER")
         visible("Remote shortcuts",timeout=15)
         key("DPAD_RIGHT")
-        expect_help("What’s New   •   25 unread")
+        expect_help(f"What’s New   •   {len(releases)} unread")
         key("DPAD_CENTER")
         visible("Mark all read",timeout=15)
-        expect_help("v1.8.7   •   Smoother Live TV playback   •   Unread")
+        expect_help(unread_entry(0))
         key("DPAD_CENTER")
         key("DPAD_DOWN")
-        expect_help("v1.8.6   •   Episode descriptions across categories   •   Unread")
+        expect_help(unread_entry(1))
         key("BACK")
-        expect_help("What’s New   •   24 unread")
+        expect_help(f"What’s New   •   {len(releases)-1} unread")
         key("DPAD_DOWN")
         expect_help("Remote shortcuts")
         key("DPAD_CENTER")
@@ -190,7 +195,7 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
-    if not baseline and os.environ["STREAMNOVA_VERSION"]=="1.8.7":
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8"):
         visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()

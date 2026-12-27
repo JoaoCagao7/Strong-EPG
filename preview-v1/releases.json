@@ -1,5 +1,11 @@
 [
   [
+    47,
+    "1.8.8",
+    "Episode details and artwork",
+    "StreamNova now uses more IMDb IDs and recognizes more playlist labels and episode numbers when looking up missing descriptions. Movies and Series can display wide artwork from more catalogue formats."
+  ],
+  [
     46,
     "1.8.7",
     "Smoother Live TV playback",
