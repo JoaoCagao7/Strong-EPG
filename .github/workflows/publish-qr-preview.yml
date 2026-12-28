@@ -23,8 +23,9 @@ jobs:
           before=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
           gh api "repos/$repo/git/blobs/b771abc5fc6bdfa931d2d16cf49adef17fe1961d" --jq .content | base64 -d > tv.apk
           echo "$SHA256  tv.apk" | sha256sum -c -
-          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$sdk" verify --print-certs tv.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: d4b04659d58c143443422061686ee829cc47744c27774d2c687f74c342a96a2a'
+          sdk="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$sdk" verify --verbose --print-certs tv.apk | tee cert.txt
+          cat cert.txt | grep -Fx 'Signer #1 certificate SHA-256 digest: d4b04659d58c143443422061686ee829cc47744c27774d2c687f74c342a96a2a'
           "$(dirname "$sdk")/aapt" dump badging tv.apk > info
           grep -F "package: name='net.streamnova.tv.preview' versionCode='49' versionName='1.9.1-preview.1'" info
           grep '^leanback-launchable-activity:' info
