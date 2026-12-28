@@ -12,6 +12,7 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
+                TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
                         .putInt("picture_mode",2).putBoolean("autoplay",true).commit();
@@ -22,7 +23,12 @@ public final class BackupCheck extends Activity {
                 kitchen.add("Test");String other=kitchen.selected();
                 Household.Snapshot a=kitchen.snapshot(),b=basement.snapshot();
                 a.layout.getJSONObject("main").getJSONObject("options").put("autoplay",false);
-                basement.apply(new Household.Snapshot(a.layout,Household.combine(a.history,b.history,a.layout),1),true);
+                String pw=Household.secret(),primaryKey=Household.secret();
+                Household kitchenApi=new Household("account",pw,new Household.Remote("http://127.0.0.1:17291"));
+                Household secondaryApi=new Household("account",pw,new Household.Remote("http://127.0.0.1:17291"));
+                a=kitchenApi.sync(a,primaryKey,true);
+                basement.apply(secondaryApi.sync(b,null,false),true);
+                TwoTvs.check(kitchenApi.sync(a,primaryKey,false).history.getJSONObject("main").getLong("position/Movie/1")==30);
                 String target=basement.scope("main");
                 TwoTvs.check(!target.equals("basement")&&basement.mirror());
                 TwoTvs.check(basement.tv.getStringSet("favourites/"+target,null).contains("K"));

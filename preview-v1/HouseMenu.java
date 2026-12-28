@@ -14,7 +14,8 @@ final class HouseMenu {
     final TvHouse home;
     private Household client;
     private static final ExecutorService io=Executors.newSingleThreadExecutor();
-    private boolean syncing,closed;
+    private boolean syncing;
+    private volatile boolean closed;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable cycle=new Runnable(){
         public void run(){
@@ -81,8 +82,11 @@ final class HouseMenu {
                     }).show();
             }).show();
     }
+    void playbackPaused(String account){
+        if(!closed&&!home.role().equals("off")&&scope().equals(account))sync("playback");
+    }
     private void sync(String mode){
-        boolean auto=mode.equals("auto"),create=mode.equals("create"),link=mode.equals("link");
+        boolean playback=mode.equals("playback"),auto=mode.equals("auto")||playback,create=mode.equals("create"),link=mode.equals("link");
         if(syncing||closed)return;
         if(android.os.Build.VERSION.SDK_INT<26){if(!auto)toast("This preview needs Android 8 or newer for sync.");return;}
         CredentialVault.Credentials login=new CredentialVault(host).load();
@@ -97,10 +101,11 @@ final class HouseMenu {
                 String owner=home.meta.getString("primaryKey",null);
                 if(create&&owner==null){owner=Household.secret();TvHouse.commit(home.meta.edit().putString("primaryKey",owner));}
                 if(!create&&!home.role().equals("primary"))owner=null;
+
                 if(closed)return;
                 Household.Snapshot result=client.sync(local,owner,create);
                 host.runOnUiThread(()->{
-                    syncing=false;if(closed)return;
+                    syncing=false;if(closed||playback)return;
                     try{
                         if(create)TvHouse.commit(home.meta.edit().putString("role","primary"));
                         Household.Snapshot now=home.snapshot();

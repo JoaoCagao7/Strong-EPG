@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: household-test
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   guide:
     runs-on: ubuntu-latest
@@ -54,6 +54,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Compile isolated preview and run Android storage checks
         run: |
           python3 preview-v1/apply.py StreamNovaTV
@@ -64,8 +67,13 @@ jobs:
           sed '/^if .*ROUTE_TV.*then$/,$d' scripts/test-signed-upgrade.sh > "$RUNNER_TEMP/boot.sh"
           grep -q prepare_display "$RUNNER_TEMP/boot.sh"
           source "$RUNNER_TEMP/boot.sh"
+          (cd preview-v1/tests/household/protocol && exec node bridge.mjs) &
+          adb reverse tcp:17291 tcp:17291
           adb install StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n net.streamnova.tv.preview/net.streamnova.tv.BackupCheck
-          sleep 5
+          for tick in {1..100}; do
+            if adb logcat -d -s HouseCheck | grep -E 'PASS|FAIL'; then break; fi
+            sleep 1
+          done
           adb logcat -d -s HouseCheck AndroidRuntime | tee "$RUNNER_TEMP/check"
           grep -q 'PASS mirror' "$RUNNER_TEMP/check"

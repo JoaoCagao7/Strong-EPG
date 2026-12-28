@@ -29,6 +29,12 @@ public class TwoTvs {
     b=basement.sync(b,null,false);
     check(!b.history.getJSONObject("main").has("position/Movie/77"));
     try{new Household(user+"2",pw,inspect).sync(b,null,false);throw new AssertionError();}catch(IOException expected){}
+    JSONObject first=data("recent/Series/1",21).put("last/Series/1","Episode/3").put("position/Episode/3",700);
+    JSONObject second=data("recent/Series/1",22).put("last/Series/1","Episode/4").put("position/Episode/4",300);
+    JSONObject both=Household.merge(first,second);
+    check(both.getString("last/Series/1").equals("Episode/4")&&both.getLong("position/Episode/3")==700);
+    JSONObject forgotten=Household.merge(both,data("removed/Series/1",23));
+    check(!Household.merge(forgotten,first).has("recent/Series/1"));
     String box=kitchen.seal("layout",a.layout);
     try{basement.open("progress",box);throw new AssertionError();}catch(java.security.GeneralSecurityException expected){}
     System.out.println("Two TVs passed: encrypted setup, primary lock, newer shorter resume, completion, profile and account isolation");

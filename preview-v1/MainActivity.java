@@ -919,6 +919,7 @@ public final class MainActivity extends Activity {
                     }
                 });
     }
+    void playbackPaused(String account){if(house!=null)house.playbackPaused(account);}
     private HouseMenu house;
     String watchAccount(){return house==null?cacheIdentity:house.scope();}
     boolean mirrored(){return house!=null&&house.locked();}
