@@ -9,6 +9,7 @@ if len(sys.argv) not in (2,3) or (len(sys.argv)==3 and not production):
 
 
 
+if production: raise SystemExit("Private QA only. Integrate via reviewed release branch.")
 overlay=Path(__file__).resolve().parent
 app=Path(sys.argv[1]).resolve()/"app"
 src=app/"src/main/java/net/streamnova/tv"

@@ -20,6 +20,13 @@ public final class BackupCheck extends Activity {
                 test.catalogueYear="2021";TwoTvs.check(FamilyFeed.level(test,rules)==5);
                 test.adult=true;TwoTvs.check(FamilyFeed.level(test,rules)==4);
                 android.util.Log.i("HouseCheck","PASS schedule, approval and edition guards");
+                try{
+                    java.net.HttpURLConnection pairing=(java.net.HttpURLConnection)new java.net.URL(FamilyFeed.SERVICE).openConnection();
+                    pairing.setDoOutput(true);pairing.setRequestProperty("Content-Type","application/json");
+                    pairing.setConnectTimeout(10000);pairing.setReadTimeout(15000);pairing.setFixedLengthStreamingMode(2);
+                    try(java.io.OutputStream os=pairing.getOutputStream()){os.write("{}".getBytes("UTF-8"));}
+                    TwoTvs.check(pairing.getResponseCode()==401);pairing.disconnect();
+                }catch(Exception e){throw new AssertionError(e);}
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))

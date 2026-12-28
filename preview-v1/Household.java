@@ -142,6 +142,7 @@ final class Household {
             JSONObject setup=remote==null?null:open("layout",remote.getString("layout"));
             // A sync-only client must not remove profiles from a newer household.
             if(singleHome && setup!=null && (setup.length()!=1 || !setup.has(MAIN)))throw new IOException("Multiple profiles");
+            if(setup!=null&&setup.getJSONObject(MAIN).has("parent"))throw new IOException("Update required for Kids profiles");
             JSONObject layout=owner==null?setup:local.layout;
             if(layout==null||!layout.has(MAIN))throw new IOException("No default");
             JSONObject merged=combine(previous,local.history,layout);
