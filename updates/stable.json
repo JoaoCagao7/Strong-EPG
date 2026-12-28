@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 48,
-  "version": "1.9.0",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.9.0/StreamNovaTV-v1.9.0.apk",
-  "sha256": "46725cf2caabdfa0373503302ca1dc753cecba6a4410b463b2f4c123f62ba139",
-  "notes": "Live TV now opens the guide and remembers your category and channel. Press Left on a current programme for categories and Right to return. Press OK to preview, then OK again for full screen. Back returns to the guide, then the main menu."
+  "versionCode": 49,
+  "version": "1.9.1",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.9.1/StreamNovaTV-v1.9.1.apk",
+  "sha256": "d517994ab092fa195c4e5fbb261caa345a436374d8db491986b6fa012aabd523",
+  "notes": "Create an adult profile and choose an avatar. Use Single TV for local viewing. For multiple TVs, set up one Primary TV first, then select Secondary TV on the others using the same login. Kids profiles arrive in 1.9.2. Please wait before adding children."
 }
