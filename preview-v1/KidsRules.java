@@ -54,10 +54,38 @@ final class KidsRules {
         verified("Movie","Black Panther","2018","tt1825683","PG-13","https://movies.disney.com/black-panther");
         verified("Series","Bluey","2018","tt7678620","TV-G","https://tv.apple.com/us/show/bluey/umc.cmc.3ez94w3cvm4oeo9rugqsu6dx1");
     }
-    static boolean eligible(Entry e){
-        return e.safe()&&(e.type.equals("Movie")||e.type.equals("Series"))&&region(e.groupName)
+    // Provider labels are only a scope for the parent's catalogue download.
+    // They do not prove the title's country or age rating.
+    private static final Pattern PROVIDER=Pattern.compile(
+        "^(?:en|english|top (?:movies|kids)|netflix|nf|disney|apple|amazon|prime video|hbo max|max|"+
+        "discovery|viaplay|osn|crunchyroll|nickelodeon|sky|showtime|peacock|paramount|marvel|"+
+        "universal|dreamworks animation|james bond 007|christian movies)(?: |$)");
+    private static final Pattern INTERNATIONAL=Pattern.compile("(?:^| )(?:asia|mena|italian|tr)(?: |$)");
+    static boolean exportGroup(String group,boolean allVisible){
+        if(group==null||group.trim().isEmpty()||PRIVATE.matcher(group).find()||Discovery.adult(group))return false;
+        String normalized=java.text.Normalizer.normalize(group,java.text.Normalizer.Form.NFKC);
+        if(Discovery.adult(normalized)||PRIVATE.matcher(normalized).find())return false;
+        String label=Discovery.folded(normalized);
+        return allVisible||(!INTERNATIONAL.matcher(label).find()
+            &&(REGION.matcher(label).find()||PROVIDER.matcher(label).find()));
+    }
+    private static boolean permittedTitle(Entry e){
+        return e.safe()&&!e.meta.adult&&(e.type.equals("Movie")||e.type.equals("Series"))
             &&!PRIVATE.matcher(e.name).find()&&!PRIVATE.matcher(e.groupName).find()
             &&!Discovery.adult(e.name)&&!Discovery.adult(e.groupName)&&!Discovery.adult(e.meta.genre);
+    }
+    static boolean exportable(Entry e,boolean hidden,boolean allVisible,Map<String,Boolean> groups){
+        if(hidden||!permittedTitle(e))return false;
+        // One cache per export scope, shared by movies and series.
+        Boolean include=groups.get(e.groupName);
+        if(include==null){
+            include=exportGroup(e.groupName,allVisible);
+            groups.put(e.groupName,include);
+        }
+        return include;
+    }
+    static boolean eligible(Entry e){
+        return permittedTitle(e)&&region(e.groupName);
     }
     static String year(Entry e){
         Matcher m=DATE.matcher(e.name);
@@ -86,9 +114,12 @@ final class KidsRules {
         if(r!=null)return band(r.certificate);
         return valid(decision)?decision:REVIEW;
     }
+    private static final Pattern YEAR_FIELD=Pattern.compile("(?:19|20)[0-9]{2}");
+    private static final Pattern IMDB_FIELD=Pattern.compile("tt[0-9]{7,10}");
     static String report(Entry e)throws Exception{
-        return new JSONObject().put("type",e.type).put("title",e.name).put("year",year(e))
-                .put("category",e.groupName).put("imdb",e.meta.imdb).toString();
+        String y=year(e),imdb=e.meta.imdb;
+        return new JSONObject().put("type",e.type).put("title",e.name).put("year",YEAR_FIELD.matcher(y).matches()?y:"")
+                .put("category",e.groupName).put("imdb",IMDB_FIELD.matcher(imdb).matches()?imdb:"").toString();
     }
     // Use dedicated services only. General networks may switch to adult programming at night.
     static final Set<String> EARLY=new HashSet<>(Arrays.asList(

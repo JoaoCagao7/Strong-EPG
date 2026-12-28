@@ -54,9 +54,17 @@ final class PhoneExport extends TvDesign {
         if(dialog!=null&&dialog.isShowing())dialog.dismiss();
     }
     void open(ExecutorService worker,XtreamClient api){
+        if(diagnostics){start(worker,api,false);return;}
+        dialog=new AlertDialog.Builder(host).setTitle("Export movies and series for review")
+            .setItems(new String[]{"English, US, Canada, UK and provider groups",
+                "All visible categories including international"},(d,i)->{
+                if(active())start(worker,api,i==1);
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void start(ExecutorService worker,XtreamClient api,boolean allVisible){
         LinearLayout card=column();card.setBackgroundColor(INK);card.setPadding(dp(24),dp(18),dp(24),dp(16));
         card.addView(label(diagnostics?"Send diagnostics to phone":"Send catalogue to phone",21,WHITE,true));
-        count=label(diagnostics?"Preparing device details…":"Preparing US, Canada and UK movies and series…",15,ICE,true);
+        count=label(diagnostics?"Preparing device details…":"Preparing visible movies and series…",15,ICE,true);
         card.addView(count,-1,dp(36));
         LinearLayout body=new LinearLayout(host);body.setGravity(Gravity.CENTER_VERTICAL);
         image=new ImageView(host);body.addView(image,dp(200),dp(200));
@@ -68,9 +76,9 @@ final class PhoneExport extends TvDesign {
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SECURE);
         dialog.getWindow().setLayout(Math.min(dp(646),host.getResources().getDisplayMetrics().widthPixels),-2);
         Catalogue[] lists=diagnostics?null:new Catalogue[]{host.catalogue(true),host.catalogue(false)};
-        worker.execute(()->prepare(api,lists));
+        worker.execute(()->prepare(api,lists,allVisible));
     }
-    private void prepare(XtreamClient api,Catalogue[] lists){
+    private void prepare(XtreamClient api,Catalogue[] lists,boolean allVisible){
         File file=null;LocalTransfer transfer=null;
         try{
             if(closed)return;
@@ -94,17 +102,29 @@ final class PhoneExport extends TvDesign {
                     summary="Device and playback summary";
                 }else{
                     int[] totals=new int[2];
+                    Map<String,Boolean> groups=new HashMap<>();
+                    int loaded=0,hidden=0,missing=0;
                     for(int i=0;i<2;i++){
                         if(closed)return;
                         CategorySettings prefs=new CategorySettings(host,scope+(i==0?"/movies":"/series"));
                         Catalogue.Data data=lists[i].load(api);
                         for(LibraryPage.Entry e:data.titles){
                             if(closed)return;
-                            if(prefs.hidden(e.category)||!KidsRules.eligible(e))continue;
+                            loaded++;
+                            boolean isHidden=prefs.hidden(e.category);
+                            if(isHidden)hidden++;
+                            else if(e.unclassified)missing++;
+                            if(!KidsRules.exportable(e,isHidden,allVisible,groups))continue;
                             out.write(KidsRules.report(e));out.newLine();totals[i]++;
                         }
                     }
-                    if(totals[0]+totals[1]==0){fail("No visible US, Canada or UK categories matched.");return;}
+                    if(totals[0]+totals[1]==0){
+                        fail(loaded==0?"No titles loaded. Refresh Movies and Series.":
+                            loaded==hidden?"All categories are hidden on this profile.":
+                            loaded==hidden+missing?"Category names unavailable. Refresh your playlist.":
+                            allVisible?"No eligible visible titles found.":"No matching categories. Try All visible categories.");
+                        return;
+                    }
                     summary=totals[0]+" movies   •   "+totals[1]+" series";
                 }
             }
