@@ -1,0 +1,75 @@
+name: One-time HTTPS catalogue compatibility
+on:
+  push:
+    branches: ['catalogue-https-check-e61f41e87']
+permissions: {}
+jobs:
+  categories:
+    if: github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check category access only
+        env:
+          STRONG_EPG_URL: ${{ secrets.STRONG_EPG_URL }}
+        run: |
+          python3 -I - <<'PY'
+          import http.client, json, os, re, ssl, urllib.parse
+          
+          def run():
+              value = os.environ.pop('STRONG_EPG_URL', '').strip()
+              if not value:
+                  return 'guide configuration not available'
+              u = urllib.parse.urlsplit(value)
+              if u.scheme not in ('https','http') or not u.hostname or u.username or u.password or u.fragment or not u.path.endswith('/xmltv.php'):
+                  return 'incompatible guide format, no requests made'
+              args = urllib.parse.parse_qs(u.query)
+              if not all(len(args.get(k,[])) == 1 for k in ('username','password')):
+                  return 'no compatible guide login, no requests made'
+              # Connect only to the exact configured host over verified HTTPS.
+              # A cleartext URL may supply its host, never the transport for this test.
+              if u.scheme=='http' and u.port not in (None,80,443):
+                  return 'nonstandard HTTP source, need confirmed secure port'
+              port = u.port if u.scheme=='https' else 443
+              tls=ssl.create_default_context()
+              base=u.path.removesuffix('xmltv.php')+'player_api.php?'
+              for name,action in (('movies','get_vod_categories'),('series','get_series_categories')):
+                  c=http.client.HTTPSConnection(u.hostname,port or 443,context=tls,timeout=18)
+                  try:
+                      c.connect()
+                      q=urllib.parse.urlencode(dict(username=args['username'][0],password=args['password'][0],action=action))
+                      c.request('GET',base+q,headers={'Accept':'application/json','User-Agent':'StreamNovaTV/1.9.2-preview.1'})
+                      r=c.getresponse()
+                      if r.status!=200:
+                          return name+' HTTP '+str(r.status)+', stopped without following redirects'
+                      data=r.read(2000001)
+                      if len(data)>2000000:
+                          return name+' response exceeded limit'
+                      try:
+                          groups=json.loads(data)
+                      except ValueError:
+                          return name+' did not return JSON'
+                      if not isinstance(groups,list):
+                          return name+' did not return a category list'
+                      if not any(isinstance(g,dict) and re.search(r'\b(kids|family|nickelodeon|dreamworks)\b',str(g.get('category_name','')),re.I) for g in groups):
+                          return name+' list did not include identifiable family categories'
+                      print('CHECK '+name+' family categories confirmed',flush=True)
+                  finally:
+                      c.close()
+              return 'PASS both category checks'
+          
+          try:
+              result=run()
+          except ssl.SSLCertVerificationError:
+              result='certificate validation failed, no credentials sent on that connection'
+          except ssl.SSLError:
+              result='secure connection failed'
+          except TimeoutError:
+              result='connection timed out'
+          except OSError:
+              result='connection unavailable'
+          except Exception:
+              result='unable to complete check'
+          print('RESULT '+result)
+          raise SystemExit(0 if result.startswith('PASS') else 1)
+          PY
