@@ -28,36 +28,14 @@ final class HouseMenu {
     void resume(){timer.removeCallbacks(cycle);timer.postDelayed(cycle,1500);}
     void pause(){timer.removeCallbacks(cycle);}
     void close(){closed=true;pause();client=null;}
-    String scope(){return home.scope(home.selected());}
+    String scope(){return home.scope("main");}
     void toast(String message){Toast.makeText(host,message,Toast.LENGTH_LONG).show();}
     boolean locked(){
         if(!home.mirror())return false;
         toast("Change this on your primary TV.");return true;
     }
-    void picker(boolean startup){
-        try{
-            JSONObject list=home.profiles();
-            if(startup&&list.length()==1)return;
-            List<String> ids=Household.keys(list);ids.remove("main");ids.add(0,"main");
-            List<String> labels=new ArrayList<>();
-            for(String id:ids)labels.add(list.getString(id));
-            if(!home.mirror()&&ids.size()<6)labels.add("+ Add profile");
-            new AlertDialog.Builder(host).setTitle("Who’s watching?").setCancelable(!startup)
-                .setItems(labels.toArray(new String[0]),(dialog,index)->{
-                    if(index<ids.size()){home.select(ids.get(index));host.houseChanged(true);return;}
-                    EditText name=new EditText(host);name.setHint("Profile name");name.setSingleLine();
-                    new AlertDialog.Builder(host).setTitle("Add profile").setView(name)
-                        .setNegativeButton("Cancel",(d,i)->picker(startup))
-                        .setOnCancelListener(d->picker(startup))
-                        .setPositiveButton("Create",(d,i)->{
-                            try{home.add(name.getText().toString());host.houseChanged(true);}
-                            catch(Exception e){toast("Choose a unique name up to 24 characters.");picker(startup);}
-                        }).show();
-                }).show();
-        }catch(Exception e){toast("Profiles unavailable");}
-    }
     void show(){
-        List<String> choices=new ArrayList<>();choices.add("Switch or add profile");
+        List<String> choices=new ArrayList<>();
         if(home.role().equals("off")){
             choices.add("Make this the primary TV");choices.add("Mirror the primary TV");
         }else{
@@ -68,17 +46,17 @@ final class HouseMenu {
         new AlertDialog.Builder(host).setTitle("Household  •  "+state)
             .setItems(choices.toArray(new String[0]),(d,i)->{
                 if(syncing){toast("Sync in progress");return;}
-                if(i==0){picker(false);return;}
-                if(!home.role().equals("off")&&i==1){sync("now");return;}
+                if(!home.role().equals("off")&&i==0){sync("now");return;}
                 boolean restore=home.mirror();
                 String message=restore?"Restore the original setup and history on this TV? Other TVs will keep their current data.":
-                    i==1?"Use this TV’s categories, favourites and shared settings for this household? Watch history syncs both ways.":
-                    "Keep the original setup as a backup, copy the primary TV’s setup, and merge the latest watch progress for Home? Other local profiles stay in the backup.";
+                    i==0?"Use this TV’s categories, favourites and shared settings for this household? Watch history syncs both ways.":
+                    "Keep the original setup as a backup, copy the primary TV’s setup, and merge the latest watch progress?";
                 new AlertDialog.Builder(host).setTitle(choices.get(i)).setMessage(message)
                     .setNegativeButton("Cancel",null).setPositiveButton("Continue",(x,y)->{
+                        if(syncing||closed){toast("Try again when the current sync finishes.");return;}
                         if(restore){
                             try{home.restore();host.houseChanged(true);}catch(Exception e){toast("Unable to restore backup");}
-                        }else sync(i==1?"create":"link");
+                        }else sync(i==0?"create":"link");
                     }).show();
             }).show();
     }
@@ -90,7 +68,7 @@ final class HouseMenu {
         if(syncing||closed)return;
         if(android.os.Build.VERSION.SDK_INT<26){if(!auto)toast("This preview needs Android 8 or newer for sync.");return;}
         CredentialVault.Credentials login=new CredentialVault(host).load();
-        if(login==null)return;
+        if(login==null){if(!auto)toast("Sign in before syncing TVs.");return;}
         if(!auto)toast("Connecting to the sync preview…");
         syncing=true;
         io.execute(()->{
@@ -103,7 +81,7 @@ final class HouseMenu {
                 if(!create&&!home.role().equals("primary"))owner=null;
 
                 if(closed)return;
-                Household.Snapshot result=client.sync(local,owner,create);
+                Household.Snapshot result=client.sync(local,owner,create,true);
                 host.runOnUiThread(()->{
                     syncing=false;if(closed||playback)return;
                     try{

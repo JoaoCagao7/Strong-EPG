@@ -30,14 +30,6 @@ final class TvHouse {
         return new JSONObject(meta.getString("profiles","{\"main\":\"Home\"}"));
     }
     String selected(){return meta.getString("selected","main");}
-    void select(String profile){meta.edit().putString("selected",profile).apply();}
-    void add(String name)throws Exception{
-        JSONObject list=profiles();
-        if(mirror()||list.length()>=6||name.trim().isEmpty()||name.length()>24)throw new IOException();
-        for(String k:Household.keys(list))if(list.getString(k).equalsIgnoreCase(name.trim()))throw new IOException();
-        String id=UUID.randomUUID().toString();
-        meta.edit().putString("profiles",list.put(id,name.trim()).toString()).putString("selected",id).apply();
-    }
     static boolean historyKey(String k){
         int i=k.indexOf('/');
         if(i<1||!k.substring(i+1).matches("(Movie|Series|Episode)/[^/]+"))return false;
@@ -83,7 +75,7 @@ final class TvHouse {
     synchronized void apply(Household.Snapshot incoming,boolean link)throws Exception{
         boolean copyLayout=link||mirror();
         JSONObject names=new JSONObject();
-        if(!incoming.layout.has("main")||incoming.layout.length()>6)throw new IOException();
+        if(!incoming.layout.has("main")||incoming.layout.length()!=1)throw new IOException();
         String generation=link?UUID.randomUUID().toString():meta.getString("generation","");
         SharedPreferences.Editor config=tv.edit(),categories=prefs("category_customizations").edit();
         List<SharedPreferences.Editor> watches=new ArrayList<>();

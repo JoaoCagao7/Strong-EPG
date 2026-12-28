@@ -1,11 +1,11 @@
-name: Household sync preview
+name: StreamNova 1.9.1-preview.3
 on:
   push:
-    branches: [streamnova-household]
+    branches: [streamnova-1.9.1]
 permissions:
   contents: read
 concurrency:
-  group: household-test
+  group: check-1.9.1-preview.3
   cancel-in-progress: true
 jobs:
   guide:
@@ -69,6 +69,9 @@ jobs:
           apk=StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
           package=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | awk -F"'" '/^package:/{print $2}')
           echo "TV package $package"
+          test "$package" = "net.streamnova.tv.syncpreview"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -F "versionName='1.9.1-preview.3'" "$RUNNER_TEMP/manifest.txt"
           test -n "$package"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml | grep BackupCheck
           ROUTE_TV=true

@@ -1,5 +1,11 @@
 [
   [
+    51,
+    "1.9.1-preview.3",
+    "Household sync preview",
+    "Choose a primary TV to share categories, favourites and playback settings. Mirror TVs can share watch progress and restore their previous setup. This build is for sync testing only."
+  ],
+  [
     48,
     "1.9.0",
     "Live TV guide",

@@ -342,7 +342,7 @@ public final class MainActivity extends Activity {
         if(foreground)GuideReminders.activate(this,watchAccount());
         if(!restoreKey.isEmpty()&&cacheIdentity.equals(restoringAccount)){
             String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
-        }else {showHome();house.picker(true);}
+        }else {showHome();}
     }
     private SportPage sportsPage;
     private List<Models.Channel> tuneList=java.util.Collections.emptyList();
@@ -725,7 +725,7 @@ public final class MainActivity extends Activity {
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
-            options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
+            options.addView(ui.action("Household sync",()->house.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
                 ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
