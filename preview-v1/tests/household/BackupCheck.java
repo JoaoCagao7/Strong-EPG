@@ -68,7 +68,9 @@ public final class BackupCheck extends Activity {
                 String synthetic=Household.secret(),pw2=Household.secret(),proof=Household.secret();
                 Household primary=new Household(synthetic,pw2,live);
                 Household secondary=new Household(synthetic,pw2,live);
-                Household.Snapshot seeded=primary.sync(kitchen.snapshot(),proof,true);
+                Household.Snapshot sample=kitchen.snapshot();
+                // The live synthetic account has no connection to the local test server's revision.
+                Household.Snapshot seeded=primary.sync(new Household.Snapshot(sample.layout,sample.history,0),proof,true);
                 try {
                     Household.Snapshot linked=secondary.sync(new Household.Snapshot(b.layout,new JSONObject(),0),null,false);
                     TwoTvs.check(linked.layout.getJSONObject(adult).getInt("avatar")==2);
