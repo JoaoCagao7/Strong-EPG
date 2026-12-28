@@ -16,7 +16,7 @@ if [[ "$STREAMNOVA_VERSION" == "1.8.7" || "$STREAMNOVA_VERSION" == "1.8.8" || "$
 fi
 if [[ "$STREAMNOVA_VERSION" == "1.9.1" ]]; then
   # Do not publish unless Android has successfully exercised the live v2 service.
-  gh api "repos/$GITHUB_REPOSITORY/actions/runs/52361226180" | jq -e '.head_sha == "314e81a5152576f4844c73ba03967ef20cf9d8d2" and .conclusion == "success"'
+  curl -fsSL --retry 4 "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/52362138527" | jq -e '.head_sha == "2d2b901834a07c5279116041f7216f3dea1fa19f" and .conclusion == "success"'
 fi
 actual=""
 if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
