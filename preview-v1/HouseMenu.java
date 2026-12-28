@@ -161,6 +161,47 @@ final class HouseMenu {
             marks[i].setOnClickListener(b->{choice[0]=n;paint.run();save.requestFocus();});
             marks[i].setNextFocusDownId(save.getId());
         }
+        // A single-line EditText can consume the D-pad before focus search runs.
+        // Keep the keyboard closed on entry. Select the field to start typing.
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                |WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+        Runnable toAvatar=()->{
+            android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
+                    host.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if(ime!=null)ime.hideSoftInputFromWindow(name.getWindowToken(),0);
+            marks[Math.max(0,choice[0])].requestFocusFromTouch();
+        };
+        name.setOnEditorActionListener((view,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+            toAvatar.run();return true;
+        });
+        View.OnKeyListener arrows=(view,key,event)->{
+            boolean move=event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0;
+            if(view==name&&key==KeyEvent.KEYCODE_DPAD_DOWN){
+                if(move)toAvatar.run();
+                return true;
+            }
+            if(view==save&&key==KeyEvent.KEYCODE_DPAD_UP){
+                if(move)toAvatar.run();
+                return true;
+            }
+            for(int i=0;i<marks.length;i++){
+                if(view!=marks[i])continue;
+                View target;
+                switch(key){
+                    case KeyEvent.KEYCODE_DPAD_LEFT: target=marks[Math.max(0,i-1)];break;
+                    case KeyEvent.KEYCODE_DPAD_RIGHT: target=marks[Math.min(marks.length-1,i+1)];break;
+                    case KeyEvent.KEYCODE_DPAD_UP: target=name;break;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: target=save;break;
+                    default: return false;
+                }
+                if(move)target.requestFocus();
+                return true;
+            }
+            return false;
+        };
+        name.setOnKeyListener(arrows);save.setOnKeyListener(arrows);
+        for(TextView mark:marks)mark.setOnKeyListener(arrows);
         paint.run();present(name);
     }
     void picker(){
