@@ -17,9 +17,9 @@ final class NavigationRail extends LinearLayout {
         super(c);body=content;ui=new TvDesign(c);setOrientation(VERTICAL);setBackgroundColor(0xfc08080b);
         ImageView logo=new ImageView(c);logo.setImageResource(R.drawable.tv_icon);
         addView(logo,ui.dp(54),ui.dp(54));
-        for(int index:new int[]{6,0,1,2,3,4,5,8,7}){
-            if(index==7)addView(new View(c),new LayoutParams(-1,0,.72f));
-            Link item=new Link(c,index,index==selected,index==8?"Favourites":names[index]);
+        for(int index:new int[]{5,0,1,2,3,4,7,6}){
+            if(index==6)addView(new View(c),new LayoutParams(-1,0,.72f));
+            Link item=new Link(c,index,index==selected,index==7?"Favourites":names[index]);
             item.setOnClickListener(v->select.section(index));
             item.setOnFocusChangeListener((v,on)->{
                 if(on)expand(true);
@@ -86,13 +86,12 @@ final class NavigationRail extends LinearLayout {
             switch(kind){
                 case 0:path.moveTo(-8,-1);path.lineTo(0,-8);path.lineTo(8,-1);path.lineTo(8,7);path.lineTo(2,7);path.lineTo(2,2);path.lineTo(-2,2);path.lineTo(-2,7);path.lineTo(-8,7);path.close();break;
                 case 1:c.drawRoundRect(-9,-5,9,7,2,2,pen);c.drawLine(0,-5,-4,-9,pen);c.drawLine(0,-5,4,-9,pen);break;
-                case 2:c.drawRoundRect(-9,-7,9,7,2,2,pen);c.drawLine(-4,-7,-4,7,pen);for(int y:new int[]{-2,2})c.drawLine(-9,y,9,y,pen);break;
-                case 3:c.drawCircle(0,0,8,pen);for(int i=0;i<5;i++){c.drawLine(0,-3,0,-8,pen);c.drawLine(0,-3,2.85f,-.93f,pen);c.rotate(72);}break;
-                case 4:c.drawRoundRect(-8,-3,8,7,1,1,pen);c.rotate(-13,-8,-3);c.drawRect(-8,-7,8,-3,pen);for(int x=-6;x<6;x+=5)c.drawLine(x,-7,x+3,-3,pen);break;
-                case 5:c.drawRoundRect(-9,-4,9,7,2,2,pen);c.drawLine(-6,-7,6,-7,pen);c.drawLine(-3,-10,3,-10,pen);break;
-                case 6:c.drawCircle(-2,-2,6,pen);c.drawLine(3,3,8,8,pen);break;
-                case 7:c.drawCircle(0,0,6,pen);c.drawCircle(0,0,2,pen);for(int i=0;i<8;i++){c.drawLine(0,-6,0,-8,pen);c.rotate(45);}break;
-                case 8:path.moveTo(0,7);path.cubicTo(-18,-4,-5,-12,0,-5);path.cubicTo(5,-12,18,-4,0,7);path.close();break;
+                case 2:c.drawCircle(0,0,8,pen);for(int i=0;i<5;i++){c.drawLine(0,-3,0,-8,pen);c.drawLine(0,-3,2.85f,-.93f,pen);c.rotate(72);}break;
+                case 3:c.drawRoundRect(-8,-3,8,7,1,1,pen);c.rotate(-13,-8,-3);c.drawRect(-8,-7,8,-3,pen);for(int x=-6;x<6;x+=5)c.drawLine(x,-7,x+3,-3,pen);break;
+                case 4:c.drawRoundRect(-9,-4,9,7,2,2,pen);c.drawLine(-6,-7,6,-7,pen);c.drawLine(-3,-10,3,-10,pen);break;
+                case 5:c.drawCircle(-2,-2,6,pen);c.drawLine(3,3,8,8,pen);break;
+                case 6:c.drawCircle(0,0,6,pen);c.drawCircle(0,0,2,pen);for(int i=0;i<8;i++){c.drawLine(0,-6,0,-8,pen);c.rotate(45);}break;
+                case 7:path.moveTo(0,7);path.cubicTo(-18,-4,-5,-12,0,-5);path.cubicTo(5,-12,18,-4,0,7);path.close();break;
             }
             c.drawPath(path,pen);c.restore();
         }

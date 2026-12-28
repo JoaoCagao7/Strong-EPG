@@ -12,16 +12,15 @@ final class PreviewGuide extends TvDesign {
     static final int ROWS=12;
     final Activity activity;
     final GuideRepository guide;
-    final List<Models.Channel> visible;
-    final List<Models.Category> groups;
+    final MainActivity host;
+    private List<Models.Category> groups;
     final CategorySettings prefs;
-    final Set<String> favourites;
     final PreviewHome.Watch watch;
     final Runnable back;
     final LinearLayout root;
     final DateFormat clock;
     List<Models.Channel> channels;
-    String filter=null;
+    String filter;
     int page=0;
     long base=System.currentTimeMillis()/HALF*HALF;
     String channelFocus="";
@@ -119,22 +118,19 @@ final class PreviewGuide extends TvDesign {
         return 0xff488acf;
     }
 
-    PreviewGuide(Activity activity,GuideRepository guide,Models.Lineup lineup,CategorySettings prefs,
-                 Set<String> favourites,String channel,PreviewHome.Watch watch,Runnable back){
-        super(activity);this.activity=activity;this.guide=guide;this.prefs=prefs;this.favourites=favourites;
-        this.watch=watch;this.back=back;this.clock=android.text.format.DateFormat.getTimeFormat(activity);
-        visible=new ArrayList<>();groups=prefs.ordered(lineup.categories,false);
-        for(Models.Channel ch:lineup.channels)if(!prefs.hidden(ch.categoryId))visible.add(ch);
-        channels=visible;channelFocus=channel;timeFocus=System.currentTimeMillis();
-        for(int i=0;i<channels.size();i++)if(channels.get(i).id.equals(channel)){page=i/ROWS;break;}
+    PreviewGuide(Activity activity,MainActivity host,GuideRepository guide,CategorySettings prefs,
+                 String category,String channel,PreviewHome.Watch play,Runnable back){
+        super(activity);this.activity=activity;this.host=host;this.guide=guide;this.prefs=prefs;
+        this.watch=ch->{
+            channelFocus=ch.id;
+            cancelSave();
+            host.guideTune(this,ch);
+            play.play(ch);
+        };
+        this.back=back;this.clock=android.text.format.DateFormat.getTimeFormat(activity);
         mini=activity instanceof PlayerActivity;
-        if(mini){
-            MainActivity host=MainActivity.playerHost.get();
-            if(host!=null&&host.grid!=null&&host.grid.channels.contains(host.channelById(channel))){
-                channels=host.grid.channels;filter=host.grid.filter;
-                page=channels.indexOf(host.channelById(channel))/ROWS;
-            }
-        }
+        groups=host.guideGroups();
+        select(category,channel,mini);
         root=column();
         root.setBackgroundColor(INK);
         root.setPadding(dp(17),dp(8),dp(17),dp(8));
@@ -142,6 +138,8 @@ final class PreviewGuide extends TvDesign {
             public void onViewAttachedToWindow(View v){root.post(progressTick);}
             public void onViewDetachedFromWindow(View v){
                 root.removeCallbacks(progressTick);
+                cancelSave();
+                if(drawer!=null)drawer.dismiss();
                 if(pendingLookup!=null)root.removeCallbacks(pendingLookup);
                 if(lookup!=null)lookup.interrupt();
             }
@@ -149,23 +147,175 @@ final class PreviewGuide extends TvDesign {
         render();
     }
     String time(long ts){return clock.format(new Date(ts));}
+    private final Runnable persist=this::savePosition;
+    void cancelSave(){root.removeCallbacks(persist);}
+    void savePosition(){
+        cancelSave();
+        host.saveGuide(filter,channelFocus);
+    }
+    private void focused(String id){
+        channelFocus=id;
+        cancelSave();
+        root.postDelayed(persist,350);
+    }
+    private int groupIndex(String id){
+        for(int i=0;i<groups.size();i++)if(groups.get(i).id.equals(id))return i;
+        return -1;
+    }
+    private int rowIndex(String id){
+        for(int i=0;i<channels.size();i++)if(channels.get(i).id.equals(id))return i;
+        return -1;
+    }
+    private void select(String requested,String id,boolean playing){
+        Models.Channel target=id.isEmpty()?null:host.channelById(id);
+        String natural=target==null?null:prefs.groupFor(target.categoryId);
+        if(requested!=null&&groupIndex(requested)<0)requested=prefs.groupFor(requested);
+        filter=groupIndex(requested)>=0?requested:groupIndex(natural)>=0?natural:"ALL";
+        channels=host.guideChannels(filter);
+        int index=rowIndex(id);
+        // A tune from Search or Recent can leave the last category. Never
+        // silently replace an explicit All, Favourite or merged group that fits.
+        if(playing&&index<0&&target!=null&&!prefs.hidden(target.categoryId)){
+            filter=groupIndex(natural)>=0?natural:"ALL";
+            channels=host.guideChannels(filter);
+            index=rowIndex(id);
+        }
+        index=Math.max(0,index);
+        page=index/ROWS;
+        channelFocus=channels.isEmpty()?"":channels.get(index).id;
+        timeFocus=System.currentTimeMillis();
+        base=timeFocus/HALF*HALF;
+        stationColumn=false;
+    }
+    void refreshFavourites(){
+        if("FAV".equals(filter))select(filter,channelFocus,false);
+        render();
+    }
+    private android.app.Dialog drawer;
+    private int highlighted;
+    private void highlightGroup(ListView list,int index){
+        highlighted=Math.max(0,Math.min(groups.size()-1,index));
+        list.setSelection(highlighted);
+        ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
+    }
+    private void pickGroup(int index){
+        if(index<0||index>=groups.size())return;
+        String next=groups.get(index).id;
+        drawer.dismiss();
+        if(next.equals(filter)){
+            if(root.findFocus()==null)render();
+            return;
+        }
+        select(next,"",false);
+        savePosition();render();
+    }
     void choose(){
-        List<String> labels=new ArrayList<>(Arrays.asList("All channels","Favourite channels"));
-        for(Models.Category group:groups)labels.add(prefs.name(group));
-        new AlertDialog.Builder(activity).setTitle("Guide categories").setItems(labels.toArray(new String[0]),(d,i)->{
-            filter=i==0?null:i==1?"":groups.get(i-2).id;
-            channels=new ArrayList<>();
-            for(Models.Channel ch:visible)if(filter==null || (filter.isEmpty()?favourites.contains(ch.id):prefs.contains(filter,ch.categoryId)))channels.add(ch);
-            prefs.sortMergedChannels(filter,channels);page=0;channelFocus="";render();
-        }).show();
+        if(drawer!=null||!root.isAttachedToWindow())return;
+        final android.app.Dialog dialog=new android.app.Dialog(activity,android.R.style.Theme_Material_NoActionBar);
+        drawer=dialog;
+        dialog.setOnDismissListener(d->{if(drawer==dialog)drawer=null;});
+        LinearLayout body=column();body.setBackgroundColor(0xff101014);
+        body.setPadding(dp(15),dp(18),dp(15),dp(12));
+        TextView title=label("Categories",22,WHITE,true);
+        title.setPadding(dp(10),0,0,0);body.addView(title,-1,dp(43));
+        highlighted=Math.max(0,groupIndex(filter));
+        ListView list=new ListView(context);
+        list.setDivider(null);list.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        list.setAdapter(new BaseAdapter(){
+            public int getCount(){return groups.size();}
+            public Models.Category getItem(int i){return groups.get(i);}
+            public long getItemId(int i){return i;}
+            public View getView(int i,View old,ViewGroup parent){
+                TextView row=old==null?label("",16,WHITE,true):(TextView)old;
+                Models.Category group=getItem(i);
+                boolean current=filter.equals(group.id);
+                row.setText(group.name);row.setSingleLine();
+                row.setPadding(dp(12),0,dp(8),0);
+                row.setLayoutParams(new AbsListView.LayoutParams(-1,dp(44)));
+                android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();
+
+                bg.addState(new int[]{android.R.attr.state_pressed},shape(FOCUS,WHITE));
+                bg.addState(new int[]{},shape(current?0xff85112b:i==highlighted?FOCUS:0,i==highlighted?WHITE:0));
+                row.setBackground(bg);
+                return row;
+            }
+        });
+        list.setOnItemClickListener((parent,v,i,id)->pickGroup(i));
+        // ListView can report INVALID_POSITION when all categories fit or a
+        // touch event preceded the remote. Own the cursor for the whole dialog.
+        dialog.setOnKeyListener(new android.content.DialogInterface.OnKeyListener(){
+            boolean held;
+            public boolean onKey(android.content.DialogInterface d,int key,KeyEvent e){
+                boolean down=e.getAction()==KeyEvent.ACTION_DOWN;
+                if(key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN){
+                    if(down)highlightGroup(list,highlighted+(key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1));
+                    return true;
+                }
+                if(key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                    if(!down&&!e.isCanceled())pickGroup(highlighted);
+                    return true;
+                }
+                if(key!=KeyEvent.KEYCODE_DPAD_CENTER&&key!=KeyEvent.KEYCODE_ENTER)return false;
+                if(down){
+                    if(e.getRepeatCount()==0)held=false;
+                    else if(!held&&highlighted>=3){
+                        held=true;
+                        list.getOnItemLongClickListener().onItemLongClick(list,null,highlighted,highlighted);
+                    }
+                }else if(!held&&!e.isCanceled())pickGroup(highlighted);
+                return true;
+            }
+        });
+        list.setOnItemLongClickListener((parent,v,index,rowId)->{
+            if(index<3)return false;
+            Models.Category group=groups.get(index);
+            new AlertDialog.Builder(activity).setTitle(group.name)
+                .setItems(new String[]{"Move to top","Hide category"},(d,i)->{
+                    host.editGroup(group.id,i==1);
+                    groups=host.guideGroups();
+                    select(filter,channelFocus,false);savePosition();render();
+                    if(i==1)dialog.dismiss();
+                    else{
+                        highlightGroup(list,groupIndex(group.id));
+                    }
+                }).setNegativeButton("Cancel",null).show();
+            return true;
+        });
+        body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        body.addView(label("OK or →   Open category",13,MIST,false),-1,dp(32));
+        dialog.setContentView(body);
+        Window w=dialog.getWindow();
+        w.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(INK));
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setDimAmount(.42f);
+        w.setLayout(dp(300),-1);
+        dialog.show();
+        list.requestFocusFromTouch();
+        list.setSelection(highlighted);
+    }
+    private boolean options(View anchor,Models.Channel channel){
+        anchor.requestFocusFromTouch();
+        List<String> items=new ArrayList<>(Arrays.asList("Play",host.favouriteLabel(channel.id),"View in TV guide"));
+        TitleMenu.show(activity,channel.display,items,false,(d,i)->{
+            if(i==0)watch.play(channel);
+            else if(i==1){host.toggleFavourite(channel.id);if(mini)refreshFavourites();}
+            else{channelFocus=channel.id;jump(0);}
+        });
+        return true;
     }
     void tool(LinearLayout bar,String name,int width,Runnable run,boolean enabled){
         View v=action(name,run);v.setEnabled(enabled);v.setFocusable(enabled);v.setAlpha(enabled?1f:.35f);item(bar,v,width,36);
     }
     private boolean stationColumn;
-    private void edge(View view,int index,boolean station){
-        if(index%ROWS!=0&&index%ROWS!=ROWS-1)return;
+    private void edge(View view,int index,boolean station,long from,long until){
+        Models.Channel channel=channels.get(index);
+        view.setOnLongClickListener(v->options(v,channel));
         view.setOnKeyListener((v,key,e)->{
+            long now=System.currentTimeMillis();
+            if(key==KeyEvent.KEYCODE_DPAD_LEFT&&(station||from<=now&&now<until)){
+                if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)choose();
+                return true;
+            }
             boolean next=key==KeyEvent.KEYCODE_DPAD_DOWN&&index%ROWS==ROWS-1;
             boolean previous=key==KeyEvent.KEYCODE_DPAD_UP&&index%ROWS==0;
             if(!next&&!previous)return false;
@@ -238,7 +388,8 @@ final class PreviewGuide extends TvDesign {
         copy.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout heading=new LinearLayout(context);
-        heading.addView(label("TV GUIDE",13,MIST,true),new LinearLayout.LayoutParams(0,dp(27),1));
+        TextView category=label("LIVE TV    /    "+groups.get(groupIndex(filter)).name+"  ("+channels.size()+")",13,ICE,true);
+        category.setSingleLine();heading.addView(category,new LinearLayout.LayoutParams(0,dp(27),1));
         if(context.getSharedPreferences("tv_settings",0).getBoolean("clock",true)){
             TextClock now=new TextClock(context);now.setTextSize(14);now.setTextColor(WHITE);heading.addView(now);
         }
@@ -252,7 +403,7 @@ final class PreviewGuide extends TvDesign {
         elapsed.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffef2442));
         elapsed.setMax(1000);copy.addView(elapsed,-1,dp(12));
         LinearLayout bar=new LinearLayout(context);root.addView(bar);
-        tool(bar,mini?"Full screen":"Back",mini?94:54,back,true);
+        tool(bar,mini?"Full screen":"Menu",mini?94:54,back,true);
         tool(bar,"Categories",96,this::choose,true);
         tool(bar,"Earlier",66,()->jump(start-SPAN),start>System.currentTimeMillis());
         tool(bar,"Later",60,()->jump(end),true);
@@ -273,7 +424,16 @@ final class PreviewGuide extends TvDesign {
                     float x=dp(155)+(getWidth()-dp(155))*progress;canvas.drawLine(x,getScrollY(),x,getScrollY()+getHeight(),line);postInvalidateDelayed(30000);}
             }
         };LinearLayout rows=column();scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(channels.isEmpty()){rows.addView(label("No channels in this category.",17,MIST,false));return;}
+        if(channels.isEmpty()){
+            rows.addView(label("No channels in this category. Choose another category.",17,MIST,false));
+            View categories=bar.getChildAt(1);
+            categories.post(()->{if(categories.isAttachedToWindow())categories.requestFocusFromTouch();});
+            return;
+        }
+        int focusedIndex=rowIndex(channelFocus);
+        if(focusedIndex<0||focusedIndex/ROWS!=page)channelFocus=channels.get(page*ROWS).id;
+        final String target=channelFocus;
+        final long instant=timeFocus;
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
             Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(44));
@@ -282,11 +442,9 @@ final class PreviewGuide extends TvDesign {
             station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
             TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
             station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
-            if(activity instanceof MainActivity)station.setOnLongClickListener(v->{
-                ((MainActivity)activity).channelOptions(ch,()->watch.play(ch));return true;});
             station.setOnFocusChangeListener((v,focused)->{
                 if(!focused)return;
-                channelFocus=ch.id;
+                focused(ch.id);
                 Models.Programme current=null;
                 List<Models.Programme> listings=pageGuide.forChannel(ch);
                 if(listings!=null)for(Models.Programme listing:listings){
@@ -294,19 +452,20 @@ final class PreviewGuide extends TvDesign {
                 }
                 describe(ch,current);
             });
-            edge(station,i,true);
+            edge(station,i,true,0,0);
             long cursor=start;List<Models.Programme> shows=pageGuide.forChannel(ch);
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;
                 long a=Math.max(cursor,p.start),b=Math.min(end,p.end);
-                if(a>cursor)cell(row,ch,null,cursor,a);
-                if(b>a){View v=cell(row,ch,p,a,b);if(ch.id.equals(channelFocus)&&a<=timeFocus&&timeFocus<b)initial=v;}
+                if(a>cursor){
+                    View gap=cell(row,i,ch,null,cursor,a);
+                    if(ch.id.equals(target)&&cursor<=instant&&instant<a)initial=gap;
+                }
+                if(b>a){View v=cell(row,i,ch,p,a,b);if(ch.id.equals(target)&&a<=instant&&instant<b)initial=v;}
                 cursor=b;if(cursor>=end)break;
             }
-            if(cursor<end){View v=cell(row,ch,null,cursor,end);if(ch.id.equals(channelFocus)&&timeFocus>=cursor)initial=v;}
-            for(int j=1;j<row.getChildCount();j++)edge(row.getChildAt(j),i,false);
-            if(ch.id.equals(channelFocus)&&(stationColumn||initial==null))initial=station;
-            if(initial==null&&i==page*ROWS)initial=station;
+            if(cursor<end){View v=cell(row,i,ch,null,cursor,end);if(ch.id.equals(target)&&instant>=cursor)initial=v;}
+            if(ch.id.equals(target)&&(stationColumn||initial==null))initial=station;
         }
         stationColumn=false;
         if(initial!=null){
@@ -316,7 +475,7 @@ final class PreviewGuide extends TvDesign {
             });
         }
     }
-    View cell(LinearLayout row,Models.Channel ch,Models.Programme p,long a,long b){
+    View cell(LinearLayout row,int index,Models.Channel ch,Models.Programme p,long a,long b){
         String name=p==null?"No listing":SportsListing.label(p.title,p.subtitle,p.description);
         String info=p==null?ch.display+"   ·   No programme listed":time(p.start)+"–"+time(p.end)+"   "+p.title;
         boolean live=p!=null&&p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis();
@@ -332,7 +491,13 @@ final class PreviewGuide extends TvDesign {
         accent.setBounds(0,0,dp(3),dp(28));
         cell.setCompoundDrawables(accent,null,null,null);
         cell.setCompoundDrawablePadding(dp(6));
-        cell.setOnFocusChangeListener((v,f)->{if(f){channelFocus=ch.id;timeFocus=a;describe(ch,p);}});
+        edge(cell,index,false,a,b);
+        cell.setOnFocusChangeListener((v,f)->{if(f){
+            focused(ch.id);
+            long now=System.currentTimeMillis();
+            timeFocus=a<=now&&now<b?now:a;
+            describe(ch,p);
+        }});
         cell.setContentDescription(ch.display+", "+info);
         row.addView(cell,new LinearLayout.LayoutParams(0,-1,(float)(b-a)/SPAN));return cell;
     }

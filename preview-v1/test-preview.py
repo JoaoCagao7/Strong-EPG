@@ -149,12 +149,79 @@ def focused(label,prefix=False):
         time.sleep(.25)
     raise RuntimeError("Expected D-pad focus on "+label+", observed "+str(actual))
 
+def check_guide():
+    # The actual app, synthetic 15k-channel lineup, two category boundaries and
+    # an HLS stream served on loopback. No provider access or production install.
+    def tree():
+        xml=adb("exec-out","uiautomator","dump","/dev/tty")
+        return ET.fromstring(xml[xml.index("<hierarchy"):xml.index("</hierarchy>")+len("</hierarchy>")])
+    def station(name):
+        until=time.monotonic()+12
+        desc=""
+        while time.monotonic()<until:
+            desc=next((n.get("content-desc","") for n in tree().iter("node") if n.get("focused")=="true"),"")
+            if desc.startswith(name+", "):return
+            time.sleep(.3)
+        raise AssertionError((name,desc))
+    def header(group):
+        visible("LIVE TV    /    "+group,timeout=20)
+    def categories():
+        key("DPAD_LEFT");visible("OK or →   Open category",timeout=10)
+    def home():
+        key("BACK");focused("Live TV")
+        key("DPAD_UP");focused("Home");key("DPAD_CENTER");visible("Explore Sports",timeout=20)
+    def restart():
+        adb("shell","am","force-stop","net.streamnova.tv.preview")
+        adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
+        visible("Explore Sports",timeout=25)
+    visible("Explore Sports",timeout=30)
+    assert all(n.get("content-desc")!="TV guide" for n in tree().iter("node"))
+    section_link("Live TV");header("All channels  (15004)")
+    visible("Hockey Central",timeout=30);station("QA Channel")
+    key("DPAD_RIGHT");focused("Evening highlights");key("DPAD_LEFT");station("QA Channel")
+    categories();visible("Regional",click=True)
+    header("Regional  (15000)")
+    for _ in range(26):
+        key("DPAD_DOWN");time.sleep(.13)
+    station("Regional 30")
+    categories();shot("deep-category-panel")
+    key("DPAD_RIGHT");station("Regional 30")
+    print("Left and Right restored the original row after two page boundaries.",flush=True)
+    categories();key("DPAD_UP");key("DPAD_RIGHT")
+    header("QA Sports  (4)");station("QA Channel")
+    assert not TV.tuned,"Browsing started a stream"
+    key("DPAD_CENTER");visible("Full screen",timeout=15);header("QA Sports  (4)")
+    station("QA Channel");shot("guide-preview")
+    key("DPAD_CENTER");assert blue_frame(22),"Second OK did not enlarge video"
+    TV.tuned.clear();key("DPAD_UP")
+    deadline=time.monotonic()+24
+    while "12.m3u8" not in TV.tuned and time.monotonic()<deadline:time.sleep(.25)
+    assert "12.m3u8" in TV.tuned and blue_frame(18),"Could not change channel"
+    key("BACK");visible("Full screen",timeout=12);header("QA Sports  (4)");station("QA Sports Two")
+    shot("guide-return")
+    categories();key("BACK");station("QA Sports Two")
+    key("BACK");focused("Live TV");shot("guide-side-menu")
+    count=TV.segments
+    deadline=time.monotonic()+16
+    while TV.segments==count and time.monotonic()<deadline:time.sleep(.25)
+    assert TV.segments>count,"Playback stopped behind the menu"
+    key("DPAD_RIGHT");station("QA Sports Two");home()
+    section_link("Live TV");header("QA Sports  (4)");station("QA Sports Two")
+    visible("Later",click=True);time.sleep(.6)
+    restart();section_link("Live TV");header("QA Sports  (4)");station("QA Sports Two")
+    visible("Hockey Central",timeout=20)
+    print("Live TV passed two-press preview, fullscreen retune, Back, main menu, warm and cold restoration at Now.",flush=True)
+
 # Check the two-episode flow before the longer navigation suite. A touch on a
 # focusable-in-touch-mode poster highlights it. Use the remote to open it.
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 type_in("Username","fixture")
 type_in("Password","fixture")
 visible("Sign in",click=True)
+if os.getenv("GUIDE_ONLY")=="true":
+    check_guide()
+    server.shutdown()
+    raise SystemExit(0)
 section_link("Search");type_in("Search channels, programmes, movies and series","Grid")
 visible("Filter: Series",click=True);visible("40 titles")
 visible("Grid Series 0",click=True);focused("Grid Series 0");key("DPAD_CENTER")
@@ -208,7 +275,7 @@ type_in("Username","fixture")
 type_in("Password","fixture")
 visible("Sign in",click=True)
 def check_home(returning=False):
-    visible("STREAMNOVA SPORTS");visible("Explore Sports");visible("TV guide");visible("My favourites")
+    visible("STREAMNOVA SPORTS");visible("Explore Sports");visible("Live TV");visible("My favourites")
     tree=adb("exec-out","uiautomator","dump","/dev/tty")
     assert not any(x in tree for x in ('text="Live now"','text="Live channels"','text="Live & Upcoming Sports"','FEATURED MOVIE','FEATURED SERIES'))
     if returning:
@@ -245,13 +312,13 @@ visible("Manage categories",click=True);visible("Movie categories")
 with (Path(os.environ["RUNNER_TEMP"])/"tv-settings.png").open("wb") as screen:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
 section_link("Live TV")
-visible("☆");visible("NBA · Toronto Raptors vs Boston Celtics")
-with (Path(os.environ["RUNNER_TEMP"])/"tv-live.png").open("wb") as screen:
-    subprocess.run(["adb","exec-out","screencap","-p"],stdout=screen,check=True)
-visible("☆",click=True)
-adb("shell","input","keyevent","KEYCODE_BACK")
-visible("QA Channel","QA Channel, Schedule unavailable")
-visible("TV guide",click=True)
+visible("Categories");visible("NBA · Toronto Raptors vs Boston Celtics")
+shot("live")
+# The grid replaces the old list. Station and programme cells support held OK.
+adb("shell","input","keyevent","--longpress","KEYCODE_DPAD_CENTER")
+visible("Add to favourites",click=True)
+visible("Categories",click=True);visible("QA Sports",click=True)
+visible("LIVE TV    /    QA Sports  (4)")
 visible("Later",click=True)
 visible("Now",click=True)
 visible("Evening highlights",click=True)
@@ -316,17 +383,18 @@ for _ in range(18):
     key("DPAD_UP");time.sleep(.13)
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
 assert "1/1250" in xml,"Could not navigate back to page one"
-key("BACK")
-time.sleep(.6)
+key("DPAD_LEFT");visible("OK or →   Open category");shot("category-drawer")
+key("DPAD_RIGHT");visible("LIVE TV    /    Regional  (15000)")
+visible("Full screen",click=True);time.sleep(.7)
 key("BACK");visible("Full screen");visible("Recent");visible("Jump to date")
+visible("LIVE TV    /    QA Sports  (4)")
 count=TV.segments
 deadline=time.monotonic()+15
 while TV.segments==count and time.monotonic()<deadline:time.sleep(.2)
 assert TV.segments>count,"Preview stopped receiving live segments"
 visible("Jump to date",click=True);visible("Tomorrow morning");key("BACK")
 visible("Recent",click=True);visible("Recently watched");key("BACK")
-key("BACK");visible("Categories")
-section_link("Sports");visible("NFL");shot("sports")
+key("BACK");focused("Live TV");key("DPAD_DOWN");focused("Sports");key("DPAD_CENTER");visible("NFL");shot("sports")
 visible("On now");visible("Watch event")
 assert 'text="Portuguese Sports"' not in adb("exec-out","uiautomator","dump","/dev/tty")
 assert 'text="UFC"' not in adb("exec-out","uiautomator","dump","/dev/tty")
@@ -496,7 +564,7 @@ TV.mountains=0
 adb("shell","am","start","-W","-n","net.streamnova.tv.preview/net.streamnova.tv.MainActivity")
 check_home(True);shot("cold-home")
 assert TV.mountains>0,"No attempt to recover pre-upgrade artwork from saved catalogue"
-section_link("Live TV");visible("Combined",click=True);visible("COMBINED  (15004)")
+section_link("Live TV");visible("Categories",click=True);visible("Combined",click=True);visible("LIVE TV    /    Combined  (15004)")
 tree=adb("exec-out","uiautomator","dump","/dev/tty")
 assert tree.index('text="Formula 1"')<tree.index('text="NBA TV"'),"Merged channels are not sorted"
 section_link("Sports");visible("NHL",click=True);visible("Toronto vs Boston")
@@ -548,7 +616,7 @@ section_link("Settings");visible("Live TV categories",click=True)
 visible("Sort",click=True);visible("Playlist order",click=True);visible("Select multiple",click=True)
 visible("Regional",click=True);visible("Actions (1)");key("BACK");visible("Keep selecting",click=True)
 visible("Actions (1)");key("BACK");visible("Discard",click=True);visible("Select multiple");key("BACK")
-section_link("Live TV");visible("QA Channel")
+section_link("Live TV");visible("Categories",click=True);visible("All channels",click=True);visible("QA Channel")
 # Open channel actions, then scroll beyond the old 35-row boundary.
 import re
 def hold(label):
@@ -583,24 +651,26 @@ for section,prefix in (("Movies","Grid Movie "),("Series","Grid Series ")):
     shot("fast-"+section)
     key("DPAD_CENTER");visible("Play movie" if section=="Movies" else "Season 1");key("BACK")
     assert poster_focus()==current,"Back lost the focused poster"
-section_link("Live TV");visible("Regional")
+section_link("Live TV");visible("Categories",click=True);visible("QA Sports",click=True)
 TV.tuned.clear()
-visible("QA Channel",click=True);focused("QA Channel")
-assert not TV.tuned,"Highlight started playback"
-key("DPAD_CENTER");wait_tune("11.m3u8");visible("LIVE");visible("Full screen");shot("live-preview")
+visible("QA Channel");assert not TV.tuned,"Highlight started playback"
+key("DPAD_CENTER");wait_tune("11.m3u8");visible("Full screen");shot("live-preview")
 key("DPAD_CENTER");assert blue_frame(15),"Second press did not open full screen"
 TV.tuned.clear();key("DPAD_UP");wait_tune("12.m3u8")
 assert blue_frame(15),"No video after changing channels in full screen"
-key("BACK");visible("Full screen");TV.tuned.clear();key("BACK");visible("Regional")
-wait_tune("12.m3u8");visible("LIVE");assert "11.m3u8" not in TV.tuned,"Returned to stale live preview"
-visible("Recently watched",click=True);visible("QA Sports Two");shot("recent-live")
-visible("All channels",click=True);visible("QA Channel")
-print("Two-click Live TV, full-screen channel change and the resumed preview passed.",flush=True)
+key("BACK");visible("Full screen");visible("LIVE TV    /    QA Sports  (4)")
+key("DPAD_LEFT");visible("OK or →   Open category");key("DPAD_RIGHT")
+key("BACK");focused("Live TV");key("DPAD_UP");focused("Home");key("DPAD_CENTER")
+visible("Explore Sports");section_link("Live TV");visible("LIVE TV    /    QA Sports  (4)")
+visible("Categories",click=True);visible("Recently watched",click=True);visible("QA Sports Two");shot("recent-live")
+visible("Categories",click=True);visible("All channels",click=True);visible("QA Channel")
+print("Two-click Live TV, full-screen channel changes and restoring the category passed.",flush=True)
+visible("Categories",click=True)
 hold("Regional")
 visible("Move to top",click=True);visible("Regional")
 xml=adb("exec-out","uiautomator","dump","/dev/tty")
 assert xml.index('text="Regional"')<xml.index('text="QA Sports"')
-hold("Regional");visible("Hide category",click=True)
+hold("Regional");visible("Hide category",click=True);visible("Categories")
 section_link("Settings");visible("Live TV categories",click=True);visible("Hidden categories (1)",click=True)
 visible("Regional  (hidden)");key("BACK")
 # Back first exits the hidden-only filter. A second Back closes category management.
@@ -609,8 +679,9 @@ visible("Hidden categories (1)");key("BACK");visible("Live TV categories")
 visible("Account",click=True);visible("Sign out",click=True)
 type_in("Username","fixture2");type_in("Password","fixture")
 visible("Sign in",click=True)
-section_link("Live TV");visible("Add to favourites: QA Channel")
-visible("Recently watched",click=True);visible("RECENTLY WATCHED  (0)")
+section_link("Live TV");visible("LIVE TV    /    All channels  (15004)")
+hold("QA Channel");visible("Add to favourites");key("BACK")
+visible("Categories",click=True);visible("Recently watched",click=True);visible("LIVE TV    /    Recently watched  (0)")
 section_link("Favourites");visible("Favourite series",click=True);visible("Favourites   •   No titles yet")
 print("Second account using identical provider IDs did not inherit favourites or recent channels.",flush=True)
 print("Tested country selection, review, undo, sidebar shortcuts, clean channel names and controls-only live and VOD resolution.")

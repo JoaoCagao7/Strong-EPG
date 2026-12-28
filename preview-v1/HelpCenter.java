@@ -153,7 +153,7 @@ final class HelpCenter extends TvDesign {
             "Hold OK|Open more options on a channel, movie or series. On a Live TV category, hide it or move it to the top.",
             "Play / Pause|Press once to pause and again to resume. If the remote has no media key, press OK and choose Pause or Play.",
             "Up / Down|Change channels in full-screen Live TV. In a menu, move between rows.",
-            "Back|From full-screen live TV, open the mini guide. Press Back again to leave.",
+            "Back|From full screen, return to the channel in Live TV with the preview playing. Press Back again for the main menu.",
             "Double Back|Press Back twice quickly in full-screen Live TV to return to the previous channel.");
         topic(box,"Live TV and rewind",7,"Live TV options",
             "OK|Open controls. The red section of the programme bar is the recording available on this device.",
@@ -163,6 +163,8 @@ final class HelpCenter extends TvDesign {
             "Rewind limit|Changing channels clears the recording. Without guide data the bar covers only recorded video. Rewind depends on the stream and available storage.");
         topic(box,"TV guide and missing listings",1,"Guide & refresh",
             "OK|Choose a channel to start its preview. Press OK again for full screen. Moving the highlight alone does not tune.",
+            "Categories|Press Left on what’s playing now in any row. Choose a category with Up or Down, then press Right or OK. Back cancels.",
+            "Last channel|Live TV remembers your category and channel for each account and opens at the current time.",
             "Refresh|For missing programmes, open Guide & refresh and choose Refresh TV guide. For missing channels, choose Refresh channels and events.",
             "Guide data|The guide refreshes while browsing. A saved guide may appear during a retry. Some channels have no schedule information.");
         topic(box,"Movies, series and playback",4,"Playback",

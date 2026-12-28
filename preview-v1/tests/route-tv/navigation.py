@@ -136,7 +136,8 @@ try:
         print("Process starts ms", label,[restart() for _ in range(3)],flush=True)
         memory("Home")
     key("DPAD_LEFT")
-    order = ["Search","Home","Live TV","TV guide","Sports","Movies","Series","Favourites","Settings"]
+    order = ["Search","Home","Live TV","Sports","Movies","Series","Favourites","Settings"]
+    if baseline:order.insert(3,"TV guide")
     first = focus()
     for _ in range(3):
         if first in order:
@@ -161,7 +162,7 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0"):
         releases=json.loads(Path("preview-v1/releases.json").read_text())
         assert releases[0][:2]==[int(os.environ["STREAMNOVA_VERSION_CODE"]),os.environ["STREAMNOVA_VERSION"]]
         def unread_entry(index):
@@ -195,7 +196,7 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0"):
         visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()

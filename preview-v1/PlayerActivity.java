@@ -75,12 +75,12 @@ public final class PlayerActivity extends Activity {
     private PlayerView playerView;
     private FrameLayout root;
     private PreviewGuide miniGuide;
-    private boolean openedByBack;
+    private NavigationRail liveMenu;
     private final Runnable delayedGuide = () -> {
         waitingForBack=false;
         MainActivity host = MainActivity.playerHost.get();
         if (host == null || player == null || !this.playbackStarted) finish();
-        else showGuide(host,true);
+        else showGuide(host);
     };
     private boolean waitingForBack;
     private void cancelBack() {
@@ -340,7 +340,7 @@ public final class PlayerActivity extends Activity {
         });
         playOption();
         if(getIntent().getBooleanExtra("guide_preview",false)&&MainActivity.playerHost.get()!=null)
-            showGuide(MainActivity.playerHost.get(),true);
+            showGuide(MainActivity.playerHost.get());
     }
     private void loadOptions(){
         options.clear();optionIndex=0;lastError="";
@@ -573,12 +573,33 @@ public final class PlayerActivity extends Activity {
         setResult(RESULT_OK,new android.content.Intent().putExtra("tune",ch.id));finish();
     }
     private void guide(MainActivity host) {
-        showGuide(host,false);
+        showGuide(host);
     }
 
-    private void showGuide(MainActivity host,boolean fromBack) {
+    private void toggleLiveMenu(){
+        if(liveMenu!=null){
+            NavigationRail menu=liveMenu;
+            liveMenu=null;
+            menu.exit();
+            root.removeView(menu);
+            return;
+        }
+        if(miniGuide==null)return;
+        View selected=miniGuide.root.findFocus();
+        liveMenu=new NavigationRail(this,miniGuide.root,MainActivity.sections,MainActivity.LIVE_INDEX,index->{
+            if(index==MainActivity.LIVE_INDEX){toggleLiveMenu();return;}
+            miniGuide.savePosition();
+            setResult(RESULT_OK,new android.content.Intent().putExtra("section",index));
+            finish();
+        });
+        liveMenu.track(null,selected);
+        root.addView(liveMenu,new FrameLayout.LayoutParams(new TvDesign(this).dp(54),-1));
+        liveMenu.active.requestFocusFromTouch();
+    }
+
+    private void showGuide(MainActivity host) {
         if (miniGuide!=null || isFinishing()) return;
-        openedByBack=fromBack;
+        getIntent().putExtra("guide_preview",true);
         TvDesign ui=new TvDesign(this);
         String current=getIntent().getStringExtra("channel_id");
         miniGuide=host.makeGrid(this,current,ch->{
@@ -601,6 +622,8 @@ public final class PlayerActivity extends Activity {
 
     private void fullScreen() {
         if (miniGuide==null) return;
+        if(liveMenu!=null)toggleLiveMenu();
+        miniGuide.cancelSave();
         getIntent().removeExtra("guide_preview");
         root.removeView(miniGuide.root);
         miniGuide=null;
@@ -863,10 +886,8 @@ public final class PlayerActivity extends Activity {
         if(mediaKey(event))return true;
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
         if(miniGuide!=null){
-            if(key==android.view.KeyEvent.KEYCODE_BACK){
-                if(event.getAction()==android.view.KeyEvent.ACTION_UP){
-                    if(openedByBack)finish();else fullScreen();
-                }
+            if(key==KeyEvent.KEYCODE_BACK||liveMenu!=null&&key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                if(event.getAction()==KeyEvent.ACTION_UP)toggleLiveMenu();
                 return true;
             }
             return super.dispatchKeyEvent(event);
@@ -919,6 +940,7 @@ public final class PlayerActivity extends Activity {
     }
     @Override protected void onPause(){
         cancelBack();
+        if(miniGuide!=null)miniGuide.savePosition();
         mainHandler.removeCallbacks(countdown);
         GuideReminders.pause();
         super.onPause();
