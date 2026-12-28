@@ -20,6 +20,13 @@ final class KidsRules {
     }
     static boolean valid(int level){return level>=LITTLE&&level<=OLDER;}
     static boolean visible(int level,int required){return valid(level)&&valid(required)&&required<=level;}
+    // Starting the app must never grant more access than the youngest profile.
+    static boolean needsPin(boolean locked,boolean startup,int current,int youngest,int target){
+        if(!locked)return false;
+        if(!valid(target))return true;
+        int ceiling=startup?youngest:current;
+        return valid(ceiling)&&target>ceiling;
+    }
     static int band(String rating){
         switch(rating){
             case "G":case "TV-G":case "TV-Y":return LITTLE;

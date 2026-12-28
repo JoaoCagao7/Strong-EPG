@@ -11,6 +11,14 @@ public final class KidsCheck {
         return e;
     }
     public static void main(String[] args)throws Exception{
+        check(KidsRules.needsPin(true,true,0,1,3));
+        check(KidsRules.needsPin(true,true,3,1,2));
+        check(KidsRules.needsPin(true,false,1,1,2));
+        check(KidsRules.needsPin(true,false,3,1,0));
+        check(KidsRules.needsPin(true,true,0,1,0));
+        check(!KidsRules.needsPin(true,true,0,1,1));
+        check(!KidsRules.needsPin(true,false,2,1,1));
+        check(!KidsRules.needsPin(false,true,0,3,0));
         JSONObject choices=new JSONObject();
         Entry e=sample("Frozen (2013)","2013","CA | Animation");
         check(KidsRules.result(e,choices)==2);

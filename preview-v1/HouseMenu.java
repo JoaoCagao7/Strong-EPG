@@ -96,8 +96,13 @@ final class HouseMenu {
                                 if(band>0&&!protectedHome())pin(null,next,back);else next.run();
                             }).show();
                     };
-                    if(protectedHome()&&(index>=ids.size()||home.band(ids.get(index))==0||
-                            (!startup&&level()>0&&home.band(ids.get(index))>level())))pin(null,choose,back);
+                    int youngest=KidsRules.OLDER;
+                    for(String id:ids){
+                        int band=home.band(id);
+                        if(KidsRules.valid(band))youngest=Math.min(youngest,band);
+                    }
+                    int target=index>=ids.size()?KidsRules.ADULT:home.band(ids.get(index));
+                    if(KidsRules.needsPin(protectedHome(),startup,level(),youngest,target))pin(null,choose,back);
                     else choose.run();
                 }).show();
         }catch(Exception e){toast("Profiles unavailable");}
