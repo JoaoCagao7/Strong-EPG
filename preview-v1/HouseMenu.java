@@ -25,6 +25,7 @@ final class HouseMenu {
     private final Runnable cycle=new Runnable(){
         public void run(){
             if(closed)return;
+            if(host.family!=null)host.family.tick();
             if(home.ready()&&!home.role().equals("off")&&dialog==null)sync("auto");
             timer.postDelayed(this,120000);
         }
@@ -81,7 +82,7 @@ final class HouseMenu {
     static final String[] icons={"★","◆","●","▲","♥","☀"};
     static final String[] iconNames={"Star","Diamond","Circle","Peak","Heart","Sun"};
     static final int[] colors={0xffa92a49,0xff3055aa,0xff027366,0xff7243a3,0xffbc412a,0xff966400};
-    void kids(){text("Kids profiles are coming in 1.9.2",19,0xffffaab6,true);
+    void kids(){text("Kids profiles are coming in 1.9.3",19,0xffffaab6,true);
         note("All profiles can access the full library. Please wait for the next update before creating profiles for children.");}
     void start(Runnable ready){
         opening=true;onStart=ready;
@@ -92,6 +93,7 @@ final class HouseMenu {
     void enter(){
         if(!home.ready()) {memo();return;}
         dismiss();
+        if(host.family!=null)host.family.tick();
         if(opening){opening=false;Runnable next=onStart;onStart=null;next.run();}
         else host.houseChanged(true);
         if(!home.role().equals("off"))timer.postDelayed(()->{if(!closed&&dialog==null)sync("auto");},1000);

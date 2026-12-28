@@ -328,8 +328,8 @@ public final class MainActivity extends Activity {
     }
     private String restoringAccount="";
     private void initialPage(boolean existingLogin){
-        if(house!=null)house.close();
-        house=new HouseMenu(this,cacheIdentity);house.resume();
+        if(family!=null)family.closed=true;if(house!=null)house.close();
+        house=new HouseMenu(this,cacheIdentity);family=new FamilyFeed(this,house,client,mediaWorker);house.resume();
         // The 1.6 channel stars were device-wide. Only the previously signed-in
         // playlist can claim them, once, before switching to per-playlist storage.
         if(preferences.contains("favourites")){
@@ -614,6 +614,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==FamilyFeed.SAVE||request==FamilyFeed.OPEN){
+            if(family!=null&&result==RESULT_OK&&data!=null)family.file(request,data.getData());
+            return;
+        }
         if(request==SearchPad.VOICE&&library!=null)library.voice(result==RESULT_OK?data:null);
         if(request==LibraryPage.EPISODE_REQUEST){
             if(library!=null)library.returnEpisode(result==RESULT_OK);
@@ -729,8 +733,9 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
+            if(!house.home.mirror())options.addView(ui.action("Family catalogue • Preview",()->family.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();family.closed=true;house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.
@@ -923,6 +928,7 @@ public final class MainActivity extends Activity {
                 });
     }
     void playbackPaused(String account){if(house!=null)house.playbackPaused(account);}
+    FamilyFeed family;
     private HouseMenu house;
     String watchAccount(){return house==null?cacheIdentity:house.scope();}
     boolean mirrored(){return house!=null&&house.locked();}
@@ -1062,6 +1068,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         refreshTimer.removeCallbacks(refreshTick);
-        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(house!=null)house.close();super.onDestroy();
+        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(family!=null)family.closed=true;if(house!=null)house.close();super.onDestroy();
     }
 }

@@ -12,6 +12,14 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
+                TwoTvs.check(FamilyFeed.due(1,21600001)&&!FamilyFeed.due(1,21600000)&&FamilyFeed.due(0,1));
+                LibraryPage.Entry test=new LibraryPage.Entry("Sample","12","Movie","","mp4","","3");
+                test.catalogueYear="2020";test.groupName="EN - KIDS";
+                JSONObject rules=new JSONObject().put(FamilyFeed.key(test),new org.json.JSONArray("[2,\"2020\"]"));
+                TwoTvs.check(FamilyFeed.level(test,rules)==2);
+                test.catalogueYear="2021";TwoTvs.check(FamilyFeed.level(test,rules)==5);
+                test.adult=true;TwoTvs.check(FamilyFeed.level(test,rules)==4);
+                android.util.Log.i("HouseCheck","PASS schedule, approval and edition guards");
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
