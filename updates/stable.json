@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 47,
-  "version": "1.8.8",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.8.8/StreamNovaTV-v1.8.8.apk",
-  "sha256": "468d1be02255dd81b760cf2a752d85b74db0f605f630c096d2116a347a53fe27",
-  "notes": "StreamNova now uses more IMDb IDs and recognizes more playlist labels and episode numbers when looking up missing descriptions. Movies and Series can display wide artwork from more catalogue formats."
+  "versionCode": 48,
+  "version": "1.9.0",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.9.0/StreamNovaTV-v1.9.0.apk",
+  "sha256": "46725cf2caabdfa0373503302ca1dc753cecba6a4410b463b2f4c123f62ba139",
+  "notes": "Live TV now opens the guide and remembers your category and channel. Press Left on a current programme for categories and Right to return. Press OK to preview, then OK again for full screen. Back returns to the guide, then the main menu."
 }
