@@ -796,7 +796,7 @@ final class LibraryPage extends TvDesign {
         if(featured!=null&&!collection.isEmpty())applyCollection();
     }
     private String favouriteText(Entry e){return history.favourite(e.key())?"Remove from favourites":"Add to favourites";}
-    private void toggle(Entry e){history.toggle(e.key());refreshShelves();}
+    private void toggle(Entry e){if(owner.mirrored())return;history.toggle(e.key());refreshShelves();}
     private void attachMenu(View view,Entry e,boolean recent){
         view.setOnLongClickListener(v->{
             v.requestFocus();

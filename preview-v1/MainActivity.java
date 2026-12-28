@@ -44,9 +44,9 @@ public final class MainActivity extends Activity {
     private CategorySettings categorySettings;
     private String categorySettingsIdentity="";
     private CategorySettings categories() {
-        if(categorySettings==null || !cacheIdentity.equals(categorySettingsIdentity)){
-            categorySettings=new CategorySettings(this,cacheIdentity);
-            categorySettingsIdentity=cacheIdentity;
+        if(categorySettings==null || !watchAccount().equals(categorySettingsIdentity)){
+            categorySettings=new CategorySettings(this,watchAccount());
+            categorySettingsIdentity=watchAccount();
         }
         return categorySettings;
     }
@@ -278,7 +278,7 @@ public final class MainActivity extends Activity {
         CategorySettings prefs=categories();
         Set<String> saved=favourites();
         Map<String,Models.Channel> remembered=new HashMap<>();
-        String historyValue=preferences.getString("recent_"+cacheIdentity,"");
+        String historyValue=preferences.getString("recent_"+watchAccount(),"");
         String[] history=historyValue.isEmpty()?new String[0]:historyValue.split(",");
         Set<String> ids=new HashSet<>(java.util.Arrays.asList(history));
         if(!saved.isEmpty()||!ids.isEmpty()){
@@ -328,6 +328,8 @@ public final class MainActivity extends Activity {
     }
     private String restoringAccount="";
     private void initialPage(boolean existingLogin){
+        if(house!=null)house.close();
+        house=new HouseMenu(this,cacheIdentity);house.resume();
         // The 1.6 channel stars were device-wide. Only the previously signed-in
         // playlist can claim them, once, before switching to per-playlist storage.
         if(preferences.contains("favourites")){
@@ -340,7 +342,7 @@ public final class MainActivity extends Activity {
         if(foreground)GuideReminders.activate(this,watchAccount());
         if(!restoreKey.isEmpty()&&cacheIdentity.equals(restoringAccount)){
             String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
-        }else showHome();
+        }else {showHome();house.picker(true);}
     }
     private SportPage sportsPage;
     private List<Models.Channel> tuneList=java.util.Collections.emptyList();
@@ -518,7 +520,7 @@ public final class MainActivity extends Activity {
     }
     List<Models.Channel> recentChannels(String current) {
         List<Models.Channel> recent = new ArrayList<>();
-        for (String id : preferences.getString("recent_"+cacheIdentity,"").split(",")) {
+        for (String id : preferences.getString("recent_"+watchAccount(),"").split(",")) {
             if (id.isEmpty() || id.equals(current)) continue;
             Models.Channel ch = channelById(id);
             if (ch != null && !categories().hidden(ch.categoryId)) recent.add(ch);
@@ -534,16 +536,16 @@ public final class MainActivity extends Activity {
     void remember(String id){
         Models.Channel ch=channelById(id);
         if(ch!=null)saveGuide(playbackCategory==null?categories().groupFor(ch.categoryId):playbackCategory,id);
-        String key="recent_"+cacheIdentity;
+        String key="recent_"+watchAccount();
         java.util.LinkedHashSet<String> history=new java.util.LinkedHashSet<>();
         history.add(id);
         for(String old:preferences.getString(key,"").split(","))if(!old.isEmpty()&&history.size()<12)history.add(old);
-        preferences.edit().putLong("tuned/"+cacheIdentity+"/"+id,System.currentTimeMillis()).putString(key,android.text.TextUtils.join(",",history)).apply();
+        preferences.edit().putLong("tuned/"+watchAccount()+"/"+id,System.currentTimeMillis()).putString(key,android.text.TextUtils.join(",",history)).apply();
     }
     void saveGuide(String group,String channel){
         if(lineup==null||cacheIdentity.isEmpty())return;
-        preferences.edit().putString("guide_group/"+cacheIdentity,group)
-            .putString("guide_station/"+cacheIdentity,channel).apply();
+        preferences.edit().putString("guide_group/"+watchAccount(),group)
+            .putString("guide_station/"+watchAccount(),channel).apply();
     }
     private void openGroup(String group,String id){
         if(grid!=null){grid.cancelSave();grid=null;}
@@ -582,8 +584,8 @@ public final class MainActivity extends Activity {
     }
     PreviewGuide makeGrid(Activity owner,String channel,PreviewHome.Watch watch,Runnable back){
         boolean playing=owner!=this;
-        String group=playing?playbackCategory:preferences.getString("guide_group/"+cacheIdentity,"ALL");
-        String target=playing?channel:preferences.getString("guide_station/"+cacheIdentity,"");
+        String group=playing?playbackCategory:preferences.getString("guide_group/"+watchAccount(),"ALL");
+        String target=playing?channel:preferences.getString("guide_station/"+watchAccount(),"");
         return new PreviewGuide(owner,this,guide,categories(),group,target,watch,back);
     }
     private void showGrid(){
@@ -644,7 +646,7 @@ public final class MainActivity extends Activity {
 
     private CategorySettings managementPrefs;
     private List<Models.Category> managed;
-    CategorySettings mediaPrefs(boolean movie){return new CategorySettings(this,cacheIdentity+(movie?"/movies":"/series"));}
+    CategorySettings mediaPrefs(boolean movie){return new CategorySettings(this,watchAccount()+(movie?"/movies":"/series"));}
     private int settingsTab;
     private void settings(int tab){settings(tab,-1);}
     private void settings(int tab,int restoreRow){
@@ -723,8 +725,9 @@ public final class MainActivity extends Activity {
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
+            options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.
@@ -761,7 +764,7 @@ public final class MainActivity extends Activity {
         state.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{0xffed1e41,0xff55555e}));
         state.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));row.addView(state);
         row.setContentDescription(title+(state.isChecked()?", on":", off"));
-        row.setOnClickListener(v->{state.toggle();preferences.edit().putBoolean(key,state.isChecked()).apply();
+        row.setOnClickListener(v->{if(java.util.Arrays.asList(TvHouse.OPTIONS).contains(key)&&mirrored())return;state.toggle();preferences.edit().putBoolean(key,state.isChecked()).apply();
             row.setContentDescription(title+(state.isChecked()?", on":", off"));if(settingsTab==6)settings(6,index);});
         options.addView(row,margins(-1,46,4));
     }
@@ -776,11 +779,12 @@ public final class MainActivity extends Activity {
         row.addView(ui.label(title,16,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
         row.addView(ui.label(names[checked]+"     ›",15,TvDesign.MIST,false));
         row.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(title)
-            .setSingleChoiceItems(names,checked,(d,i)->{preferences.edit().putInt(key,values==null?i:values[i]).apply();if(PerformancePolicy.KEY.equals(key))applyPerformance();d.dismiss();settings(currentTab,rowIndex);}).show());
+            .setSingleChoiceItems(names,checked,(d,i)->{if(java.util.Arrays.asList(TvHouse.OPTIONS).contains(key)&&mirrored())return;preferences.edit().putInt(key,values==null?i:values[i]).apply();if(PerformancePolicy.KEY.equals(key))applyPerformance();d.dismiss();settings(currentTab,rowIndex);}).show());
         options.addView(row,margins(-1,46,4));
     }
     private int manageRequest;
     private void manage(String kind){
+        if(mirrored())return;
         final int request=++manageRequest;
         if(kind.equals("Live TV")){managementPrefs=categories();managed=lineup.categories;showManageCategories();return;}
         boolean movie=kind.equals("Movie");final XtreamClient source=client;
@@ -883,13 +887,14 @@ public final class MainActivity extends Activity {
         showManageCategories();
     }
 
-    private String favouriteKey(){return "favourites/"+cacheIdentity;}
+    private String favouriteKey(){return "favourites/"+watchAccount();}
     private Set<String> favourites() {
         return new HashSet<>(preferences.getStringSet(favouriteKey(),Collections.emptySet()));
     }
 
     boolean isFavourite(String id){return favourites().contains(id);}
     void toggleFavourite(String id){
+        if(mirrored())return;
         Set<String> saved=favourites();
         if(!saved.add(id))saved.remove(id);
         preferences.edit().putStringSet(favouriteKey(),saved).apply();
@@ -908,13 +913,24 @@ public final class MainActivity extends Activity {
                     else if(i==1)toggleFavourite(channel.id);
                     else if(i==2)openGroup(categories().groupFor(channel.categoryId),channel.id);
                     else{
-                        String key="recent_"+cacheIdentity;
+                        String key="recent_"+watchAccount();
                         List<String> ids=new ArrayList<>(java.util.Arrays.asList(preferences.getString(key,"").split(",")));
                         ids.remove(channel.id);preferences.edit().putString(key,android.text.TextUtils.join(",",ids)).apply();showHome();
                     }
                 });
     }
-    String watchAccount(){return cacheIdentity;}
+    private HouseMenu house;
+    String watchAccount(){return house==null?cacheIdentity:house.scope();}
+    boolean mirrored(){return house!=null&&house.locked();}
+    void houseChanged(boolean switching){
+        categorySettings=null;invalidateSports();
+        if(switching){
+            GuideReminders.stop();GuideReminders.activate(this,watchAccount());
+            playbackCategory=null;tuneList=Collections.emptyList();pendingMatch=null;
+            if(grid!=null)grid.cancelSave();grid=null;
+            navigate(Screen.HOME);
+        }else if(screen==Screen.HOME&&foreground)showHome();
+    }
 
     private boolean launchingLive;
     private void play(Models.Channel channel){play(channel,false);}
@@ -1028,7 +1044,7 @@ public final class MainActivity extends Activity {
         guide.preload(this,rows);
     }
     @Override protected void onResume(){
-        super.onResume();foreground=true;warmGuide();
+        super.onResume();foreground=true;if(house!=null)house.resume();warmGuide();
         if(lineup!=null)GuideReminders.activate(this,watchAccount());
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
@@ -1038,10 +1054,10 @@ public final class MainActivity extends Activity {
         if(grid!=null&&!launchingLive)grid.savePosition();launchingLive=false;foreground=false;guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);
         GuideReminders.pause();
-        super.onPause();
+        if(house!=null)house.pause();super.onPause();
     }
     @Override protected void onDestroy() {
         refreshTimer.removeCallbacks(refreshTick);
-        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();super.onDestroy();
+        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(house!=null)house.close();super.onDestroy();
     }
 }
