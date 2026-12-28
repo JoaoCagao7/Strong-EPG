@@ -34,27 +34,82 @@ final class HouseMenu {
         if(!home.mirror())return false;
         toast("Change this on your primary TV.");return true;
     }
+    boolean protectedHome(){return home.meta.contains(home.lockKey());}
+    int level(){return home.band(home.selected());}
+    private void pin(String first,Runnable ok,Runnable cancel){
+        boolean setup=!protectedHome();
+        EditText field=new EditText(host);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
+        new AlertDialog.Builder(host).setTitle(!setup?"Parent PIN":first==null?"Create a four-digit parent PIN":"Confirm parent PIN")
+            .setView(field).setOnCancelListener(d->cancel.run()).setNegativeButton("Cancel",(d,i)->cancel.run())
+            .setPositiveButton("Continue",(d,i)->{
+                String code=field.getText().toString();
+                if(!code.matches("[0-9]{4}")||(first!=null&&!first.equals(code))){
+                    toast("Check the four digits and try again.");cancel.run();return;
+                }
+                if(setup&&first==null){pin(code,ok,cancel);return;}
+                if(home.meta.getLong("retry",0)>System.currentTimeMillis()){
+                    toast("Please wait before trying again.");cancel.run();return;
+                }
+                String key=home.lockKey(),stored=home.meta.getString(key,"");
+                io.execute(()->{
+                    try{
+                        String salt=setup?UUID.randomUUID().toString():stored.split(":")[0];
+                        javax.crypto.spec.PBEKeySpec spec=new javax.crypto.spec.PBEKeySpec(code.toCharArray(),
+                            salt.getBytes(java.nio.charset.StandardCharsets.UTF_8),150000,256);
+                        byte[] hash=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+                        spec.clearPassword();
+                        String proof=salt+":"+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP);
+                        host.runOnUiThread(()->{
+                            if(closed)return;
+                            if(!key.equals(home.lockKey())||!stored.equals(home.meta.getString(key,""))){cancel.run();return;}
+                            if(setup||stored.equals(proof)){
+                                if(home.meta.edit().putString(key,proof).remove("attempts").remove("retry").commit())ok.run();
+                                else cancel.run();
+                            }else{
+                                int n=home.meta.getInt("attempts",0)+1;
+                                home.meta.edit().putInt("attempts",n).putLong("retry",n<5?0:System.currentTimeMillis()+60000).apply();
+                                toast("Incorrect PIN");cancel.run();
+                            }
+                        });
+                    }catch(Exception e){host.runOnUiThread(()->{if(!closed){toast("PIN unavailable");cancel.run();}});}
+                });
+            }).show();
+    }
     void picker(boolean startup){
         try{
             JSONObject list=home.profiles();
-            if(startup&&list.length()==1)return;
+            if(startup&&list.length()==1&&!protectedHome())return;
             List<String> ids=Household.keys(list);ids.remove("main");ids.add(0,"main");
             List<String> labels=new ArrayList<>();
-            for(String id:ids)labels.add(list.getString(id));
+            for(String id:ids)labels.add(list.getString(id)+(home.band(id)>0?"   •   "+KidsRules.NAMES[home.band(id)]:""));
             if(!home.mirror()&&ids.size()<6)labels.add("+ Add profile");
             new AlertDialog.Builder(host).setTitle("Who’s watching?").setCancelable(!startup)
                 .setItems(labels.toArray(new String[0]),(dialog,index)->{
-                    if(index<ids.size()){home.select(ids.get(index));host.houseChanged(true);return;}
-                    EditText name=new EditText(host);name.setHint("Profile name");name.setSingleLine();
-                    new AlertDialog.Builder(host).setTitle("Add profile").setView(name)
-                        .setNegativeButton("Cancel",(d,i)->picker(startup))
-                        .setOnCancelListener(d->picker(startup))
-                        .setPositiveButton("Create",(d,i)->{
-                            try{home.add(name.getText().toString());host.houseChanged(true);}
-                            catch(Exception e){toast("Choose a unique name up to 24 characters.");picker(startup);}
-                        }).show();
+                    Runnable back=()->picker(startup);
+                    Runnable choose=()->{
+                        if(index<ids.size()){home.select(ids.get(index));host.houseChanged(true);return;}
+                        new AlertDialog.Builder(host).setTitle("Profile type").setOnCancelListener(d->back.run())
+                            .setItems(KidsRules.NAMES,(d,band)->{
+                                Runnable next=()->nameProfile(band,back);
+                                if(band>0&&!protectedHome())pin(null,next,back);else next.run();
+                            }).show();
+                    };
+                    if(protectedHome()&&(index>=ids.size()||home.band(ids.get(index))==0||
+                            (!startup&&level()>0&&home.band(ids.get(index))>level())))pin(null,choose,back);
+                    else choose.run();
                 }).show();
         }catch(Exception e){toast("Profiles unavailable");}
+    }
+    private void nameProfile(int band,Runnable back){
+        EditText name=new EditText(host);name.setHint("Profile name");name.setSingleLine();
+        new AlertDialog.Builder(host).setTitle(KidsRules.NAMES[band]).setView(name)
+            .setNegativeButton("Cancel",(d,i)->back.run()).setOnCancelListener(d->back.run())
+            .setPositiveButton("Create",(d,i)->{
+                try{home.add(name.getText().toString(),band);host.houseChanged(true);}
+                catch(Exception e){toast("Choose a unique name up to 24 characters.");back.run();}
+            }).show();
     }
     void show(){
         List<String> choices=new ArrayList<>();choices.add("Switch or add profile");

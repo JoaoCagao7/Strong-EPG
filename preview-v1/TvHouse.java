@@ -31,12 +31,19 @@ final class TvHouse {
     }
     String selected(){return meta.getString("selected","main");}
     void select(String profile){meta.edit().putString("selected",profile).apply();}
-    void add(String name)throws Exception{
+    int band(String id){return meta.getInt("band/"+scope(id),0);}
+    String lockKey(){return "parent/"+scope("main");}
+    String reviewKey(){return "decisions/"+scope("main");}
+    JSONObject decisions()throws Exception{return new JSONObject(meta.getString(reviewKey(),"{}"));}
+    void add(String name)throws Exception{add(name,0);}
+    void add(String name,int band)throws Exception{
+        if(band!=0&&(!KidsRules.valid(band)||!meta.contains(lockKey())))throw new IOException();
         JSONObject list=profiles();
         if(mirror()||list.length()>=6||name.trim().isEmpty()||name.length()>24)throw new IOException();
         for(String k:Household.keys(list))if(list.getString(k).equalsIgnoreCase(name.trim()))throw new IOException();
         String id=UUID.randomUUID().toString();
-        meta.edit().putString("profiles",list.put(id,name.trim()).toString()).putString("selected",id).apply();
+        commit(meta.edit().putString("profiles",list.put(id,name.trim()).toString()).putString("selected",id)
+            .putInt("band/"+scope(id),band));
     }
     static boolean historyKey(String k){
         int i=k.indexOf('/');
@@ -54,7 +61,9 @@ final class TvHouse {
         for(String id:Household.keys(list)){
             String scope=scope(id);
             JSONObject group=new JSONObject().put("name",list.getString(id));
-            if(id.equals("main"))group.put("options",options());
+            group.put("band",band(id));
+            if(id.equals("main"))group.put("options",options()).put("decisions",decisions())
+                    .put("parent",meta.getString(lockKey(),""));
             for(String suffix:PARTS)group.put("categories"+suffix,
                 prefs("category_customizations").getString("account_"+scope+suffix,"{}"));
             List<String> stars=new ArrayList<>(tv.getStringSet("favourites/"+scope,Collections.emptySet()));
@@ -82,6 +91,7 @@ final class TvHouse {
     static void commit(SharedPreferences.Editor e)throws Exception{if(!e.commit())throw new IOException();}
     synchronized void apply(Household.Snapshot incoming,boolean link)throws Exception{
         boolean copyLayout=link||mirror();
+        SharedPreferences.Editor end=meta.edit();
         JSONObject names=new JSONObject();
         if(!incoming.layout.has("main")||incoming.layout.length()>6)throw new IOException();
         String generation=link?UUID.randomUUID().toString():meta.getString("generation","");
@@ -92,6 +102,19 @@ final class TvHouse {
             JSONObject group=incoming.layout.getJSONObject(id);
             names.put(id,group.getString("name"));
             String target=link?account+"_mirror_"+generation+(id.equals("main")?"":"_profile_"+id):scope(id);
+            if(copyLayout){
+                int level=group.has("band")?group.getInt("band"):0;
+                if(level!=0&&(!KidsRules.valid(level)||id.equals("main")||
+                    incoming.layout.getJSONObject("main").optString("parent","").isEmpty()))throw new IOException();
+                if(!link&&band(id)>0&&level==0)throw new IOException();
+                end.putInt("band/"+target,level);
+                if(id.equals("main")){
+                    String pin=group.optString("parent","");
+                    if(!pin.isEmpty())end.putString("parent/"+target,pin);
+                    JSONObject choices=group.optJSONObject("decisions");
+                    end.putString("decisions/"+target,choices==null?"{}":choices.toString());
+                }
+            }
             SharedPreferences store=prefs("watch_"+target);
             SharedPreferences.Editor watch=store.edit();watches.add(watch);
             if(copyLayout){
@@ -127,7 +150,7 @@ final class TvHouse {
                 .putString("settingsBackup",options().toString()));
         for(SharedPreferences.Editor e:watches)commit(e);
         commit(categories);commit(config);
-        SharedPreferences.Editor end=meta.edit().putLong("rev",incoming.rev);
+        end.putLong("rev",incoming.rev);
         if(copyLayout)end.putString("profiles",names.toString());
         if(link)end.putString("role","mirror").putString("generation",generation).putString("selected","main");
         commit(end);
