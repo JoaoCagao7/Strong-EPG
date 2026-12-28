@@ -1,5 +1,11 @@
 [
   [
+    52,
+    "1.9.2-preview.1",
+    "Profiles and Kids preview",
+    "Test Kids profiles, age bands, PIN controls and QR catalogue export. Parent Review changes are not synced to TVs yet."
+  ],
+  [
     48,
     "1.9.0",
     "Live TV guide",

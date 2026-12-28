@@ -1,11 +1,11 @@
-name: Household sync preview
+name: StreamNova 1.9.2-preview.1
 on:
   push:
-    branches: [streamnova-household]
+    branches: [streamnova-1.9.2]
 permissions:
   contents: read
 concurrency:
-  group: household-test
+  group: check-1.9.2-preview.1
   cancel-in-progress: true
 jobs:
   guide:
@@ -64,14 +64,6 @@ jobs:
           python3 preview-v1/apply.py StreamNovaTV
           gradle --no-daemon -p StreamNovaTV :app:assembleRelease
           cp StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/preview-unsigned.apk"
-      - name: Sign and encrypt requested preview only
-        if: github.event.head_commit.message == 'Publish preview 2 for visible catalogue export' && github.ref == 'refs/heads/streamnova-household'
-        env:
-          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
-        run: |
-          sed -e 's@preview-v1/delivery.pem@preview-v1/qr-recipient.pem@' -e 's/versionCode=.38./versionCode=\x2750\x27/' -e 's/1\.8\.0-preview1/1.9.1-preview.2/g' -e 's/1\.8\.0-preview\.1/1.9.1-preview.2/g' preview-v1/publish-candidate.sh > "$RUNNER_TEMP/private.sh"
-          bash "$RUNNER_TEMP/private.sh" --private
       - name: Test household, Kids and QR behaviour on Android TV
         run: |
           cp preview-v1/tests/household/*.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
@@ -82,6 +74,9 @@ jobs:
           apk=StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
           package=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | awk -F"'" '/^package:/{print $2}')
           echo "TV package $package"
+          test "$package" = "net.streamnova.tv.preview"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -F "versionName='1.9.2-preview.1'" "$RUNNER_TEMP/manifest.txt"
           test -n "$package"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml | grep BackupCheck
           ROUTE_TV=true
@@ -97,74 +92,3 @@ jobs:
           adb logcat -d -s HouseCheck AndroidRuntime | tee "$RUNNER_TEMP/check"
           grep -q 'PASS mirror' "$RUNNER_TEMP/check"
           grep -q 'PASS QR decode' "$RUNNER_TEMP/check"
-          if test -f "$RUNNER_TEMP/tv.apk"; then
-            curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.9.1-preview1/tv.apk" -o old.apk
-            echo '01f6ea94d458442d0eccb2602aad9966ea38cacf3e719431889d2fc9d9c64baf  old.apk' | sha256sum -c -
-            adb uninstall "$package"
-            adb install old.apk
-            adb install -r "$RUNNER_TEMP/tv.apk"
-            adb shell dumpsys package net.streamnova.tv.preview > installed.txt
-            grep -F 'versionName=1.9.1-preview.2' installed.txt
-          fi
-      - uses: actions/upload-artifact@v4
-        if: github.event.head_commit.message == 'Publish preview 2 for visible catalogue export' && github.ref == 'refs/heads/streamnova-household'
-        with:
-          name: tested-preview-2
-          path: ${{ runner.temp }}/tv.apk
-          retention-days: 2
-          if-no-files-found: error
-  publish:
-    needs: guide
-    if: github.event.head_commit.message == 'Publish preview 2 for visible catalogue export' && github.ref == 'refs/heads/streamnova-household'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: tested-preview-2
-      - name: Release Preview 2 and preserve the preview Downloader address
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo="$GITHUB_REPOSITORY"
-          api="repos/$repo/releases"
-          base="https://github.com/$repo/releases/download"
-          prev=v1.9.1-preview1
-          tag=v1.9.1-preview2
-          prior=01f6ea94d458442d0eccb2602aad9966ea38cacf3e719431889d2fc9d9c64baf
-          digest=$(sha256sum tv.apk | cut -d' ' -f1)
-          echo "Tested SHA-256 $digest"
-          stable=$(gh api "$api/latest" --jq .tag_name)
-          test "$stable" = streamnova-tv-v1.9.0
-          gh api "$api/tags/$prev" > prev.json
-          jq -e --arg d "sha256:$prior" '.prerelease and (.immutable != true) and any(.assets[]; .id==955974425 and .name=="tv.apk" and .digest==$d)' prev.json
-          if ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
-            gh release create "$tag" tv.apk --repo "$repo" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title 'StreamNova TV 1.9.1 Preview 2' --notes 'Fixes QR catalogue export for English and provider categories. Choose a scope in Settings → Account → Export catalogue to phone. Use a trusted home network. Installs over Preview 1. The regular app stays separate. Kids and sync features remain experimental. Do not rely on this build for parental controls.'
-          fi
-          curl -fsSL --retry 5 --retry-all-errors "$base/$tag/tv.apk" -o public.apk
-          cmp tv.apk public.apk
-          cp tv.apk incoming.apk
-          gh release upload "$prev" incoming.apk --repo "$repo"
-          incoming=$(gh api "$api/tags/$prev" | jq -er --arg d "sha256:$digest" '.assets[]|select(.name=="incoming.apk" and .digest==$d)|.id')
-          gh api -X PATCH "$api/assets/955974425" -f name=StreamNova-Preview-1.apk --silent
-          if ! gh api -X PATCH "$api/assets/$incoming" -f name=tv.apk --silent; then
-            gh api -X PATCH "$api/assets/955974425" -f name=tv.apk --silent
-            exit 1
-          fi
-          gh api -X PATCH "$api/$(jq -r .id prev.json)" -f body="The Downloader link tv.apk now serves Preview 2. The original build is archived as StreamNova-Preview-1.apk.
-
-          $(jq -r .body prev.json)" -f make_latest=false --silent
-          for n in {1..12}; do
-            if curl -fsSL "$base/$prev/tv.apk" -o current.apk && cmp tv.apk current.apk; then break; fi
-            sleep 8
-          done
-          cmp tv.apk current.apk
-          curl -fsSL --retry 5 --retry-all-errors "$base/$prev/StreamNova-Preview-1.apk" -o archive.apk
-          echo "$prior  archive.apk" | sha256sum -c -
-          test "$stable" = "$(gh api "$api/latest" --jq .tag_name)"
-          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$repo/releases/latest/download/tv.apk" -o stable.apk
-          echo "46725cf2caabdfa0373503302ca1dc753cecba6a4410b463b2f4c123f62ba139  stable.apk" | sha256sum -c -
