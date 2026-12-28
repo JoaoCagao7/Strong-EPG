@@ -40,8 +40,8 @@ final class KidsPage extends TvDesign {
         page.addView(header,-1,dp(50));
         LinearLayout tabs=new LinearLayout(context);
         TextView live=action("KIDS   •   Live TV",()->live(lineup));
-        item(tabs,live,210,44);item(tabs,action("Movies",()->browse(true,false)),170,44);
-        item(tabs,action("Series",()->browse(false,false)),170,44);
+        item(tabs,live,210,44);item(tabs,action("Movies",()->browse(true)),170,44);
+        item(tabs,action("Series",()->browse(false)),170,44);
         page.addView(tabs,-1,dp(52));
         status=label("",14,MIST,false);page.addView(status,-1,dp(39));
         list=new ListView(host);list.setDividerHeight(dp(3));
@@ -75,14 +75,13 @@ final class KidsPage extends TvDesign {
         rows(names,i->play(host.liveIntent(channels.get(i))),"No matched children’s channels.");
     }
     void play(Intent intent){
-        if(!current()||!KidsRules.valid(level))return;
+        if(!current()||!KidsRules.valid(level)||!menu.protectedHome())return;
         MainActivity.playerHost=new java.lang.ref.WeakReference<>(null);
         host.startActivity(intent.putExtra("kid_session",true));
     }
-    void browse(boolean movies,boolean review){
+    void browse(boolean movies){
         int ticket=++generation;
-        if(review)return;
-        else {list.setAdapter(null);status.setText("Checking titles…");}
+        list.setAdapter(null);status.setText("Checking titles…");
         Catalogue catalogue=host.catalogue(movies);
         CategorySettings prefs=new CategorySettings(host,menu.home.scope("main")+(movies?"/movies":"/series"));
         io.execute(()->{
@@ -93,8 +92,8 @@ final class KidsPage extends TvDesign {
                 for(Entry e:data.titles){
                     if(prefs.hidden(e.category))continue;
                     int band=FamilyFeed.level(e,choices);
-                    if(review?band!=KidsRules.REVIEW:!KidsRules.visible(level,band))continue;
-                    items.add(e);labels.add(e.name+"   "+KidsRules.year(e)+(review?"   •   "+e.groupName:""));
+                    if(!KidsRules.visible(level,band))continue;
+                    items.add(e);labels.add(e.name+"   "+KidsRules.year(e));
                 }
                 host.runOnUiThread(()->{
                     if(!current()||ticket!=generation)return;
@@ -106,7 +105,7 @@ final class KidsPage extends TvDesign {
                 });
             }catch(Exception e){host.runOnUiThread(()->{
                 if(!current()||ticket!=generation)return;
-                if(review)message("Catalogue unavailable");else status.setText("Unable to check this catalogue. Please try again.");
+                status.setText("Unable to check this catalogue. Please try again.");
             });}
         });
     }
@@ -140,7 +139,7 @@ final class KidsPage extends TvDesign {
     }
     void vod(Entry e,String id,String extension,String episode){
         try{
-            if(!current()||!KidsRules.visible(level,FamilyFeed.level(e,host.family.approvals())))return;
+            if(!current()||!KidsRules.visible(level,FamilyFeed.level(e,host.family.approvals()))){message("This title is no longer approved.");return;}
             boolean movie=episode.isEmpty();String key=movie?e.key():"Episode/"+id;
             Intent intent=new Intent(host,PlayerActivity.class).putExtra("channel",e.name).putExtra("vod",true)
                 .putExtra("url",api.media(movie,id,extension)).putExtra("watch_account",profile)

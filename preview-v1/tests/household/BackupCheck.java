@@ -37,6 +37,13 @@ public final class BackupCheck extends Activity {
                 family.layout.getJSONObject(child).put("band",0);
                 try{mirrorTest.apply(family,false);throw new AssertionError();}catch(java.io.IOException expected){}
                 android.util.Log.i("HouseCheck","PASS PIN required, independent selection and no child promotion");
+                try{
+                    java.net.HttpURLConnection pairing=(java.net.HttpURLConnection)new java.net.URL(FamilyFeed.SERVICE).openConnection();
+                    pairing.setDoOutput(true);pairing.setRequestProperty("Content-Type","application/json");
+                    pairing.setConnectTimeout(10000);pairing.setReadTimeout(15000);pairing.setFixedLengthStreamingMode(2);
+                    try(java.io.OutputStream os=pairing.getOutputStream()){os.write("{}".getBytes("UTF-8"));}
+                    TwoTvs.check(pairing.getResponseCode()==401);pairing.disconnect();
+                }catch(Exception e){throw new AssertionError(e);}
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
