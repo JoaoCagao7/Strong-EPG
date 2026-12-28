@@ -18,7 +18,7 @@ def change(path, old, new):
     path.write_text(text.replace(old,new))
 
 for name in ("MediaFields", "HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
-             "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "KidsPage", "KidsRules", "Household", "TvHouse", "HouseMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "SearchPad"):
+             "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "LocalTransfer", "PhoneExport", "KidsPage", "KidsRules", "Household", "TvHouse", "HouseMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "SearchPad"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 manifest=app/"src/main/AndroidManifest.xml"
 internet='<uses-permission android:name="android.permission.INTERNET" />'
@@ -44,8 +44,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.preview'")
-change(gradle,"versionCode 9","versionCode 48" if production else "versionCode 38")
-change(gradle,"versionName '0.9.0'","versionName '1.9.0'" if production else "versionName '1.8.0-preview.1'")
+change(gradle,"versionCode 9","versionCode 48" if production else "versionCode 49")
+change(gradle,"versionName '0.9.0'","versionName '1.9.0'" if production else "versionName '1.9.1-preview.1'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")
@@ -59,7 +59,7 @@ change(models,"final String description,subtitle;",'final String description,sub
 shutil.copy(overlay/"tv_icon.xml",app/"src/main/res/drawable/tv_icon.xml")
 shutil.copy(overlay/("official-banner.webp" if production else "banner.webp"),resources/"streamnova_banner.webp")
 change(app/"src/main/AndroidManifest.xml",'android:banner="@drawable/tv_banner"','android:banner="@drawable/streamnova_banner"')
-change(gradle, "dependencies {", "dependencies {\n    implementation 'androidx.recyclerview:recyclerview:1.4.0'")
+change(gradle, "dependencies {", "dependencies {\n    implementation 'com.google.zxing:core:3.4.1'\n    implementation 'androidx.recyclerview:recyclerview:1.4.0'")
 
 change(src/"UpdateManager.java","    private static JSONObject fetchFeed()", (overlay/"UpdateOffer.inc").read_text()+"    static JSONObject fetchFeed()")
 

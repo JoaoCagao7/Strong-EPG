@@ -12,6 +12,14 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
+                PhoneCheck.main(new String[]{getCacheDir().getPath()});
+                String sample="http://192.168.1.123:56789/0123456789abcdef0123456789abcdef0123";
+                android.graphics.Bitmap qr=PhoneExport.qr(sample);
+                int[] pixels=new int[420*420];qr.getPixels(pixels,0,420,0,0,420,420);
+                com.google.zxing.RGBLuminanceSource source=new com.google.zxing.RGBLuminanceSource(420,420,pixels);
+                com.google.zxing.BinaryBitmap image=new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(source));
+                TwoTvs.check(sample.equals(new com.google.zxing.qrcode.QRCodeReader().decode(image).getText()));
+                android.util.Log.i("HouseCheck","PASS QR decode and single use file transfer");
                 KidsCheck.main(new String[0]);
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");

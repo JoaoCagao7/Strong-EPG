@@ -271,6 +271,13 @@ public final class MainActivity extends Activity {
         onTrimMemory(TRIM_MEMORY_COMPLETE);
     }
 
+    private PhoneExport transfer;
+    private void sendToPhone(boolean diagnostics){
+        if(restricted()||house==null)return;
+        if(transfer!=null)transfer.close();
+        transfer=new PhoneExport(this,diagnostics);
+        transfer.open(mediaWorker,client);
+    }
     private KidsPage kidsPage,parentReview;
     private boolean picking;
     private boolean restricted(){return picking||house!=null&&house.level()!=0;}
@@ -737,12 +744,14 @@ public final class MainActivity extends Activity {
             options.addView(ui.label(TvPerformance.status(),15,WHITE,false),margins(-1,-2,12));
             options.addView(ui.label("Automatic uses your device’s capabilities. Low memory may limit your choice. Full-screen resolution stays unrestricted.",14,MUTED,false),margins(-1,-2,12));
         }else if(tab==11){
+            options.addView(ui.action("Send diagnostics to phone  •  QR",()->sendToPhone(true)),margins(-1,46,4));
             SharedPreferences support=getSharedPreferences("support",0);
             for(String line:new String[]{android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE,"StreamNova "+BuildConfig.VERSION_NAME,
                     support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveStart",""),support.getString("stalls",""),support.getString("multiview","")})
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
+            options.addView(ui.action("Export catalogue to phone  •  QR",()->sendToPhone(false)),margins(-1,46,4));
             options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
             if(!house.home.mirror())options.addView(ui.action("Kids • Parent review",()->{
                 if(parentReview!=null)parentReview.close();
@@ -949,6 +958,7 @@ public final class MainActivity extends Activity {
         categorySettings=null;invalidateSports();
         if(!switching&&picking)return;
         if(switching||restricted()){
+            if(transfer!=null)transfer.close();
             picking=false;GuideReminders.stop();
             if(parentReview!=null){parentReview.close();parentReview=null;}
             if(kidsPage!=null){kidsPage.close();kidsPage=null;}
@@ -1086,6 +1096,7 @@ public final class MainActivity extends Activity {
         refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
+        if(transfer!=null){transfer.close();transfer=null;}
         if(grid!=null&&!launchingLive)grid.savePosition();launchingLive=false;foreground=false;guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);
         GuideReminders.pause();
