@@ -15,7 +15,7 @@ final class WatchHistory {
     boolean favourite(String title){return store.getBoolean("fav/"+title,false);}
     void toggle(String title){store.edit().putBoolean("fav/"+title,!favourite(title)).apply();}
     long recent(String title){return store.getLong("recent/"+title,0);}
-    void forget(String title){store.edit().remove("recent/"+title).apply();}
+    void forget(String title){store.edit().remove("recent/"+title).putLong("removed/"+title,System.currentTimeMillis()).apply();}
     long position(String media){return settings.getBoolean("resume_enabled",true)?store.getLong("position/"+media,0):0;}
     String lastEpisode(String title){return store.getString("last/"+title,"");}
     String episodeLabel(String title){return store.getString("label/"+title,"");}
@@ -34,7 +34,7 @@ final class WatchHistory {
         SharedPreferences.Editor edits=store.edit();
         java.util.Set<String> changed=new java.util.HashSet<>();
         for(LibraryPage.Entry ep:items){
-            changed.add(ep.key());edits.putBoolean("done/"+ep.key(),watched).remove("position/"+ep.key());
+            changed.add(ep.key());edits.putLong("changed/"+ep.key(),System.currentTimeMillis()).putBoolean("done/"+ep.key(),watched).remove("position/"+ep.key());
         }
         LibraryPage.Entry next=null;
         for(LibraryPage.Entry ep:order){
@@ -60,7 +60,7 @@ final class WatchHistory {
         }else edits.remove("art/"+title).remove("name/"+title).remove("category/"+title);
         long duration=source.getLongExtra("watch_length",0);
         if(duration>0)edits.putLong("length/"+media,duration);
-        edits.remove("queued/"+title).putBoolean("done/"+media,completed);
+        edits.putLong("changed/"+media,System.currentTimeMillis()).remove("queued/"+title).putBoolean("done/"+media,completed);
         if(completed)edits.remove("position/"+media);else edits.putLong("position/"+media,Math.max(0,position));
         if(media.startsWith("Episode/")){
             edits.putString("last/"+title,media);

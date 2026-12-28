@@ -274,7 +274,13 @@ public final class PlayerActivity extends Activity {
                 refreshRecap();
                 if(history==null)return;
                 mainHandler.removeCallbacks(checkpoint);
-                if(playing){played=true;checkpoint.run();}else saveProgress();
+                if(playing){played=true;checkpoint.run();}
+                else{
+                    saveProgress();
+                    MainActivity previous=MainActivity.playerHost.get();
+                    if(previous!=null&&player!=null&&!player.getPlayWhenReady())
+                        previous.playbackPaused(getIntent().getStringExtra("watch_account"));
+                }
             }
             @Override public void onPositionDiscontinuity(Player.PositionInfo oldPosition,Player.PositionInfo position,int reason){
                 if(reason==Player.DISCONTINUITY_REASON_SEEK){
@@ -951,7 +957,10 @@ public final class PlayerActivity extends Activity {
         if(mediaSession!=null){mediaSession.setActive(false);mediaSession.release();mediaSession=null;}
         mainHandler.removeCallbacks(finishVod);
         if(nextPrompt!=null){nextPrompt.dismiss();nextPrompt=null;}
-        saveProgress();mainHandler.removeCallbacks(checkpoint);mainHandler.removeCallbacks(recapTick);played=false;
+        saveProgress();
+        MainActivity previous=MainActivity.playerHost.get();
+        if(history!=null&&previous!=null)previous.playbackPaused(getIntent().getStringExtra("watch_account"));
+        mainHandler.removeCallbacks(checkpoint);mainHandler.removeCallbacks(recapTick);played=false;
         super.onStop();
         hidePanel();scrubbing=false;
         stopRecording();
