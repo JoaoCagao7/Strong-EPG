@@ -37,13 +37,6 @@ public final class BackupCheck extends Activity {
                 family.layout.getJSONObject(child).put("band",0);
                 try{mirrorTest.apply(family,false);throw new AssertionError();}catch(java.io.IOException expected){}
                 android.util.Log.i("HouseCheck","PASS PIN required, independent selection and no child promotion");
-                try{
-                    java.net.HttpURLConnection pairing=(java.net.HttpURLConnection)new java.net.URL(FamilyFeed.SERVICE).openConnection();
-                    pairing.setDoOutput(true);pairing.setRequestProperty("Content-Type","application/json");
-                    pairing.setConnectTimeout(10000);pairing.setReadTimeout(15000);pairing.setFixedLengthStreamingMode(2);
-                    try(java.io.OutputStream os=pairing.getOutputStream()){os.write("{}".getBytes("UTF-8"));}
-                    TwoTvs.check(pairing.getResponseCode()==401);pairing.disconnect();
-                }catch(Exception e){throw new AssertionError(e);}
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
@@ -96,6 +89,20 @@ public final class BackupCheck extends Activity {
                 TwoTvs.check(basement.tv.getStringSet("favourites/basement",null).contains("B"));
                 TwoTvs.check(cats.getString("account_basement","").contains("hidden"));
                 TwoTvs.check(basement.prefs("watch_basement").getLong("position/Movie/1",0)==30);
+                for(int attempt=0;attempt<5;attempt++)try{
+                    java.net.HttpURLConnection pairing=(java.net.HttpURLConnection)new java.net.URL(FamilyFeed.SERVICE).openConnection();
+                    pairing.setRequestMethod("POST");pairing.setInstanceFollowRedirects(false);pairing.setDoOutput(true);pairing.setRequestProperty("Content-Type","application/json");
+                    pairing.setConnectTimeout(10000);pairing.setReadTimeout(15000);pairing.setFixedLengthStreamingMode(2);
+                    try(java.io.OutputStream os=pairing.getOutputStream()){os.write("{}".getBytes("UTF-8"));}
+                    int status=pairing.getResponseCode();pairing.disconnect();
+                    android.util.Log.i("HouseCheck","Preview API unauthenticated HTTP "+status);
+                    if(status>=500)throw new java.io.IOException();
+                    TwoTvs.check(status==401);break;
+                }catch(java.io.IOException e){
+                    android.util.Log.i("HouseCheck","Waiting for network: "+e.getClass().getSimpleName());
+                    if(attempt==4)throw e;
+                    Thread.sleep(2500);
+                }
                 Household.Remote live=new Household.Remote(HouseMenu.SERVICE);
                 String synthetic=Household.secret(),pw2=Household.secret(),proof=Household.secret();
                 Household primary=new Household(synthetic,pw2,live);
@@ -118,7 +125,7 @@ public final class BackupCheck extends Activity {
                 }
                 android.util.Log.i("HouseCheck","Verified remote sync, two adult profiles, encrypted round trip and cleanup");
                 android.util.Log.i("HouseCheck","PASS mirror, media categories, favourites, two-way progress, local tuning, restore");
-            }catch(Throwable e){android.util.Log.e("HouseCheck","FAIL",e);}
+            }catch(Throwable e){android.util.Log.e("HouseCheck","FAIL "+e.getClass().getSimpleName()+" at "+e.getStackTrace()[0],e);}
             finish();
         }).start();
     }
