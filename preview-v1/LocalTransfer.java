@@ -82,7 +82,7 @@ final class LocalTransfer implements Closeable {
         if(!host||start.length!=3||!start[1].equals(path)||( !post&&!start[0].equals("GET")&&!start[0].equals("HEAD"))){
             write(out,"HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");out.flush();return false;
         }
-        write(out,"HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nConnection: close\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\n");
+        write(out,"HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nConnection: close\r\nReferrer-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\n");
         if(!post){
             String kind=filename.contains("catalogue")?"catalogue":"diagnostics";
             String html="<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>StreamNova TV</title>"
