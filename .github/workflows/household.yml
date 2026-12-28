@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: household-test
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   guide:
     runs-on: ubuntu-latest
@@ -66,11 +66,17 @@ jobs:
           gradle --no-daemon -p StreamNovaTV :app:assembleDebug
           sed '/^if .*ROUTE_TV.*then$/,$d' scripts/test-signed-upgrade.sh > "$RUNNER_TEMP/boot.sh"
           grep -q prepare_display "$RUNNER_TEMP/boot.sh"
+          apk=StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
+          package=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | awk -F"'" '/^package:/{print $2}')
+          echo "TV package $package"
+          test -n "$package"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml | grep BackupCheck
+          ROUTE_TV=true
           source "$RUNNER_TEMP/boot.sh"
           (cd preview-v1/tests/household/protocol && exec node bridge.mjs) &
           adb reverse tcp:17291 tcp:17291
           adb install StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
-          adb shell am start -W -n net.streamnova.tv.preview/net.streamnova.tv.BackupCheck
+          adb shell am start -W -n "$package/net.streamnova.tv.BackupCheck"
           for tick in {1..100}; do
             if adb logcat -d -s HouseCheck | grep -E 'PASS|FAIL'; then break; fi
             sleep 1
