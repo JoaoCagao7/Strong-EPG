@@ -80,7 +80,7 @@ jobs:
           adb install StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n "$package/net.streamnova.tv.BackupCheck"
           for tick in {1..100}; do
-            if adb logcat -d -s HouseCheck | grep -E 'PASS|FAIL'; then break; fi
+            if adb logcat -d -s HouseCheck | grep -E 'PASS mirror|FAIL'; then break; fi
             sleep 1
           done
           adb logcat -d -s HouseCheck AndroidRuntime | tee "$RUNNER_TEMP/check"
