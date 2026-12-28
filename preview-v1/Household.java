@@ -67,7 +67,7 @@ final class Household {
     static final class Remote implements Transport{
         final URL url;
         Remote(String origin)throws Exception{
-            url=new URL(origin+"/v1/home");
+            url=new URL(origin+"/v2/home");
             if(!url.getProtocol().equals("https")&&!url.getHost().equals("127.0.0.1"))throw new IOException();
         }
         public JSONObject send(JSONObject request)throws Exception{
@@ -101,7 +101,7 @@ final class Household {
     final Transport api;
     Household(String user,String password,Transport api)throws Exception{
         this.api=api;
-        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova test sync v1/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
+        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova household v2/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
         byte[] root;
         try{root=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();}
         finally{spec.clearPassword();}

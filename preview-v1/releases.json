@@ -1,9 +1,9 @@
 [
   [
-    51,
-    "1.9.1-preview.3",
-    "Household sync preview",
-    "Choose a primary TV to share categories, favourites and playback settings. Mirror TVs can share watch progress and restore their previous setup. This build is for sync testing only."
+    49,
+    "1.9.1",
+    "Adult profiles and TV sync",
+    "Create an adult profile and choose an avatar. Use Single TV for local viewing. For multiple TVs, set up one Primary TV first, then select Secondary TV on the others using the same login. Kids profiles arrive in 1.9.2. Please wait before adding children."
   ],
   [
     48,

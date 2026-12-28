@@ -30,6 +30,25 @@ final class TvHouse {
         return new JSONObject(meta.getString("profiles","{\"main\":\"Home\"}"));
     }
     String selected(){return meta.getString("selected","main");}
+    static final int MAX=6;
+    JSONObject avatars()throws Exception{return new JSONObject(meta.getString("avatars","{}"));}
+    boolean ready(){return meta.getBoolean("read191",false)&&meta.getBoolean("set191",false);}
+    void confirm(String id)throws Exception{
+        if(!profiles().has(id))throw new IOException();
+        commit(meta.edit().putString("selected",id).putBoolean("set191",true));
+    }
+    void saveProfile(String id,String name,int avatar)throws Exception{
+        JSONObject list=profiles(),icons=avatars();
+        name=name.trim();
+        if(mirror()||name.isEmpty()||name.length()>24||name.matches(".*[\\p{Cntrl}].*")||avatar<0||avatar>=6)throw new IOException();
+        if(id==null){
+            if(list.length()>=MAX)throw new IOException();
+            id=UUID.randomUUID().toString();
+        }else if(!list.has(id))throw new IOException();
+        for(String k:Household.keys(list))if(!k.equals(id)&&list.getString(k).equalsIgnoreCase(name))throw new IOException();
+        commit(meta.edit().putString("profiles",list.put(id,name).toString()).putString("avatars",icons.put(id,avatar).toString())
+            .putBoolean("named191",true).putString("selected",id));
+    }
     static boolean historyKey(String k){
         int i=k.indexOf('/');
         if(i<1||!k.substring(i+1).matches("(Movie|Series|Episode)/[^/]+"))return false;
@@ -45,7 +64,7 @@ final class TvHouse {
         JSONObject layout=new JSONObject(),progress=new JSONObject(),list=profiles();
         for(String id:Household.keys(list)){
             String scope=scope(id);
-            JSONObject group=new JSONObject().put("name",list.getString(id));
+            JSONObject group=new JSONObject().put("name",list.getString(id)).put("avatar",avatars().optInt(id,0));
             if(id.equals("main"))group.put("options",options());
             for(String suffix:PARTS)group.put("categories"+suffix,
                 prefs("category_customizations").getString("account_"+scope+suffix,"{}"));
@@ -74,15 +93,18 @@ final class TvHouse {
     static void commit(SharedPreferences.Editor e)throws Exception{if(!e.commit())throw new IOException();}
     synchronized void apply(Household.Snapshot incoming,boolean link)throws Exception{
         boolean copyLayout=link||mirror();
-        JSONObject names=new JSONObject();
-        if(!incoming.layout.has("main")||incoming.layout.length()!=1)throw new IOException();
+        JSONObject names=new JSONObject(),icons=new JSONObject();
+        if(!incoming.layout.has("main")||incoming.layout.length()>MAX)throw new IOException();
         String generation=link?UUID.randomUUID().toString():meta.getString("generation","");
         SharedPreferences.Editor config=tv.edit(),categories=prefs("category_customizations").edit();
         List<SharedPreferences.Editor> watches=new ArrayList<>();
         for(String id:Household.keys(incoming.layout)){
             if(!id.equals("main")&&!id.matches("[a-f0-9-]{36}"))throw new IOException();
             JSONObject group=incoming.layout.getJSONObject(id);
-            names.put(id,group.getString("name"));
+            String name=group.getString("name").trim();
+            int avatar=group.optInt("avatar",0);
+            if(name.isEmpty()||name.length()>24||avatar<0||avatar>=6)throw new IOException();
+            names.put(id,name);icons.put(id,avatar);
             String target=link?account+"_mirror_"+generation+(id.equals("main")?"":"_profile_"+id):scope(id);
             SharedPreferences store=prefs("watch_"+target);
             SharedPreferences.Editor watch=store.edit();watches.add(watch);
@@ -115,20 +137,20 @@ final class TvHouse {
             Collections.sort(live,(x,y)->Long.compare(data.optLong("live/"+y),data.optLong("live/"+x)));
             config.putString("recent_"+target,android.text.TextUtils.join(",",live.subList(0,Math.min(12,live.size()))));
         }
-        if(link)commit(meta.edit().putString("backup",profiles().toString()).putString("prior",selected())
+        if(link)commit(meta.edit().putString("backup",profiles().toString()).putString("oldIcons",avatars().toString()).putBoolean("oldReady",ready()).putString("prior",selected())
                 .putString("settingsBackup",options().toString()));
         for(SharedPreferences.Editor e:watches)commit(e);
         commit(categories);commit(config);
         SharedPreferences.Editor end=meta.edit().putLong("rev",incoming.rev);
-        if(copyLayout)end.putString("profiles",names.toString());
-        if(link)end.putString("role","mirror").putString("generation",generation).putString("selected","main");
+        if(copyLayout)end.putString("profiles",names.toString()).putString("avatars",icons.toString());
+        if(link)end.putBoolean("set191",true).putString("role","mirror").putString("generation",generation).putString("selected","main");
         commit(end);
     }
     synchronized void restore()throws Exception{
         if(!meta.contains("backup"))throw new IOException();
         commit(tv.edit().putString("lastMirrorOptions/"+account,options().toString()));
         commitOptions(new JSONObject(meta.getString("settingsBackup","{}")));
-        commit(meta.edit().putString("profiles",meta.getString("backup","")).putString("selected",meta.getString("prior","main"))
+        commit(meta.edit().putBoolean("set191",meta.getBoolean("oldReady",false)).putString("avatars",meta.getString("oldIcons","{}")).remove("oldIcons").remove("oldReady").putString("profiles",meta.getString("backup","")).putString("selected",meta.getString("prior","main"))
             .remove("generation").remove("role").remove("rev").remove("backup").remove("prior").remove("settingsBackup"));
     }
     private void commitOptions(JSONObject opts)throws Exception{

@@ -323,7 +323,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         if(!playingKey.isEmpty()&&library!=null){
-            out.putString("media_key",playingKey);out.putString("media_owner",cacheIdentity);
+            out.putString("media_key",playingKey);out.putString("media_owner",watchAccount());
         }
     }
     private String restoringAccount="";
@@ -339,8 +339,11 @@ public final class MainActivity extends Activity {
             if(!existingLogin)edit.putStringSet("legacy_unassigned_stars",new HashSet<>(preferences.getStringSet("favourites",Collections.emptySet())));
             edit.remove("favourites").apply();
         }
+        house.start(this::afterSetup);
+    }
+    private void afterSetup(){
         if(foreground)GuideReminders.activate(this,watchAccount());
-        if(!restoreKey.isEmpty()&&cacheIdentity.equals(restoringAccount)){
+        if(!restoreKey.isEmpty()&&watchAccount().equals(restoringAccount)){
             String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
         }else {showHome();}
     }
@@ -725,7 +728,7 @@ public final class MainActivity extends Activity {
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
-            options.addView(ui.action("Household sync",()->house.show()),margins(-1,46,4));
+            options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
                 ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
