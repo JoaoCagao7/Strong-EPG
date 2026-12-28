@@ -37,7 +37,14 @@ final class TvHouse {
         if(!profiles().has(id))throw new IOException();
         commit(meta.edit().putString("selected",id).putBoolean("set191",true));
     }
+    int band(String id){return meta.getInt("band/"+scope(id),0);}
+    String lockKey(){return "parent/"+scope("main");}
     void saveProfile(String id,String name,int avatar)throws Exception{
+        saveProfile(id,name,avatar,id==null?0:band(id));
+    }
+    void saveProfile(String id,String name,int avatar,int level)throws Exception{
+        if(level!=0&&(!KidsRules.valid(level)||!meta.contains(lockKey())||"main".equals(id)))throw new IOException();
+        if(id!=null&&level!=band(id))throw new IOException();
         JSONObject list=profiles(),icons=avatars();
         name=name.trim();
         if(mirror()||name.isEmpty()||name.length()>24||name.matches(".*[\\p{Cntrl}].*")||avatar<0||avatar>=6)throw new IOException();
@@ -47,7 +54,7 @@ final class TvHouse {
         }else if(!list.has(id))throw new IOException();
         for(String k:Household.keys(list))if(!k.equals(id)&&list.getString(k).equalsIgnoreCase(name))throw new IOException();
         commit(meta.edit().putString("profiles",list.put(id,name).toString()).putString("avatars",icons.put(id,avatar).toString())
-            .putBoolean("named191",true).putString("selected",id));
+            .putInt("band/"+scope(id),level).putBoolean("named191",true).putString("selected",id));
     }
     static boolean historyKey(String k){
         int i=k.indexOf('/');
@@ -65,7 +72,9 @@ final class TvHouse {
         for(String id:Household.keys(list)){
             String scope=scope(id);
             JSONObject group=new JSONObject().put("name",list.getString(id)).put("avatar",avatars().optInt(id,0));
-            if(id.equals("main"))group.put("options",options());
+            group.put("band",band(id));
+            if(id.equals("main"))group.put("options",options()).put("parent",meta.getString(lockKey(),""))
+                .put("revision",meta.getLong("revision193/"+scope,0)).put("approved",new JSONObject(meta.getString("approved193/"+scope,"{}")));
             for(String suffix:PARTS)group.put("categories"+suffix,
                 prefs("category_customizations").getString("account_"+scope+suffix,"{}"));
             List<String> stars=new ArrayList<>(tv.getStringSet("favourites/"+scope,Collections.emptySet()));
@@ -98,6 +107,11 @@ final class TvHouse {
         String generation=link?UUID.randomUUID().toString():meta.getString("generation","");
         SharedPreferences.Editor config=tv.edit(),categories=prefs("category_customizations").edit();
         List<SharedPreferences.Editor> watches=new ArrayList<>();
+        SharedPreferences.Editor end=meta.edit().putLong("rev",incoming.rev);
+        String proof=incoming.layout.getJSONObject("main").optString("parent","");
+        if(!proof.isEmpty()&&!proof.matches("[a-f0-9-]{36}:[A-Za-z0-9+/]{43}="))throw new IOException();
+        if(!link&&mirror()&&meta.contains(lockKey())&&proof.isEmpty())throw new IOException();
+        if(!link&&!incoming.layout.has(selected()))throw new IOException();
         for(String id:Household.keys(incoming.layout)){
             if(!id.equals("main")&&!id.matches("[a-f0-9-]{36}"))throw new IOException();
             JSONObject group=incoming.layout.getJSONObject(id);
@@ -106,6 +120,19 @@ final class TvHouse {
             if(name.isEmpty()||name.length()>24||avatar<0||avatar>=6)throw new IOException();
             names.put(id,name);icons.put(id,avatar);
             String target=link?account+"_mirror_"+generation+(id.equals("main")?"":"_profile_"+id):scope(id);
+            int level=group.has("band")?group.getInt("band"):0;
+            if(level!=0&&(!KidsRules.valid(level)||id.equals("main")||proof.isEmpty()))throw new IOException();
+            if(!link&&profiles().has(id)&&band(id)!=level)throw new IOException();
+            if(copyLayout){
+                end.putInt("band/"+target,level);
+                if(id.equals("main")){
+                    if(!proof.isEmpty())end.putString("parent/"+target,proof);
+                    long stamp=group.optLong("revision",0);
+                    JSONObject allowed=group.optJSONObject("approved");
+                    if(stamp<meta.getLong("revision193/"+target,0)||stamp>0&&allowed==null)throw new IOException();
+                    end.putLong("revision193/"+target,stamp).putString("approved193/"+target,allowed==null?"{}":allowed.toString());
+                }
+            }
             SharedPreferences store=prefs("watch_"+target);
             SharedPreferences.Editor watch=store.edit();watches.add(watch);
             if(copyLayout){
@@ -141,7 +168,6 @@ final class TvHouse {
                 .putString("settingsBackup",options().toString()));
         for(SharedPreferences.Editor e:watches)commit(e);
         commit(categories);commit(config);
-        SharedPreferences.Editor end=meta.edit().putLong("rev",incoming.rev);
         if(copyLayout)end.putString("profiles",names.toString()).putString("avatars",icons.toString());
         if(link)end.putBoolean("set191",true).putString("role","mirror").putString("generation",generation).putString("selected","main");
         commit(end);

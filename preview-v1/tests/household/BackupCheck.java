@@ -12,6 +12,31 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
+                TwoTvs.check(FamilyFeed.due(1,21600001)&&!FamilyFeed.due(1,21600000)&&FamilyFeed.due(0,1));
+                LibraryPage.Entry test=new LibraryPage.Entry("Sample","12","Movie","","mp4","","3");
+                test.catalogueYear="2020";test.groupName="EN - KIDS";
+                JSONObject rules=new JSONObject().put(FamilyFeed.key(test),new org.json.JSONArray("[2,\"2020\"]"));
+                TwoTvs.check(FamilyFeed.level(test,rules)==2);
+                test.catalogueYear="2021";TwoTvs.check(FamilyFeed.level(test,rules)==5);
+                test.adult=true;TwoTvs.check(FamilyFeed.level(test,rules)==4);
+                android.util.Log.i("HouseCheck","PASS schedule, approval and edition guards");
+                KidsCheck.main(new String[0]);
+                TvHouse primaryTest=new TvHouse(this,"parentTest"),mirrorTest=new TvHouse(this,"childTest");
+                primaryTest.saveProfile("main","Test",0);
+                try{primaryTest.saveProfile(null,"Child",2,1);throw new AssertionError();}catch(java.io.IOException expected){}
+                primaryTest.meta.edit().putString(primaryTest.lockKey(),java.util.UUID.randomUUID()+":"+android.util.Base64.encodeToString(new byte[32],2)).commit();
+                primaryTest.saveProfile(null,"Child",2,1);
+                primaryTest.meta.edit().putString("approved193/parentTest",rules.toString()).putLong("revision193/parentTest",9).commit();
+                String child=primaryTest.selected();Household.Snapshot family=primaryTest.snapshot();
+                mirrorTest.apply(family,true);
+                TwoTvs.check(mirrorTest.band(child)==1&&mirrorTest.meta.contains(mirrorTest.lockKey()));
+                TwoTvs.check(mirrorTest.meta.getString("approved193/"+mirrorTest.scope("main"),"").equals(rules.toString()));
+                mirrorTest.confirm(child);
+                primaryTest.confirm("main");mirrorTest.apply(primaryTest.snapshot(),false);
+                TwoTvs.check(mirrorTest.selected().equals(child)&&mirrorTest.band(child)==1);
+                family.layout.getJSONObject(child).put("band",0);
+                try{mirrorTest.apply(family,false);throw new AssertionError();}catch(java.io.IOException expected){}
+                android.util.Log.i("HouseCheck","PASS PIN required, independent selection and no child promotion");
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
