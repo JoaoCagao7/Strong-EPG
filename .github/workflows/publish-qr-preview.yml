@@ -1,0 +1,40 @@
+name: Publish signed QR preview
+on:
+  push:
+    branches: [streamnova-household]
+    paths: ['.github/workflows/publish-qr-preview.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'Publish approved QR preview separately'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.9.1-preview1
+      SOURCE: '264a36c8fb0d4e1f342c3883c06ffe62e978f3e6'
+      SHA256: 01f6ea94d458442d0eccb2602aad9966ea38cacf3e719431889d2fc9d9c64baf
+    steps:
+      - name: Verify the tested APK, publish as prerelease and compare both download paths
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          before=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+          gh api "repos/$repo/git/blobs/b771abc5fc6bdfa931d2d16cf49adef17fe1961d" --jq .content | base64 -d > tv.apk
+          echo "$SHA256  tv.apk" | sha256sum -c -
+          sdk=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$sdk" verify --print-certs tv.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: d4b04659d58c143443422061686ee829cc47744c27774d2c687f74c342a96a2a'
+          "$(dirname "$sdk")/aapt" dump badging tv.apk > info
+          grep -F "package: name='net.streamnova.tv.preview' versionCode='49' versionName='1.9.1-preview.1'" info
+          grep '^leanback-launchable-activity:' info
+          if ! gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
+            gh release create "$TAG" tv.apk --repo "$repo" --target "$SOURCE" --prerelease --latest=false \
+              --title "StreamNova TV 1.9.1 Preview 1" --notes "Separate StreamNova Preview app. In Settings → Account choose Export catalogue to phone. Use the QR code on a trusted home network. Experimental profiles, sync and Kids filters are incomplete. Do not rely on this build for parental controls."
+          fi
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$repo/releases/download/$TAG/tv.apk" -o public.apk
+          cmp tv.apk public.apk
+          test "$before" = "$(gh api "repos/$repo/releases/latest" --jq .tag_name)"
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$repo/releases/latest/download/tv.apk" -o stable.apk
+          gh api "repos/$repo/contents/updates/stable.json?ref=streamnova-tv-app" --jq .content | base64 -d > stable.json
+          echo "$(jq -r .sha256 stable.json)  stable.apk" | sha256sum -c -
