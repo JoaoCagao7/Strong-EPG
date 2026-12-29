@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versionCode": 49,
-  "version": "1.9.1",
-  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.9.1/StreamNovaTV-v1.9.1.apk",
-  "sha256": "d517994ab092fa195c4e5fbb261caa345a436374d8db491986b6fa012aabd523",
-  "notes": "Create an adult profile and choose an avatar. Use Single TV for local viewing. For multiple TVs, set up one Primary TV first, then select Secondary TV on the others using the same login."
+  "versionCode": 50,
+  "version": "1.9.2",
+  "apkUrl": "https://github.com/JoaoCagao7/Strong-EPG/releases/download/streamnova-tv-v1.9.2/StreamNovaTV-v1.9.2.apk",
+  "sha256": "e5ed17fa9db57c1f97f8501556217608f746db3617c5c993949e8721beeb4a94",
+  "notes": "Live TV retries after prolonged buffering and remembers when you turn subtitles off. Rewind cleanup runs in the background. SHIELD uses system voice search when available. Login and channel refresh errors hide connection details."
 }
