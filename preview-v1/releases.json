@@ -1,9 +1,9 @@
 [
   [
-    52,
-    "1.9.2-preview.1",
-    "Profiles and Kids preview",
-    "Test Kids profiles, age bands, PIN controls and QR catalogue export. Parent Review changes are not synced to TVs yet."
+    49,
+    "1.9.1",
+    "Adult profiles and TV sync",
+    "Create an adult profile and choose an avatar. Use Single TV for local viewing. For multiple TVs, set up one Primary TV first, then select Secondary TV on the others using the same login."
   ],
   [
     48,

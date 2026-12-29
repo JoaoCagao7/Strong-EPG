@@ -12,15 +12,6 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
-                PhoneCheck.main(new String[]{getCacheDir().getPath()});
-                String sample="http://192.168.1.123:56789/0123456789abcdef0123456789abcdef0123";
-                android.graphics.Bitmap qr=PhoneExport.qr(sample);
-                int[] pixels=new int[420*420];qr.getPixels(pixels,0,420,0,0,420,420);
-                com.google.zxing.RGBLuminanceSource source=new com.google.zxing.RGBLuminanceSource(420,420,pixels);
-                com.google.zxing.BinaryBitmap image=new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(source));
-                TwoTvs.check(sample.equals(new com.google.zxing.qrcode.QRCodeReader().decode(image).getText()));
-                android.util.Log.i("HouseCheck","PASS QR decode and single use file transfer");
-                KidsCheck.main(new String[0]);
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
@@ -29,7 +20,20 @@ public final class BackupCheck extends Activity {
                 kitchen.prefs("watch_kitchen").edit().putLong("recent/Movie/1",20).putLong("position/Movie/1",80).commit();
                 SharedPreferences cats=kitchen.prefs("category_customizations");
                 cats.edit().putString("account_kitchen","{\"order\":[\"CA\",\"US\"]}").putString("account_basement","{\"hidden\":[\"CA\"]}").commit();
-                kitchen.meta.edit().putString(kitchen.lockKey(),"test").commit();kitchen.add("Test",2);String other=kitchen.selected();
+                TwoTvs.check(kitchen.profiles().length()==1&&basement.profiles().length()==1);
+                cats.edit().putString("account_kitchen/movies","{\"hidden\":[\"123\"]}")
+                    .putString("account_kitchen/series","{\"order\":[\"X\",\"Y\"]}").commit();
+                kitchen.prefs("watch_kitchen").edit().putBoolean("fav/Movie/1",true).commit();
+                TwoTvs.check(!kitchen.ready());
+                kitchen.saveProfile("main","Chris",3);
+                kitchen.meta.edit().putBoolean("read191",true).commit();kitchen.confirm("main");
+                TwoTvs.check(kitchen.ready()&&kitchen.scope("main").equals("kitchen"));
+                try{kitchen.saveProfile(null," chris ",1);throw new AssertionError();}catch(java.io.IOException expected){}
+                try{kitchen.saveProfile(null,"   ",2);throw new AssertionError();}catch(java.io.IOException expected){}
+                kitchen.saveProfile(null,"Alex",2);
+                String adult=kitchen.selected();
+                TwoTvs.check(!adult.equals("main"));
+                TwoTvs.check(!kitchen.prefs("watch_"+kitchen.scope(adult)).contains("position/Movie/1"));
                 Household.Snapshot a=kitchen.snapshot(),b=basement.snapshot();
                 a.layout.getJSONObject("main").getJSONObject("options").put("autoplay",false);
                 String pw=Household.secret(),primaryKey=Household.secret();
@@ -38,20 +42,50 @@ public final class BackupCheck extends Activity {
                 a=kitchenApi.sync(a,primaryKey,true);
                 basement.apply(secondaryApi.sync(b,null,false),true);
                 TwoTvs.check(kitchenApi.sync(a,primaryKey,false).history.getJSONObject("main").getLong("position/Movie/1")==30);
-                TwoTvs.check(basement.band(other)==2);
                 String target=basement.scope("main");
                 TwoTvs.check(!target.equals("basement")&&basement.mirror());
                 TwoTvs.check(basement.tv.getStringSet("favourites/"+target,null).contains("K"));
                 TwoTvs.check(cats.getString("account_"+target,"").equals(cats.getString("account_kitchen","")));
                 TwoTvs.check(!basement.tv.getBoolean("autoplay",true)&&basement.tv.getInt("picture_mode",0)==2);
                 TwoTvs.check(basement.prefs("watch_"+target).getLong("position/Movie/1",0)==30);
-                TwoTvs.check(!basement.prefs("watch_"+basement.scope(other)).contains("position/Movie/1"));
+                TwoTvs.check(basement.prefs("watch_"+target).getBoolean("fav/Movie/1",false));
+                for (String part:TvHouse.PARTS)
+                    TwoTvs.check(cats.getString("account_"+target+part,"").equals(cats.getString("account_kitchen"+part,"")));
+                basement.prefs("watch_"+target).edit().putLong("changed/Movie/1",90).putLong("position/Movie/1",12).commit();
+                Household.Snapshot sent=secondaryApi.sync(basement.snapshot(),null,false);
+                kitchen.apply(kitchenApi.sync(a,primaryKey,false),false);
+                TwoTvs.check(kitchen.prefs("watch_kitchen").getLong("position/Movie/1",0)==12);
+                TwoTvs.check(sent.layout.length()==2);
+                TwoTvs.check(basement.profiles().getString(adult).equals("Alex")&&basement.avatars().getInt(adult)==2);
+                TwoTvs.check(!basement.prefs("watch_"+basement.scope(adult)).contains("position/Movie/1"));
+                try{basement.saveProfile(null,"Extra",1);throw new AssertionError();}catch(java.io.IOException expected){}
                 basement.restore();
                 TwoTvs.check(basement.scope("main").equals("basement")&&basement.tv.getBoolean("autoplay",false));
                 TwoTvs.check(basement.tv.getStringSet("favourites/basement",null).contains("B"));
                 TwoTvs.check(cats.getString("account_basement","").contains("hidden"));
                 TwoTvs.check(basement.prefs("watch_basement").getLong("position/Movie/1",0)==30);
-                android.util.Log.i("HouseCheck","PASS mirror, profiles, kids, merge, local tuning, restore");
+                Household.Remote live=new Household.Remote(HouseMenu.SERVICE);
+                String synthetic=Household.secret(),pw2=Household.secret(),proof=Household.secret();
+                Household primary=new Household(synthetic,pw2,live);
+                Household secondary=new Household(synthetic,pw2,live);
+                Household.Snapshot sample=kitchen.snapshot();
+                // The live synthetic account has no connection to the local test server's revision.
+                Household.Snapshot seeded=primary.sync(new Household.Snapshot(sample.layout,sample.history,0),proof,true);
+                try {
+                    Household.Snapshot linked=secondary.sync(new Household.Snapshot(b.layout,new JSONObject(),0),null,false);
+                    TwoTvs.check(linked.layout.getJSONObject(adult).getInt("avatar")==2);
+                    linked.history.getJSONObject(adult).put("changed/Movie/22",123).put("position/Movie/22",456);
+                    secondary.sync(linked,null,false);
+                    Household.Snapshot received=primary.sync(seeded,proof,false);
+                    TwoTvs.check(received.history.getJSONObject(adult).getLong("position/Movie/22")==456);
+                    TwoTvs.check(!received.history.getJSONObject("main").has("position/Movie/22"));
+                }finally{
+                    JSONObject req=new JSONObject().put("access",primary.access);
+                    long rev=live.send(req).getLong("rev");
+                    TwoTvs.check(live.send(req.put("rev",rev).put("owner",proof).put("remove",true)).getBoolean("deleted"));
+                }
+                android.util.Log.i("HouseCheck","Verified remote sync, two adult profiles, encrypted round trip and cleanup");
+                android.util.Log.i("HouseCheck","PASS mirror, media categories, favourites, two-way progress, local tuning, restore");
             }catch(Throwable e){android.util.Log.e("HouseCheck","FAIL",e);}
             finish();
         }).start();

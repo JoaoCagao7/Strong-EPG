@@ -118,6 +118,44 @@ try:
     for apk in apks:
         assert "Success" in adb("install","-r",str(apk))
         start()
+        if not baseline and apk == apks[-1] and label == "1.9.1":
+            # Android TV uses remote navigation, including on devices without touch.
+            visible("Set up your TVs",timeout=35)
+            visible("Kids profiles are coming in 1.9.2",timeout=10)
+            key("DPAD_CENTER")
+            visible("Primary TV",timeout=12)
+            visible("Secondary TV",timeout=10)
+            assert focus()=="Single TV",focus()
+            key("DPAD_CENTER")
+            visible("Create your adult profile",timeout=12)
+            def hide_keyboard():
+                if "mInputShown=true" in adb("shell","dumpsys","input_method"):
+                    key("BACK")
+                    time.sleep(.6)
+            hide_keyboard()
+            assert focus()=="Profile name",focus()
+            key("DPAD_DOWN")
+            assert focus()=="Star",focus()
+            key("DPAD_RIGHT")
+            assert focus()=="Diamond",focus()
+            key("DPAD_CENTER")
+            visible("Avatar   •   Diamond",timeout=10)
+            assert focus()=="Save profile",focus()
+            key("DPAD_CENTER")
+            visible("Create your adult profile",timeout=10)
+            assert focus()=="Profile name",focus()
+            adb("shell","input","text","Taylor")
+            hide_keyboard()
+            visible("Taylor",timeout=10)
+            key("DPAD_DOWN")
+            assert focus()=="Diamond",focus()
+            key("DPAD_DOWN")
+            assert focus()=="Save profile",focus()
+            key("DPAD_CENTER")
+            visible("Explore Sports",timeout=20)
+            print("Required notice, three TV roles, blank-name rejection, adult name and avatar passed.",flush=True)
+            adb("shell","am","force-stop","net.streamnova.tv")
+            start()
         visible("Explore Sports")
         visible("My favourites")
         visible("QA Channel","QA Channel, Schedule unavailable")
@@ -162,7 +200,7 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1"):
         releases=json.loads(Path("preview-v1/releases.json").read_text())
         assert releases[0][:2]==[int(os.environ["STREAMNOVA_VERSION_CODE"]),os.environ["STREAMNOVA_VERSION"]]
         def unread_entry(index):
@@ -196,7 +234,7 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1"):
         visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()
