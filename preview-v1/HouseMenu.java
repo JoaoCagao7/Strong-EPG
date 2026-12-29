@@ -1,7 +1,6 @@
 package net.streamnova.tv;
 
 import android.app.Dialog;
-import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,7 +25,6 @@ final class HouseMenu {
     private final Runnable cycle=new Runnable(){
         public void run(){
             if(closed)return;
-            if(host.family!=null)host.family.tick();
             if(home.ready()&&!home.role().equals("off")&&dialog==null)sync("auto");
             timer.postDelayed(this,120000);
         }
@@ -83,73 +81,15 @@ final class HouseMenu {
     static final String[] icons={"★","◆","●","▲","♥","☀"};
     static final String[] iconNames={"Star","Diamond","Circle","Peak","Heart","Sun"};
     static final int[] colors={0xffa92a49,0xff3055aa,0xff027366,0xff7243a3,0xffbc412a,0xff966400};
-    boolean protectedHome(){return home.meta.contains(home.lockKey());}
-    int level(){return home.band(home.selected());}
-    private void pin(String first,Runnable ok,Runnable cancel){
-        boolean setup=!protectedHome();
-        EditText field=new EditText(host);
-        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
-        new AlertDialog.Builder(host).setTitle(!setup?"Parent PIN":first==null?"Create a four-digit parent PIN":"Confirm parent PIN")
-            .setView(field).setOnCancelListener(d->cancel.run()).setNegativeButton("Cancel",(d,i)->cancel.run())
-            .setPositiveButton("Continue",(d,i)->{
-                String code=field.getText().toString();
-                if(!code.matches("[0-9]{4}")||(first!=null&&!first.equals(code))){
-                    toast("Check the four digits and try again.");cancel.run();return;
-                }
-                if(setup&&first==null){pin(code,ok,cancel);return;}
-                if(home.meta.getLong("retry",0)>System.currentTimeMillis()){
-                    toast("Please wait before trying again.");cancel.run();return;
-                }
-                String key=home.lockKey(),stored=home.meta.getString(key,"");
-                io.execute(()->{
-                    try{
-                        String salt=setup?UUID.randomUUID().toString():stored.split(":")[0];
-                        javax.crypto.spec.PBEKeySpec spec=new javax.crypto.spec.PBEKeySpec(code.toCharArray(),
-                            salt.getBytes(java.nio.charset.StandardCharsets.UTF_8),150000,256);
-                        byte[] hash=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
-                        spec.clearPassword();
-                        String proof=salt+":"+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP);
-                        host.runOnUiThread(()->{
-                            if(closed||host.isFinishing())return;
-                            if(!key.equals(home.lockKey())||!stored.equals(home.meta.getString(key,""))){cancel.run();return;}
-                            if(setup||java.security.MessageDigest.isEqual(stored.getBytes(java.nio.charset.StandardCharsets.UTF_8),proof.getBytes(java.nio.charset.StandardCharsets.UTF_8))){
-                                if(home.meta.edit().putString(key,proof).remove("attempts").remove("retry").commit())ok.run();
-                                else cancel.run();
-                            }else{
-                                int n=home.meta.getInt("attempts",0)+1;
-                                home.meta.edit().putInt("attempts",n).putLong("retry",n<5?0:System.currentTimeMillis()+60000).apply();
-                                toast("Incorrect PIN");cancel.run();
-                            }
-                        });
-                    }catch(Exception e){host.runOnUiThread(()->{if(!closed){toast("PIN unavailable");cancel.run();}});}
-                });
-            }).show();
-    }
-    void kids(){
-        note("Create an adult profile first. Add Kids profiles and a parent PIN in Settings under Account.");
-    }
-    void addKid(){
-        Runnable choose=()->{
-            page("Choose a Kids profile",this::show);
-            note("Each age group includes the younger groups. Unknown titles stay hidden.");
-            TextView first=action("Little Kids   •   G",()->edit(null,false,false,1));
-            action("Kids   •   PG",()->edit(null,false,false,2));
-            action("Older Kids   •   PG-13",()->edit(null,false,false,3));
-            present(first);
-        };
-        pin(null,choose,()->{});
-    }
     void start(Runnable ready){
         opening=true;onStart=ready;
         if(!home.ready()){memo();return;}
-        try{if(protectedHome()||home.profiles().length()>1)picker();else enter();}
+        try{if(home.profiles().length()>1)picker();else enter();}
         catch(Exception e){failed("Could not open profiles. Restart StreamNova.");}
     }
     void enter(){
         if(!home.ready()) {memo();return;}
         dismiss();
-        if(host.family!=null)host.family.tick();
         if(opening){opening=false;Runnable next=onStart;onStart=null;next.run();}
         else host.houseChanged(true);
         if(!home.role().equals("off"))timer.postDelayed(()->{if(!closed&&dialog==null)sync("auto");},1000);
@@ -158,7 +98,6 @@ final class HouseMenu {
         page("Set up your TVs",null);
         note("Using more than one TV? Set up one Primary TV first. Sign in with the same StreamNova account on each other TV and choose Secondary TV.");
         note("The primary controls profiles, categories, favourites and shared settings. Watch history and resume points sync both ways. Single TV keeps everything on this device.");
-        kids();
         present(action("I understand",()->{home.meta.edit().putBoolean("read191",true).apply();roles();}));
     }
     void roles(){
@@ -181,10 +120,8 @@ final class HouseMenu {
         if(primary){sync("create");return;}
         try{home.confirm(home.selected());enter();}catch(Exception e){failed("Could not save setup.");}
     }
-    void edit(String id,boolean primary,boolean initial){edit(id,primary,initial,0);}
-    void edit(String id,boolean primary,boolean initial,int age){
-        page(age>0?KidsRules.NAMES[age]:initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
-        if(age==0)kids();else note("Choose a name and avatar. The parent PIN protects access to older profiles.");
+    void edit(String id,boolean primary,boolean initial){
+        page(initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
         name.setTextColor(0xffffffff);name.setHintTextColor(0xffc5c6cd);name.setTextSize(19);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
@@ -210,7 +147,7 @@ final class HouseMenu {
         TextView save=action("Save profile",()->{
             if(name.getText().toString().trim().isEmpty()){toast("Enter a profile name.");name.requestFocus();return;}
             if(choice[0]<0){toast("Choose an avatar first.");marks[0].requestFocus();return;}
-            try{home.saveProfile(id,name.getText().toString(),choice[0],age);}
+            try{home.saveProfile(id,name.getText().toString(),choice[0]);}
             catch(Exception e){toast("Use a unique name of up to 24 characters.");return;}
             if(initial)finishLocal(primary);else enter();
         });save.setId(View.generateViewId());
@@ -263,51 +200,40 @@ final class HouseMenu {
         for(TextView mark:marks)mark.setOnKeyListener(arrows);
         paint.run();present(name);
     }
-    boolean isPicking(){return opening;}
     void picker(){
         try{
-            boolean child=level()!=0;
-            page("Who’s watching?",opening?null:child?this::dismiss:this::show);
+            page("Who’s watching?",opening?null:this::show);
             JSONObject profiles=home.profiles(),avatars=home.avatars();
             List<String> ids=Household.keys(profiles);ids.remove("main");ids.add(0,"main");
-            int min=4;
-            for(String id:ids)if(KidsRules.valid(home.band(id)))min=Math.min(min,home.band(id));
-            final int youngest=min==4?0:min;
             TextView first=null;
             for(String id:ids){
-                int icon=avatars.optInt(id,0),target=home.band(id);
-                boolean gate=KidsRules.needsPin(protectedHome(),opening,level(),youngest,target);
-                String label=icons[icon]+"     "+profiles.getString(id)+(target==0?"":"   •   "+KidsRules.NAMES[target])+(gate?"   •   PIN":"");
-                TextView b=action(label,()->{
-                    Runnable choose=()->{
-                        try{home.confirm(id);enter();}catch(Exception e){toast("Could not select profile.");}
-                    };
-                    if(gate)pin(null,choose,()->{});else choose.run();
+                int icon=avatars.optInt(id,0);
+                TextView b=action(icons[icon]+"     "+profiles.getString(id),()->{
+                    try{home.confirm(id);enter();}catch(Exception e){toast("Could not select profile.");}
                 });
                 if(first==null||id.equals(home.selected()))first=b;
             }
-            if(!home.mirror()&&ids.size()<TvHouse.MAX&&!protectedHome())action("+ Add adult profile",()->edit(null,false,false));
+            if(!home.mirror()&&ids.size()<TvHouse.MAX)action("+ Add adult profile",()->edit(null,false,false));
             present(first);
         }catch(Exception e){failed("Could not read profiles.");}
     }
     void show(){
-        if(opening||level()!=0){picker();return;}
+        if(opening){picker();return;}
         try{
             page("Profiles and TV sync",null);
             note((home.mirror()?"Secondary TV":home.role().equals("primary")?"Primary TV":"Single TV")+"   •   "+home.profiles().getString(home.selected()));
             TextView first=action("Switch profile",this::picker);
             if(!home.mirror()){
                 if(home.profiles().length()<TvHouse.MAX)action("Add adult profile",()->edit(null,false,false));
-                if(home.profiles().length()<TvHouse.MAX)action("Add Kids profile",this::addKid);
                 action("Edit current profile",()->edit(home.selected(),false,false));
             }else note("Add or edit profiles on the primary TV.");
-            if(home.role().equals("off"))action("Set up TV sync",()->{if(protectedHome())pin(null,this::memo,()->{});else memo();});
+            if(home.role().equals("off"))action("Set up TV sync",this::memo);
             else action("Sync now",()->sync("now"));
             if(home.mirror())action("Disconnect secondary TV",()->{
                 page("Restore this TV?",this::show);
                 note("Your original local setup and history will return. This does not change the primary TV.");
                 present(action("Disconnect and restore",()->{
-                    try{home.restore();if(home.ready()){opening=true;onStart=()->host.houseChanged(true);picker();}else{opening=true;onStart=()->host.houseChanged(true);memo();}}
+                    try{home.restore();if(home.ready())enter();else{opening=true;onStart=()->host.houseChanged(true);memo();}}
                     catch(Exception e){failed("Cannot restore the original setup.");}
                 }));
             });
@@ -357,16 +283,12 @@ final class HouseMenu {
                         }
                         if(link||create||result.rev>before.rev||!result.history.toString().equals(before.history.toString())||
                                 !result.layout.toString().equals(before.layout.toString())){
-                            boolean hadPin=protectedHome();
                             home.apply(result,link);
-                            if(!link&&!hadPin&&protectedHome()){
-                                opening=true;onStart=()->host.houseChanged(true);picker();return;
-                            }
                             if(create){
                                 TvHouse.commit(home.meta.edit().putString("role","primary").putBoolean("set191",true));
                                 enter();return;
                             }
-                            if(link){opening=true;onStart=()->host.houseChanged(true);picker();return;}
+                            if(link){picker();return;}
                             host.houseChanged(false);
                         }
                         if(!auto){dismiss();toast("Sync complete");}

@@ -271,10 +271,7 @@ public final class MainActivity extends Activity {
         onTrimMemory(TRIM_MEMORY_COMPLETE);
     }
 
-    private KidsPage kidsPage;
-    private boolean restricted(){return house!=null&&(house.isPicking()||house.level()!=0);}
     private void showHome(){
-        if(restricted())return;
         screen=Screen.HOME;grid=null;
         List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
         Set<String> restricted=new HashSet<>();
@@ -319,7 +316,6 @@ public final class MainActivity extends Activity {
     }
     void markMedia(LibraryPage.Entry e){playingKey=e.key();}
     void openMedia(String key,boolean autoplay){
-        if(restricted())return;
         if(lineup==null){restoreKey=key;restoreAuto=autoplay;return;}
         navigate(key.startsWith("Movie/")?Screen.MOVIES:Screen.SERIES);
         library.openSaved(key.substring(key.indexOf('/')+1),autoplay);
@@ -332,8 +328,8 @@ public final class MainActivity extends Activity {
     }
     private String restoringAccount="";
     private void initialPage(boolean existingLogin){
-        if(kidsPage!=null){kidsPage.close();kidsPage=null;}if(family!=null)family.closed=true;if(house!=null)house.close();
-        house=new HouseMenu(this,cacheIdentity);family=new FamilyFeed(this,house,client,mediaWorker);house.resume();
+        if(house!=null)house.close();
+        house=new HouseMenu(this,cacheIdentity);house.resume();
         // The 1.6 channel stars were device-wide. Only the previously signed-in
         // playlist can claim them, once, before switching to per-playlist storage.
         if(preferences.contains("favourites")){
@@ -346,7 +342,6 @@ public final class MainActivity extends Activity {
         house.start(this::afterSetup);
     }
     private void afterSetup(){
-        if(restricted()){restoreKey="";houseChanged(true);return;}
         if(foreground)GuideReminders.activate(this,watchAccount());
         if(!restoreKey.isEmpty()&&watchAccount().equals(restoringAccount)){
             String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
@@ -361,7 +356,6 @@ public final class MainActivity extends Activity {
     private NavigationRail rail;
     boolean inForeground(){return foreground;}
     private void mount(View body){
-        if(restricted())return;
         FrameLayout shell=new FrameLayout(this){
             @Override public void requestChildFocus(View child,View focused){
                 super.requestChildFocus(child,focused);
@@ -389,7 +383,6 @@ public final class MainActivity extends Activity {
             }).show();
     }
     private void navigate(Screen to){
-        if(restricted())return;
         if(grid!=null)grid.savePosition();
         pendingMatch=null;
         if(to!=Screen.SPORTS)sportsPage=null;
@@ -610,7 +603,6 @@ public final class MainActivity extends Activity {
         else if(screen==Screen.SPORTS)showSports();
     }
     @Override public void onBackPressed(){
-        if(restricted()){house.picker();return;}
         if(rail!=null&&rail.isAttachedToWindow()&&rail.exit())return;
         if(grid!=null&&rail!=null){focusActiveTab();return;}
         if(lineup!=null&&screen!=Screen.HOME){navigate(Screen.HOME);return;}
@@ -622,11 +614,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(restricted())return;
-        if(request==FamilyFeed.SAVE||request==FamilyFeed.OPEN){
-            if(family!=null&&result==RESULT_OK&&data!=null)family.file(request,data.getData());
-            return;
-        }
         if(request==SearchPad.VOICE&&library!=null)library.voice(result==RESULT_OK?data:null);
         if(request==LibraryPage.EPISODE_REQUEST){
             if(library!=null)library.returnEpisode(result==RESULT_OK);
@@ -742,9 +729,8 @@ public final class MainActivity extends Activity {
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
-            if(!house.home.mirror())options.addView(ui.action("Family catalogue • Preview",()->family.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();family.closed=true;house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.
@@ -937,26 +923,15 @@ public final class MainActivity extends Activity {
                 });
     }
     void playbackPaused(String account){if(house!=null)house.playbackPaused(account);}
-    FamilyFeed family;
     private HouseMenu house;
     String watchAccount(){return house==null?cacheIdentity:house.scope();}
     boolean mirrored(){return house!=null&&house.locked();}
     void houseChanged(boolean switching){
         categorySettings=null;invalidateSports();
-        if(switching||restricted()){
-            GuideReminders.stop();
-            if(kidsPage!=null){kidsPage.close();kidsPage=null;}
-            if(library!=null){library.close();library=null;}
-            status=null;rail=null;activeTab=null;sportsPage=null;playingKey="";manageRequest++;
-            playerHost=new java.lang.ref.WeakReference<>(null);
-            if(!restricted())GuideReminders.activate(this,watchAccount());
+        if(switching){
+            GuideReminders.stop();GuideReminders.activate(this,watchAccount());
             playbackCategory=null;tuneList=Collections.emptyList();pendingMatch=null;
             if(grid!=null)grid.cancelSave();grid=null;
-            if(restricted()){
-                screen=Screen.HOME;
-                kidsPage=new KidsPage(this,house,client,mediaWorker);
-                kidsPage.show(lineup);return;
-            }
             navigate(Screen.HOME);
         }else if(screen==Screen.HOME&&foreground)showHome();
     }
@@ -964,7 +939,6 @@ public final class MainActivity extends Activity {
     private boolean launchingLive;
     private void play(Models.Channel channel){play(channel,false);}
     private void play(Models.Channel channel,boolean preview) {
-        if(restricted())return;
         GuideReminders.activate(this,watchAccount());
         remember(channel.id);
         playerHost=new java.lang.ref.WeakReference<>(this);
@@ -1075,7 +1049,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();foreground=true;if(house!=null)house.resume();warmGuide();
-        if(lineup!=null&&!restricted())GuideReminders.activate(this,watchAccount());
+        if(lineup!=null)GuideReminders.activate(this,watchAccount());
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
         refreshTimer.post(refreshTick);
@@ -1088,6 +1062,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         refreshTimer.removeCallbacks(refreshTick);
-        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(kidsPage!=null){kidsPage.close();kidsPage=null;}if(family!=null)family.closed=true;if(house!=null)house.close();super.onDestroy();
+        if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(house!=null)house.close();super.onDestroy();
     }
 }

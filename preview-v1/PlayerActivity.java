@@ -891,13 +891,6 @@ public final class PlayerActivity extends Activity {
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
         if(mediaKey(event))return true;
         int key=event.getKeyCode();MainActivity host=MainActivity.playerHost.get();
-        if(getIntent().getBooleanExtra("kid_session",false)&&!vod()){
-            if(key==KeyEvent.KEYCODE_BACK){
-                if(event.getAction()==KeyEvent.ACTION_UP)finish();
-                return true;
-            }
-            return mediaKey(event)||super.dispatchKeyEvent(event);
-        }
         if(miniGuide!=null){
             if(key==KeyEvent.KEYCODE_BACK||liveMenu!=null&&key==KeyEvent.KEYCODE_DPAD_RIGHT){
                 if(event.getAction()==KeyEvent.ACTION_UP)toggleLiveMenu();
