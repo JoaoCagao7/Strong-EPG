@@ -1,0 +1,53 @@
+import json,os,subprocess,time,threading
+from pathlib import Path
+import tv_fixture as tv
+from urllib.parse import urlsplit,parse_qs
+tv.PACKAGE="net.streamnova.tv.design.dev"
+screen=Path(os.environ["RUNNER_TEMP"])/"screens"
+class Demo(tv.Fixture):
+    def do_GET(self):
+        url=urlsplit(self.path)
+        name=parse_qs(url.query).get("action",[""])[0]
+        if url.path!="/player_api.php" or not name or name.startswith("get_live"):
+            return super().do_GET()
+        titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
+        if name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
+        elif name in ("get_vod_streams","get_series"):
+            data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
+        else:data={}
+        body=json.dumps(data).encode()
+        self.send_response(200);self.send_header("Content-type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
+server=tv.ThreadingHTTPServer(("127.0.0.1",18888),Demo)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+def key(*names):
+    for n in names:
+        tv.adb("shell","input","keyevent","KEYCODE_"+n);time.sleep(.32)
+def photo(name):
+    time.sleep(.65)
+    (screen/(name+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
+    print(name,"captured")
+def see(*labels):tv.visible(*labels,timeout=25)
+try:
+    tv.start();see("Sign in");photo("login")
+    tv.type_in("Username","demo");tv.type_in("Password","sample");tv.visible("Sign in",click=True)
+    see("I understand");key("DPAD_CENTER");see("Single TV");key("DPAD_CENTER")
+    see("Profile name");photo("profile")
+    tv.adb("shell","input","text","Alex")
+    if "mInputShown=true" in tv.adb("shell","dumpsys","input_method"):key("BACK")
+    key("DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER","DPAD_CENTER")
+    see("Explore Sports");time.sleep(3);photo("home")
+    key("DPAD_LEFT");photo("navigation")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Browse all");time.sleep(3);photo("movies")
+    key("BACK");see("Explore Sports")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Browse all");time.sleep(2);photo("series")
+    key("BACK");see("Explore Sports")
+    key("DPAD_RIGHT","DPAD_CENTER")
+    see("QA Channel","QA Channel, Schedule unavailable");photo("guide")
+    print("Design preview smoke passed")
+except Exception:
+    photo("check")
+    print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-1800:])
+    raise
+finally:server.shutdown()

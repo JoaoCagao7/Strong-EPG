@@ -1,0 +1,82 @@
+name: StreamNova design preview
+on:
+  push:
+    branches: [streamnova-tv-app]
+    paths: ['preview-v2/**', '.github/workflows/design-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-design-only
+  cancel-in-progress: true
+jobs:
+  private:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract original Android project
+        run: tar -xJf StreamNovaTV-source.tar.xz
+      - name: Apply v0.2 login fix
+        run: python3 scripts/test-v02.py
+      - name: Apply v0.3 loading diagnostics
+        run: python3 scripts/test-v03.py
+      - name: Apply v0.4 category paging
+        run: python3 scripts/test-v04.py
+      - name: Apply v0.5 caches and playback fallbacks
+        run: |
+          python3 scripts/test-v05.py
+          cp app-v05/LineupCache.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
+          cp app-v05/GuideRepository.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
+          cp app-v05/PlayerActivity.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
+      - name: Apply v0.6 playback network configuration
+        run: python3 scripts/test-v06.py
+      - name: Apply v0.7 live HLS player
+        run: python3 scripts/test-v07.py
+      - name: Apply v0.8 EPG and category customizations
+        run: |
+          python3 scripts/test-v08.py
+          cp app-v08/GuideRepository.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
+          cp app-v08/CategorySettings.java StreamNovaTV/app/src/main/java/net/streamnova/tv/
+      - name: Apply v0.9 in-app updater
+        run: python3 scripts/test-v09.py
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Assemble isolated design preview and emulator fixtures
+        run: |
+          python3 preview-v1/apply.py StreamNovaTV
+          python3 preview-v2/apply.py StreamNovaTV
+          gradle --no-daemon -p StreamNovaTV :app:assembleRelease :app:assembleDebug
+      - name: Verify and sign preview only
+        env:
+          KEYSTORE_B64: ${{ secrets.STREAMNOVA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STREAMNOVA_KEYSTORE_PASSWORD }}
+        run: bash preview-v2/sign.sh
+      - name: Keep encrypted device build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova-2-device
+          path: ${{ runner.temp }}/design.cms
+          retention-days: 3
+          if-no-files-found: error
+      - name: Android TV remote and screen checks
+        run: bash preview-v2/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Nova-2-screens
+          path: ${{ runner.temp }}/screens/*.png
+          retention-days: 3
+

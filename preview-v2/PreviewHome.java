@@ -1,0 +1,262 @@
+package net.streamnova.tv;
+
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import net.streamnova.tv.LibraryPage.Entry;
+
+final class PreviewHome extends TvDesign {
+    private static final int[] SCENES={R.drawable.sport_home_soccer,R.drawable.sport_home_hockey,R.drawable.sport_home_nfl,R.drawable.sport_racing};
+    private static final int[] COLOURS={0xff39373e,0xff571523,0xff27282d,0xff35212b,0xff262832,0xff391523};
+    private final int cardHeight;
+    private final List<LinearLayout> lanes=new ArrayList<>();
+    interface ShelfWatch {void play(Models.Channel channel,List<Models.Channel> list);}
+    interface Watch {void play(Models.Channel channel);}
+    TextView progress;
+    private final MainActivity host;
+    private final WatchHistory history;
+    private final int cardWidth;
+    private final List<String> recentMedia=new ArrayList<>(),unfinished=new ArrayList<>();
+    private final Map<String,List<ImageView>> needsArt=new HashMap<>();
+    private final Map<String,Entry> cached=new HashMap<>();
+    PreviewHome(MainActivity activity){
+        super(activity);host=activity;history=new WatchHistory(host,host.watchAccount());
+        android.content.res.Configuration screen=context.getResources().getConfiguration();
+        cardWidth=(screen.screenWidthDp-117)/5-8;
+        cardHeight=Math.min(cardWidth*9/16,screen.screenHeightDp*17/100);
+        CategorySettings movies=host.mediaPrefs(true),shows=host.mediaPrefs(false);
+        Catalogue.Data films=host.catalogue(true).peek(),series=host.catalogue(false).peek();
+        for(String key:history.store.getAll().keySet()){
+            if(!key.startsWith("recent/Movie/")&&!key.startsWith("recent/Series/"))continue;
+            String k=key.substring(7),name=name(k);
+            boolean film=k.startsWith("Movie/");
+            if(name.isEmpty()||Discovery.adult(name)||(film?movies:shows).hidden(history.store.getString("category/"+k,"")))continue;
+            Catalogue.Data data=film?films:series;
+            if(data!=null){
+                Entry item=data.index.get(k.substring(k.indexOf('/')+1));
+                if(item==null||!item.safe()||(film?movies:shows).hidden(item.category))continue;
+                cached.put(k,item);
+            }
+            recentMedia.add(k);
+        }
+        Collections.sort(recentMedia,(a,b)->Long.compare(history.recent(b),history.recent(a)));
+        for(String k:recentMedia)if(history.resumable(k,media(k))&&unfinished.size()<12)unfinished.add(k);
+    }
+    private String media(String k){return k.startsWith("Movie/")?k:history.lastEpisode(k);}
+    private String name(String k){return Entry.cleanTitle(history.store.getString("name/"+k,""));}
+    private String art(String k){return cached.containsKey(k)?cached.get(k).image():history.store.getString("art/"+k,"");}
+    private final class Banner extends FrameLayout implements Runnable {
+        private final ImageView[] art={new ImageView(host),new ImageView(host)};
+        private final LinearLayout indicators=new LinearLayout(host);
+        private final boolean animate=!TvPerformance.reduceMotion(host);
+        private int scene;
+        private final String[] names={"Football","Hockey","American football","Motorsport"};
+        private final TextView title=label(names[0],44,WHITE,true);
+        Banner(){
+            super(host);
+            int width=context.getResources().getConfiguration().screenWidthDp-70;
+            for(ImageView layer:art){
+                layer.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                addView(layer,new FrameLayout.LayoutParams(dp(width*.94f),-1,Gravity.END));
+            }
+            art[0].setImageResource(SCENES[0]);
+            View fade=new View(host);
+            fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{INK,0xdf060609,0x77060609,0x14060609,0x00060609}));
+            addView(fade,new FrameLayout.LayoutParams(dp(width*.94f),-1,Gravity.END));
+            View base=new View(host);
+            base.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                    new int[]{INK,0x5509090c,0x0009090c}));
+            addView(base,new FrameLayout.LayoutParams(-1,dp(122),Gravity.BOTTOM));
+            indicators.setGravity(Gravity.CENTER_VERTICAL);
+            if(animate)indicate();
+        }
+        private void indicate(){
+            indicators.removeAllViews();
+            for(int i=0;i<SCENES.length;i++){
+                View dot=new View(host);dot.setBackground(shape(i==scene?0xffef2241:0xff8a8a92,0));
+                item(indicators,dot,i==scene?24:5,4);
+            }
+        }
+        void postpone(){
+            removeCallbacks(this);
+            if(animate&&isAttachedToWindow()&&hasWindowFocus()&&isShown())postDelayed(this,12000);
+        }
+        @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);postpone();}
+        @Override protected void onDetachedFromWindow(){
+            removeCallbacks(this);for(ImageView layer:art)layer.animate().cancel();
+            super.onDetachedFromWindow();
+        }
+        @Override public void run(){
+            if(!isShown()||!hasWindowFocus()||!host.inForeground())return;
+            scene=(scene+1)%SCENES.length;title.setText(names[scene]);Glass.entrance(title);
+            ImageView next=art[scene%2];
+            next.setImageResource(SCENES[scene]);
+            if(scene%2==1)next.setAlpha(0f);
+            art[1].animate().alpha(scene%2).setDuration(560).start();
+            indicate();postpone();
+        }
+    }
+    View build(List<Models.Channel> favourites,List<Models.Channel> recent,GuideRepository guide,
+               Runnable grid,Runnable choose,Runnable sports,ShelfWatch watch){
+        Banner hero=new Banner();
+        LinearLayout page=new LinearLayout(context){
+            @Override public boolean dispatchKeyEvent(KeyEvent e){
+                if(e.getAction()==KeyEvent.ACTION_DOWN)hero.postpone();
+                int key=e.getKeyCode();
+                if(key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return super.dispatchKeyEvent(e);
+                if(e.getAction()==KeyEvent.ACTION_DOWN){
+                    for(int i=0;i<lanes.size();i++)if(lanes.get(i).hasFocus()){
+                        int dest=i+(key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1);
+                        if(dest>=0&&dest<lanes.size()){
+                            LinearLayout lane=lanes.get(dest);
+                            int index=lanes.get(i).indexOfChild(lanes.get(i).getFocusedChild());
+                            lane.getChildAt(Math.max(0,Math.min(index,lane.getChildCount()-1))).requestFocus();
+                        }
+                        break;
+                    }
+                }
+                return true;
+            }
+        };
+        page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(INK);
+        int height=context.getResources().getConfiguration().screenHeightDp;
+        page.addView(hero,-1,dp(Math.max(247,Math.round(height*.57f))));
+        ScrollView viewport=new ScrollView(context);
+        viewport.setFillViewport(true);viewport.setVerticalScrollBarEnabled(false);
+        viewport.addView(page);
+        LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);
+        copy.setPadding(dp(28),dp(20),0,0);hero.addView(copy,-1,-1);
+        LinearLayout brand=wordmark(17);
+        FrameLayout.LayoutParams logo=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.START);
+        logo.leftMargin=dp(24);logo.topMargin=dp(7);hero.addView(brand,logo);
+        progress=label("",12,MIST,true);progress.setPadding(dp(10),0,dp(10),0);
+        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,dp(32),Gravity.TOP|Gravity.END);badge.rightMargin=dp(114);badge.topMargin=dp(7);hero.addView(progress,badge);
+        TextView tag=label("SPORTS   /   SPOTLIGHT",11,ICE,true);tag.setLetterSpacing(.18f);
+        copy.addView(tag,-2,dp(22));
+        hero.title.setSingleLine();hero.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        copy.addView(hero.title,-1,dp(56));
+        TextView sub=label("Find broadcasts and upcoming games",15,MIST,false);
+        sub.setGravity(Gravity.TOP);copy.addView(sub,-1,dp(37));
+        LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
+        TextView cta=primary("Explore Sports",sports);
+        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(WHITE);cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
+        item(buttons,action("Live TV",grid),93,38);
+        item(buttons,action("Movies",()->host.browseLibrary(true)),93,38);
+        item(buttons,action("Series",()->host.browseLibrary(false)),93,38);
+        for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
+            if(on)viewport.smoothScrollTo(0,0);
+        });
+        copy.addView(hero.indicators,-2,dp(35));
+        LinearLayout rows=column();rows.setPadding(dp(22),0,0,dp(20));page.addView(rows);
+        if(!unfinished.isEmpty()){
+            LinearLayout continuing=row(rows,"Continue Watching");
+            for(String k:unfinished)mediaTile(continuing,k,true);
+        }
+        if(favourites.isEmpty()){
+            LinearLayout empty=new LinearLayout(context);lanes.add(empty);
+            empty.setGravity(Gravity.CENTER_VERTICAL);empty.setPadding(dp(4),0,0,0);rows.addView(empty,-1,dp(49));
+            LinearLayout choice=new LinearLayout(context);choice.setGravity(Gravity.CENTER_VERTICAL);
+            choice.addView(label("My favourites",17,WHITE,true),dp(144),-1);
+            TextView add=action("☆   Choose favourite channels",choose);choice.addView(add,dp(248),dp(37));
+            empty.addView(choice,-2,-1);
+            // Keep the directional focus target on the actual button.
+            lanes.set(lanes.size()-1,choice);
+            choice.removeViewAt(0);empty.addView(label("My favourites",17,WHITE,true),0,new LinearLayout.LayoutParams(dp(144),-1));
+        }
+        else channels(rows,"My favourites",favourites,guide,watch);
+        if(!recent.isEmpty()||!recentMedia.isEmpty())channels(rows,"Recently watched",recent,guide,watch);
+
+        if(!needsArt.isEmpty()){
+            String account=host.watchAccount();
+            for(boolean movie:new boolean[]{true,false}){
+                Set<String> ids=new HashSet<>();
+                String type=movie?"Movie/":"Series/";
+                for(String key:needsArt.keySet())if(key.startsWith(type))ids.add(key.substring(type.length()));
+                if(ids.isEmpty())continue;
+                Catalogue catalogue=host.catalogue(movie);
+                ChannelArt.recover(catalogue,ids,page,images->{
+                    if(!page.isAttachedToWindow()||!account.equals(host.watchAccount()))return;
+                    for(Map.Entry<String,String> entry:images.entrySet()){
+                        String key=type+entry.getKey();
+                        List<ImageView> views=needsArt.get(key);
+                        if(views!=null)for(ImageView view:views)
+                            if(view.getDrawable()==null)ChannelArt.history(account,key,entry.getValue(),view);
+                    }
+                });
+            }
+        }
+        page.post(()->{if(page.isAttachedToWindow()){cta.requestFocus();hero.postpone();}});
+        Glass.entrance(viewport);
+        return viewport;
+    }
+    private LinearLayout row(LinearLayout parent,String title){
+        TextView head=label(title,17,WHITE,true);head.setPadding(dp(4),0,0,0);parent.addView(head,-1,dp(33));
+        HorizontalScrollView scroll=new HorizontalScrollView(context);scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout list=new LinearLayout(context);lanes.add(list);list.setPadding(dp(3),dp(3),dp(4),dp(5));scroll.addView(list);parent.addView(scroll);
+        return list;
+    }
+    private FrameLayout tile(LinearLayout list,String image,String title,String sub,String mediaKey){
+        boolean channel=mediaKey==null;
+        FrameLayout box=new FrameLayout(context);focus(box,TILE);spotlight(box);box.setPadding(dp(3),dp(3),dp(3),dp(3));
+        item(list,box,cardWidth,cardHeight);
+        ImageView picture=new ImageView(context);picture.setScaleType(channel?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
+        int colour=COLOURS[list.indexOfChild(box)%COLOURS.length];
+        GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{colour,0xff131217});
+        panel.setCornerRadius(dp(10));picture.setBackground(panel);picture.setClipToOutline(true);
+        if(channel)picture.setPadding(dp(5),dp(1),dp(5),dp(29));
+        if(channel)ChannelArt.load(image,picture);
+        else{
+            ChannelArt.history(host.watchAccount(),mediaKey,image,picture);
+            if(image==null||image.isEmpty()){
+                if(!needsArt.containsKey(mediaKey))needsArt.put(mediaKey,new ArrayList<>());
+                needsArt.get(mediaKey).add(picture);
+            }
+        }
+        box.addView(picture,-1,-1);
+        LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(5),0,dp(5),dp(5));
+        caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xe0060609,0x8709090c,0x0009090c}));
+        TextView heading=label(title,13,WHITE,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine();caption.addView(heading);
+        if(!sub.isEmpty()){TextView detail=label(sub,11,WHITE,false);detail.setGravity(Gravity.CENTER);detail.setSingleLine();caption.addView(detail);}
+        box.addView(caption,new FrameLayout.LayoutParams(-1,dp(47),Gravity.BOTTOM));
+        return box;
+    }
+    private void mediaTile(LinearLayout row,String key,boolean resume){
+        String sub=history.episodeLabel(key);
+        if(sub.isEmpty()&&!resume)sub=key.startsWith("Movie/")?"Movie":"Series";
+        FrameLayout box=tile(row,art(key),name(key),sub,key);
+        box.setContentDescription((resume?"Continue Watching":"Recently watched")+", "+name(key));
+        box.setOnClickListener(v->host.openMedia(key,resume));
+        box.setOnLongClickListener(v->{host.openMedia(key,false);return true;});
+        int percent=history.percent(media(key));
+        if(percent>0&&percent<100)box.addView(meter(percent),new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM));
+    }
+    private void channels(LinearLayout rows,String title,List<Models.Channel> channels,GuideRepository guide,ShelfWatch watch){
+        boolean mixed=title.equals("Recently watched");
+        if(channels.isEmpty()&&!mixed)return;
+        LinearLayout row=row(rows,title);
+        Map<String,Models.Channel> stations=new HashMap<>();Map<String,Long> times=new HashMap<>();
+        for(Models.Channel c:channels){
+            stations.put(c.id,c);times.put(c.id,context.getSharedPreferences("tv_settings",0).getLong("tuned/"+host.watchAccount()+"/"+c.id,0));
+        }
+        List<String> ids=new ArrayList<>();for(Models.Channel c:channels)ids.add(c.id);
+        if(mixed){
+            for(String k:recentMedia){ids.add(k);times.put(k,history.recent(k));if(ids.size()>32)break;}
+            Collections.sort(ids,(a,b)->Long.compare(times.get(b),times.get(a)));
+        }
+        for(String id:ids){
+            if(mixed&&row.getChildCount()>=16)break;
+            Models.Channel ch=stations.get(id);
+            if(ch==null){mediaTile(row,id,false);continue;}
+            String show=guide.nowText(ch);
+            FrameLayout box=tile(row,ch.logo,ch.display,"Schedule unavailable".equals(show)?"":show,null);
+            box.setContentDescription(ch.display+", "+show);
+            Models.Programme p=host.programmeAt(ch,System.currentTimeMillis());
+            if(p!=null)box.addView(meter((int)(100*(System.currentTimeMillis()-p.start)/Math.max(1,p.end-p.start))),
+                    new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM));
+            box.setOnLongClickListener(v->{host.channelOptions(ch,()->watch.play(ch,channels),mixed);return true;});
+            box.setOnClickListener(v->watch.play(ch,channels));
+        }
+    }
+}
