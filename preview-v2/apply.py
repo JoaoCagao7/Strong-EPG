@@ -14,6 +14,7 @@ change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'ne
 change(gradle,"versionCode 53","versionCode 20001")
 change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.1'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
+for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)

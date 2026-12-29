@@ -395,6 +395,7 @@ public final class MainActivity extends Activity {
                 else{navigate(i==1?Screen.MOVIES:Screen.SERIES);library.showFavourites();}
             }).show();
     }
+    void openSearch(){navigate(Screen.SEARCH);}
     void browseLibrary(boolean films){navigate(films?Screen.MOVIES:Screen.SERIES);}
     private void navigate(Screen to){
         if(grid!=null)grid.savePosition();

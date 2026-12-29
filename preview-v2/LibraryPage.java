@@ -125,8 +125,9 @@ final class LibraryPage extends TvDesign {
             LinearLayout card=column();card.setPadding(dp(3),dp(3),dp(3),dp(3));
             focus(card,TILE);spotlight(card);
             FrameLayout frame=new FrameLayout(context);frame.setBackground(shape(TILE,0));frame.setClipToOutline(true);
-            TextView fallback=label(title.name,13,MIST,true);fallback.setMaxLines(4);fallback.setGravity(Gravity.CENTER);
-            frame.addView(fallback,-1,-1);
+            frame.setBackground(Glass.surface(context,0xff401622,0xff130d11,0x32ffffff,12));
+            ImageView fallback=new ImageView(context);fallback.setImageResource(R.drawable.tv_icon);
+            fallback.setAlpha(.45f);frame.addView(fallback,new FrameLayout.LayoutParams(dp(50),dp(50),Gravity.CENTER));
             ImageView img=new ImageView(context);img.setScaleType(ImageView.ScaleType.CENTER_CROP);
             frame.addView(img,-1,-1);ChannelArt.load(title.art,img);
             card.addView(frame,-1,dp(Math.round(width*1.32f)));

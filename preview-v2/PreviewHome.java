@@ -51,7 +51,7 @@ final class PreviewHome extends TvDesign {
         private final LinearLayout indicators=new LinearLayout(host);
         private final boolean animate=!TvPerformance.reduceMotion(host);
         private int scene;
-        private final String[] names={"Football","Hockey","American football","Motorsport"};
+        private final String[] names={"Soccer","Hockey","Football","Motorsport"};
         private final TextView title=label(names[0],44,WHITE,true);
         Banner(){
             super(host);
@@ -142,14 +142,18 @@ final class PreviewHome extends TvDesign {
         LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
         TextView cta=primary("Explore Sports",sports);
         cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(WHITE);cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
-        item(buttons,action("Live TV",grid),93,38);
-        item(buttons,action("Movies",()->host.browseLibrary(true)),93,38);
-        item(buttons,action("Series",()->host.browseLibrary(false)),93,38);
+        item(buttons,action("Search",host::openSearch),96,38);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });
         copy.addView(hero.indicators,-2,dp(35));
         LinearLayout rows=column();rows.setPadding(dp(22),0,0,dp(20));page.addView(rows);
+        LinearLayout gateways=new LinearLayout(context);lanes.add(gateways);
+        gateways.setPadding(dp(2),dp(2),dp(14),dp(12));
+        rows.addView(gateways,-1,dp(Math.max(99,Math.round(height*.205f))));
+        portal(gateways,"Live TV",R.drawable.collection_0,grid);
+        portal(gateways,"Movies",R.drawable.collection_1,()->host.browseLibrary(true));
+        portal(gateways,"Series",R.drawable.collection_2,()->host.browseLibrary(false));
         if(!unfinished.isEmpty()){
             LinearLayout continuing=row(rows,"Continue Watching");
             for(String k:unfinished)mediaTile(continuing,k,true);
@@ -190,6 +194,20 @@ final class PreviewHome extends TvDesign {
         page.post(()->{if(page.isAttachedToWindow()){cta.requestFocus();hero.postpone();}});
         Glass.entrance(viewport);
         return viewport;
+    }
+    private void portal(LinearLayout lane,String name,int asset,Runnable open){
+        FrameLayout key=new FrameLayout(context);key.setContentDescription(name);
+        focus(key,TILE);spotlight(key);key.setOnClickListener(v->open.run());
+        key.setPadding(dp(3),dp(3),dp(3),dp(3));
+        FrameLayout surface=new FrameLayout(context);
+        surface.setBackground(shape(TILE,0));surface.setClipToOutline(true);
+        ImageView image=new ImageView(context);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setImageResource(asset);surface.addView(image,-1,-1);
+        TextView label=label(name,22,WHITE,true);label.setPadding(dp(17),0,0,0);
+        label.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x99100b10,0x09000000}));
+        surface.addView(label,-1,-1);key.addView(surface,-1,-1);
+        LinearLayout.LayoutParams position=new LinearLayout.LayoutParams(0,-1,1);position.rightMargin=dp(9);
+        lane.addView(key,position);
     }
     private LinearLayout row(LinearLayout parent,String title){
         TextView head=label(title,17,WHITE,true);head.setPadding(dp(4),0,0,0);parent.addView(head,-1,dp(33));

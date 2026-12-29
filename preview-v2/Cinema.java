@@ -57,6 +57,11 @@ final class Cinema extends TvDesign {
         frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
             new int[]{INK,0xff190d13,0xff390c1b}));
         ImageView art=new ImageView(context);
+        if(e.image()==null||e.image().isEmpty()){
+            ImageView still=new ImageView(context);still.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            still.setImageResource(e.type.equals("Movie")?R.drawable.collection_1:R.drawable.collection_2);
+            still.setAlpha(.57f);frame.addView(still,-1,-1);
+        }
         art.setId(HERO_ART);
         frame.addView(art,new FrameLayout.LayoutParams(-1,-1));
         refreshArt(frame,e);

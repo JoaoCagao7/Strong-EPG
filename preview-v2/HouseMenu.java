@@ -135,13 +135,17 @@ final class HouseMenu {
         TextView[] marks=new TextView[icons.length];
         Runnable paint=()->{
             for(int i=0;i<marks.length;i++){
-                TextView mark=marks[i];mark.setBackground(tile(colors[i],mark.hasFocus()?0xffffffff:i==choice[0]?0xffff4b63:0));
+                TextView mark=marks[i];mark.setBackground(tile(0xff251f26,mark.hasFocus()?0xffffffff:i==choice[0]?0xffff4b63:0));
                 mark.setSelected(i==choice[0]);mark.setAlpha(mark.hasFocus()||i==choice[0]?1f:.73f);
             }
             hint.setText(choice[0]<0?"Choose an avatar":"Avatar   •   "+iconNames[choice[0]]);
         };
         for(int i=0;i<marks.length;i++){
-            TextView mark=marks[i]=new TextView(host);mark.setText(icons[i]);mark.setTextSize(27);mark.setGravity(Gravity.CENTER);
+            TextView mark=marks[i]=new TextView(host);mark.setGravity(Gravity.CENTER);
+            Avatar emblem=new Avatar(host,i,colors[i],icons[i]);emblem.setBounds(0,0,dp(39),dp(39));
+            android.text.SpannableString glyph=new android.text.SpannableString(" ");
+            glyph.setSpan(new android.text.style.ImageSpan(emblem),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            mark.setText(glyph);
             mark.setId(View.generateViewId());mark.setTextColor(0xffffffff);mark.setFocusable(true);mark.setContentDescription(iconNames[i]);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(mark,lp);
         }
