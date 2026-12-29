@@ -1,16 +1,21 @@
 # StreamNova TV roadmap
 
-Approved December 28, 2026. Keep this release order unless the project owner explicitly changes it. The owner cancelled Kids profiles, parental controls and the catalogue dashboard. On December 29, 2026, the owner cancelled Web 1.0. Android 2.0.0 is next. Check the current release feed and project branches for implementation status before resuming work.
+Approved December 28, 2026. Keep this release order unless the project owner explicitly changes it. The owner cancelled Kids profiles, parental controls and the catalogue dashboard. On December 29, 2026, the owner cancelled Web 1.0. Complete Android 1.9.2 maintenance before the 2.0.0 redesign. Check the current release feed and project branches for implementation status before resuming work.
 
 | Order | Release | Scope | Status at approval |
 | --- | --- | --- | --- |
 | 1 | Android 1.9.1 | Adult profiles and TV sync | Released |
-| 2 | Android 2.0.0 | Full Android TV redesign | Next |
-| 3 | Admin 1.0 | Private administration portal and remote diagnostics | Planned |
+| 2 | Android 1.9.2 | Playback and reliability | In progress |
+| 3 | Android 2.0.0 | Full Android TV redesign | Next |
+| 4 | Admin 1.0 | Private administration portal and remote diagnostics | Planned |
 
 ## 1.9.1 — Adult profiles and TV sync
 
 Keep required adult profile setup, multiple adult profiles and the Single TV, Primary TV and Secondary TV choices. The primary manages shared settings and favourites. Viewing progress syncs both ways.
+
+## 1.9.2 — Maintenance
+
+Keep VPN use optional. Preserve automatic routing with and without a VPN. Never require a VPN for sign-in or playback. Address prolonged Live TV stalls, rewind cleanup, subtitle preferences, SHIELD voice search and sensitive connection errors. Verify the update from 1.9.1 without resetting profiles or TV sync.
 
 ## 2.0.0 — Android TV redesign
 
