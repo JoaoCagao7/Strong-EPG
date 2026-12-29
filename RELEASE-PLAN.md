@@ -2,7 +2,7 @@
 
 The primary TV controls category order and visibility, favourites and shared playback preferences. A mirrored TV can send watch progress back. Its original local setup is retained for restoration. Sync is opt-in.
 
-This preview has its own application ID to protect existing installs. It is based on the last household build before Kids. The regular release stays on 1.9.0. Profile selection, Kids controls, catalogue export and the review integration are reserved for 1.9.2.
+This preview has its own application ID to protect existing installs. The released app supports adult profiles and TV sync.
 
 ## Verification
 

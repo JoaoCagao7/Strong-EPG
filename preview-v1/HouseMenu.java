@@ -81,8 +81,6 @@ final class HouseMenu {
     static final String[] icons={"★","◆","●","▲","♥","☀"};
     static final String[] iconNames={"Star","Diamond","Circle","Peak","Heart","Sun"};
     static final int[] colors={0xffa92a49,0xff3055aa,0xff027366,0xff7243a3,0xffbc412a,0xff966400};
-    void kids(){text("Kids profiles are coming in 1.9.2",19,0xffffaab6,true);
-        note("All profiles can access the full library. Please wait for the next update before creating profiles for children.");}
     void start(Runnable ready){
         opening=true;onStart=ready;
         if(!home.ready()){memo();return;}
@@ -100,7 +98,6 @@ final class HouseMenu {
         page("Set up your TVs",null);
         note("Using more than one TV? Set up one Primary TV first. Sign in with the same StreamNova account on each other TV and choose Secondary TV.");
         note("The primary controls profiles, categories, favourites and shared settings. Watch history and resume points sync both ways. Single TV keeps everything on this device.");
-        kids();
         present(action("I understand",()->{home.meta.edit().putBoolean("read191",true).apply();roles();}));
     }
     void roles(){
@@ -125,7 +122,6 @@ final class HouseMenu {
     }
     void edit(String id,boolean primary,boolean initial){
         page(initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
-        kids();
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
         name.setTextColor(0xffffffff);name.setHintTextColor(0xffc5c6cd);name.setTextSize(19);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
@@ -161,6 +157,47 @@ final class HouseMenu {
             marks[i].setOnClickListener(b->{choice[0]=n;paint.run();save.requestFocus();});
             marks[i].setNextFocusDownId(save.getId());
         }
+        // A single-line EditText can consume the D-pad before focus search runs.
+        // Keep the keyboard closed on entry. Select the field to start typing.
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                |WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+        Runnable toAvatar=()->{
+            android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
+                    host.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if(ime!=null)ime.hideSoftInputFromWindow(name.getWindowToken(),0);
+            marks[Math.max(0,choice[0])].requestFocusFromTouch();
+        };
+        name.setOnEditorActionListener((view,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+            toAvatar.run();return true;
+        });
+        View.OnKeyListener arrows=(view,key,event)->{
+            boolean move=event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0;
+            if(view==name&&key==KeyEvent.KEYCODE_DPAD_DOWN){
+                if(move)toAvatar.run();
+                return true;
+            }
+            if(view==save&&key==KeyEvent.KEYCODE_DPAD_UP){
+                if(move)toAvatar.run();
+                return true;
+            }
+            for(int i=0;i<marks.length;i++){
+                if(view!=marks[i])continue;
+                View target;
+                switch(key){
+                    case KeyEvent.KEYCODE_DPAD_LEFT: target=marks[Math.max(0,i-1)];break;
+                    case KeyEvent.KEYCODE_DPAD_RIGHT: target=marks[Math.min(marks.length-1,i+1)];break;
+                    case KeyEvent.KEYCODE_DPAD_UP: target=name;break;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: target=save;break;
+                    default: return false;
+                }
+                if(move)target.requestFocus();
+                return true;
+            }
+            return false;
+        };
+        name.setOnKeyListener(arrows);save.setOnKeyListener(arrows);
+        for(TextView mark:marks)mark.setOnKeyListener(arrows);
         paint.run();present(name);
     }
     void picker(){
