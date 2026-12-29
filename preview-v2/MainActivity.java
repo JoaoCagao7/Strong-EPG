@@ -162,6 +162,8 @@ public final class MainActivity extends Activity {
         showLogin(error,preferences.getString("server",BuildConfig.DEFAULT_SERVER),"","");
     }
     private void showLogin(String error,String server,String oldUser,String oldPassword) {
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                |android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
         android.widget.FrameLayout root=new android.widget.FrameLayout(this);
         android.widget.ImageView art=new android.widget.ImageView(this);
         art.setImageResource(R.drawable.ribbon);art.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);

@@ -11,6 +11,14 @@ sudo chmod 666 /dev/kvm
 export ANDROID_AVD_HOME="$RUNNER_TEMP/streamnova-avds-${PIE_UPDATER:-false}-${ROUTE_TV:-false}"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n streamnova-upgrade -k "$image" --force
+cat >> "$ANDROID_AVD_HOME/streamnova-upgrade.avd/config.ini" <<'EOF'
+hw.lcd.width=1920
+hw.lcd.height=1080
+hw.lcd.density=320
+hw.initialOrientation=landscape
+hw.keyboard=yes
+showDeviceFrame=no
+EOF
 emulator="$ANDROID_HOME/emulator/emulator"
 "$emulator" -list-avds | grep -Fx streamnova-upgrade
 export ANDROID_SERIAL=emulator-5554
@@ -44,7 +52,7 @@ prepare_display() {
     timeout 10 adb shell input keyevent KEYCODE_WAKEUP &&
     timeout 10 adb shell wm dismiss-keyguard &&
     timeout 10 adb shell wm size 1920x1080 &&
-    timeout 10 adb shell wm density 320
+    timeout 10 adb shell wm density 180
 }
 for attempt in {1..5}; do
   if prepare_display; then break; fi
@@ -54,5 +62,11 @@ done
 
 adb install StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
 adb reverse tcp:18888 tcp:18888
+adb shell settings put secure show_ime_with_hard_keyboard 0
+sleep 4
+prepare_display
+adb shell wm size
+adb shell wm density
+adb shell dumpsys display |grep 'DisplayInfo' |head -c 2400 || true
 mkdir -p "$RUNNER_TEMP/screens"
 PYTHONPATH=scripts python3 -u preview-v2/smoke.py
