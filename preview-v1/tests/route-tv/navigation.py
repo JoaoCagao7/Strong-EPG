@@ -118,10 +118,10 @@ try:
     for apk in apks:
         assert "Success" in adb("install","-r",str(apk))
         start()
-        if not baseline and apk == apks[-1] and label == "1.9.1":
+        if apk == apks[0] and int(json.loads(Path("updates/stable.json").read_text())["versionCode"]) >= 49:
             # Android TV uses remote navigation, including on devices without touch.
             visible("Set up your TVs",timeout=35)
-            visible("Kids profiles are coming in 1.9.2",timeout=10)
+            visible("I understand",timeout=10)
             key("DPAD_CENTER")
             visible("Primary TV",timeout=12)
             visible("Secondary TV",timeout=10)
@@ -200,7 +200,7 @@ try:
         print(report, flush=True)
         assert "ui=ok" in report, report
 
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1","1.9.2"):
         releases=json.loads(Path("preview-v1/releases.json").read_text())
         assert releases[0][:2]==[int(os.environ["STREAMNOVA_VERSION_CODE"]),os.environ["STREAMNOVA_VERSION"]]
         def unread_entry(index):
@@ -234,7 +234,7 @@ try:
         expect_help("Remote shortcuts")
         print("Help guide navigation and independent read flags passed.",flush=True)
     probe("series")
-    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1"):
+    if not baseline and os.environ["STREAMNOVA_VERSION"] in ("1.8.7","1.8.8","1.9.0","1.9.1","1.9.2"):
         visible("Fixture episode synopsis",timeout=12)
     assert movies_requested.is_set()
     movies_ready.set()
