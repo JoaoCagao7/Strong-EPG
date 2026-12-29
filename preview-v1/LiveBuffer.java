@@ -189,8 +189,28 @@ final class LiveBuffer implements Runnable {
         for(File old:expired)old.delete();
         return playlist;
     }
+    // Snapshot before any session creates a directory. Never sweep a newly tuned channel.
+    private static boolean scanned;
+    private static synchronized void cleanup(File parent){
+        if(scanned||parent==null)return;
+        scanned=true;
+        File[] stale=parent.listFiles();
+        if(stale==null||stale.length==0)return;
+        Thread cleaner=new Thread(()->{
+            for(File folder:stale){
+                if(!folder.getName().matches("[0-9a-f-]{36}"))continue;
+                File[] parts=folder.listFiles();
+                if(parts!=null)for(File part:parts)part.delete();
+                folder.delete();
+            }
+        },"Clean previous rewind sessions");
+        cleaner.setPriority(Thread.MIN_PRIORITY);
+        cleaner.start();
+    }
     public void run(){
         try{
+            cleanup(dir.getParentFile());
+            if(closed)return;
             if(!dir.mkdirs())throw new IOException();
             media=source;long last=System.nanoTime();
             while(!closed){

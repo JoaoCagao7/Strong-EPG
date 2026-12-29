@@ -1,5 +1,11 @@
 [
   [
+    50,
+    "1.9.2",
+    "Live TV and playback fixes",
+    "Live TV retries after prolonged buffering and remembers when you turn subtitles off. Rewind cleanup runs in the background. SHIELD uses system voice search when available. Login and channel refresh errors hide connection details."
+  ],
+  [
     49,
     "1.9.1",
     "Adult profiles and TV sync",

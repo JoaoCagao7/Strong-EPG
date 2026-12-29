@@ -19,7 +19,7 @@ def change(path, old, new):
         raise RuntimeError(f"Unexpected source at {path.name}: {old[:65]}")
     path.write_text(text.replace(old,new))
 
-for name in ("MediaFields", "HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
+for name in ("Maintenance", "MediaFields", "HelpCenter", "PerformancePolicy", "TvPerformance", "XtreamClient", "ProviderRoute", "DeviceRoute", "ProviderMedia", "MainActivity", "PlayerActivity", "GuideRepository", "Diagnostics", "LibraryPage",
              "PlaybackTools", "SeekSession", "GridPolicy", "Catalogue", "Discovery", "Cinema", "GuideReminders", "ChannelLabels", "VisibleCategories", "VideoQuality", "SportsListing", "TitleMenu", "Household", "TvHouse", "HouseMenu", "WatchHistory", "ProgrammeBar", "LiveBuffer", "RewindSource", "EpisodeInfo", "EpisodeLookup", "MultiView", "SportsCache", "BulkCategories", "RemoteGrid", "MediaCategories", "SportsFilter", "SportPage", "DetailSheet", "PreviewHome", "PreviewGuide", "TvDesign", "ChannelArt", "NavigationRail", "SearchPad"):
     shutil.copy(overlay/(name+".java"),src/(name+".java"))
 manifest=app/"src/main/AndroidManifest.xml"
@@ -46,8 +46,8 @@ change(src/"CategorySettings.java","compareNames(a.name,b.name)","compareNames(a
 gradle=app/"build.gradle"
 if not production:
     change(gradle,"applicationId 'net.streamnova.tv'","applicationId 'net.streamnova.tv.syncpreview'")
-change(gradle,"versionCode 9","versionCode 49" if production else "versionCode 53")
-change(gradle,"versionName '0.9.0'","versionName '1.9.1'" if production else "versionName '1.9.1-preview.4'")
+change(gradle,"versionCode 9","versionCode 50" if production else "versionCode 53")
+change(gradle,"versionName '0.9.0'","versionName '1.9.2'" if production else "versionName '1.9.1-preview.4'")
 if not production:
     change(app/"src/main/AndroidManifest.xml",'android:label="StreamNova TV"','android:label="StreamNova Sync Preview"')
 shutil.copy(overlay/"ice.webp",resources/"ice.webp")

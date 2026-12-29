@@ -71,6 +71,12 @@ final class SearchPad extends TvDesign {
     }
     private void listen(){
         if(waiting||speech!=null||external)return;
+        // SHIELD remotes can route their microphone through system voice input only.
+        if("NVIDIA".equalsIgnoreCase(android.os.Build.MANUFACTURER)
+                &&android.os.Build.MODEL.toUpperCase(Locale.ROOT).contains("SHIELD")){
+            try{external=true;owner.startActivityForResult(request(),VOICE);return;}
+            catch(ActivityNotFoundException|SecurityException unavailable){external=false;}
+        }
         if(!SpeechRecognizer.isRecognitionAvailable(owner)){systemVoice();return;}
         if(android.os.Build.VERSION.SDK_INT>=23&&owner.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED){

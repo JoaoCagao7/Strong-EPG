@@ -233,7 +233,7 @@ public final class MainActivity extends Activity {
                     }
                 });
             } catch(Exception e) {
-                String error=e.getMessage()==null?"Unable to connect to your TV provider":e.getMessage();
+                String error=Maintenance.message(e,"Unable to connect to your TV provider");
                 runOnUiThread(()->{
                     if(attempt!=connectAttempt)return;
                     connectAttempt++;
@@ -978,7 +978,7 @@ public final class MainActivity extends Activity {
                     if(System.currentTimeMillis() >= nextGuideAttempt && !guide.isFresh(getApplicationContext()))loadGuide(false);
                 });
             } catch(Exception e) {
-                String error=e.getMessage()==null?"Unable to refresh channels":e.getMessage();
+                String error=Maintenance.message(e,"Unable to refresh channels");
                 runOnUiThread(()->{busy=false;setStatus("Refresh failed: "+error);});
             }
         });

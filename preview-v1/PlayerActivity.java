@@ -167,6 +167,23 @@ public final class PlayerActivity extends Activity {
         getIntent().putExtra("watch_length",player.getDuration());
         history.record(getIntent(),position,false);getIntent().putExtra("watch_position",position);
     }
+    private final Maintenance.Recovery recovery=new Maintenance.Recovery();
+    private final Runnable stablePlayback=recovery::reset;
+    private final Runnable reconnectLive=()->{
+        if(player==null||!recovery.claim(!isFinishing()&&this.multi==null,!vod(),playbackStarted,
+                player.getPlaybackState()==Player.STATE_BUFFERING,player.getPlayWhenReady(),scrubbing))return;
+        lastError="Live TV stalled. Reconnecting";
+        player.stop();
+        playOption();
+    };
+    private void monitorLive(){
+        mainHandler.removeCallbacks(reconnectLive);
+        mainHandler.removeCallbacks(stablePlayback);
+        if(player==null||vod()||!playbackStarted||!player.getPlayWhenReady())return;
+        if(player.getPlaybackState()==Player.STATE_BUFFERING)
+            mainHandler.postDelayed(reconnectLive,Maintenance.Recovery.STALL_MS);
+        else if(player.isPlaying())mainHandler.postDelayed(stablePlayback,Maintenance.Recovery.STABLE_MS);
+    }
     private final Runnable slowBufferNotice=()->{
         if(player!=null && playbackStarted &&
                 player.getPlaybackState()==Player.STATE_BUFFERING){
@@ -263,7 +280,7 @@ public final class PlayerActivity extends Activity {
         playerView.setPlayer(player);tools.bind(player);
         buildPanel();
         player.addListener(new Player.Listener(){
-            @Override public void onPlayWhenReadyChanged(boolean ready,int reason){updateSession();}
+            @Override public void onPlayWhenReadyChanged(boolean ready,int reason){updateSession();monitorLive();}
             @Override public void onRenderedFirstFrame(){
                 if(!vod())android.util.Log.i("StreamNovaTune","first frame ms="+(android.os.SystemClock.elapsedRealtime()-openingAt));
             }
@@ -271,6 +288,7 @@ public final class PlayerActivity extends Activity {
                 updateQuality(size.width,size.height);
             }
             @Override public void onIsPlayingChanged(boolean playing){
+                monitorLive();
                 refreshRecap();
                 if(history==null)return;
                 mainHandler.removeCallbacks(checkpoint);
@@ -290,6 +308,7 @@ public final class PlayerActivity extends Activity {
             }
             @Override public void onPlaybackStateChanged(int state) {
                 trackStall(state);
+                if(state!=Player.STATE_READY)monitorLive();
                 if(state==Player.STATE_READY){
                     if(!vod()&&!playbackStarted){
                         long elapsed=android.os.SystemClock.elapsedRealtime()-openingAt;
@@ -297,7 +316,7 @@ public final class PlayerActivity extends Activity {
                         getSharedPreferences("support",0).edit().putString("liveStart",type+" ready in "+elapsed+" ms").apply();
                         android.util.Log.i("StreamNovaTune",type+" ready ms="+elapsed);
                     }
-                    playbackStarted=true;
+                    playbackStarted=true;monitorLive();
                     mainHandler.removeCallbacks(slowBufferNotice);
                     info.setVisibility(View.GONE);
                     playerView.hideController();
@@ -349,6 +368,7 @@ public final class PlayerActivity extends Activity {
             showGuide(MainActivity.playerHost.get());
     }
     private void loadOptions(){
+        recovery.reset();
         options.clear();optionIndex=0;lastError="";
         String[] keys={"url_hls","url_ts","url_alt_hls","url_alt_ts","url"};
         for(boolean hls:new boolean[]{true,false})for(String key:keys){
@@ -443,7 +463,6 @@ public final class PlayerActivity extends Activity {
     private MultiView multi;
     private int session;
     private boolean local;
-    private static final java.util.concurrent.atomic.AtomicBoolean cleaned=new java.util.concurrent.atomic.AtomicBoolean();
     private void stopRecording(){
         session++;local=false;
         if(recording!=null){recording.close();recording=null;}
@@ -462,7 +481,7 @@ public final class PlayerActivity extends Activity {
     private void playOption(){
         if(player==null)return;
         if(!vod()){openingAt=android.os.SystemClock.elapsedRealtime();stallCount=0;stallMillis=stalledAt=lastSeek=0;}
-        playbackStarted=false;updateQuality(0,0);
+        playbackStarted=false;monitorLive();updateQuality(0,0);
         mainHandler.removeCallbacks(slowBufferNotice);
         String url=options.get(optionIndex);
         info.setVisibility(View.VISIBLE);
@@ -476,11 +495,6 @@ public final class PlayerActivity extends Activity {
         final int token=session;
         java.io.File parent=new java.io.File(getCacheDir(),"live-rewind");
         try{
-            if(cleaned.compareAndSet(false,true)){
-                java.io.File[] stale=parent.listFiles();if(stale!=null)for(java.io.File folder:stale){
-                    java.io.File[] parts=folder.listFiles();if(parts!=null)for(java.io.File part:parts)part.delete();folder.delete();
-                }
-            }
             recording=new LiveBuffer(new java.io.File(parent,java.util.UUID.randomUUID().toString()),new java.net.URL(url),minutes,DeviceRoute.get(this),
                 new LiveBuffer.Listener(){
                     public void ready(java.io.File playlist,long windowStart){runOnUiThread(()->{
@@ -969,6 +983,7 @@ public final class PlayerActivity extends Activity {
             player.release();
             player=null;
         }
+        mainHandler.removeCallbacks(reconnectLive);mainHandler.removeCallbacks(stablePlayback);
         if(multi!=null)multi.close();if(banner!=null)banner.dismiss();
     }
 }

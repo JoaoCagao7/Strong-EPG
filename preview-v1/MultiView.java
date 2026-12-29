@@ -47,6 +47,8 @@ final class MultiView extends TvDesign {
             player=new ExoPlayer.Builder(owner,new DefaultRenderersFactory(owner).setEnableDecoderFallback(true))
                 .setMediaSourceFactory(ProviderMedia.sources(owner)).setLoadControl(new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(4000,12000,800,1500).setTargetBufferBytes(8*1024*1024).build()).build();
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT,owner.getSharedPreferences("tv_settings",0).getBoolean("live_subtitles_off",true)).build());
             player.setVolume(0);
             PlayerView view=new PlayerView(owner);view.setUseController(false);view.setFocusable(false);
             view.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);view.setPlayer(player);frame.addView(view,-1,-1);

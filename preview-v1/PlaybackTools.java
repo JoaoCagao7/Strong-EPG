@@ -43,7 +43,12 @@ final class PlaybackTools extends TvDesign {
         this.player=player;
         Intent intent=owner.getIntent();
         vod=intent.getBooleanExtra("vod",false);
-        if(!vod)return;
+        if(!vod){
+            if(prefs.getBoolean("live_subtitles_off",true))
+                player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true).build());
+            return;
+        }
         String account=intent.getStringExtra("watch_account"),media=intent.getStringExtra("watch_media");
         if(account!=null&&media!=null&&!media.isEmpty()){
             history=owner.getSharedPreferences("watch_"+account,0);
@@ -131,6 +136,7 @@ final class PlaybackTools extends TvDesign {
             TrackSelectionParameters.Builder b=player.getTrackSelectionParameters().buildUpon()
                 .clearOverridesOfType(type).setTrackTypeDisabled(type,captions&&n==0);
             if(n>0)b.setOverrideForType(overrides.get(n-1));
+            if(!vod&&captions)prefs.edit().putBoolean("live_subtitles_off",n==0).apply();
             if(vod&&captions&&n==0)prefs.edit().putInt(TEXT,0).apply();
             if(vod&&!captions){
                 String chosen=n==0?null:languages.get(n-1);
