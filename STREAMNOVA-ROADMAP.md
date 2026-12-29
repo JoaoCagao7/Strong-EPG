@@ -1,12 +1,12 @@
 # StreamNova TV roadmap
 
-Approved December 28, 2026. Keep this release order unless the project owner explicitly changes it. The owner cancelled Kids profiles, parental controls and the catalogue dashboard. On December 29, 2026, the owner cancelled Web 1.0. Android 1.9.2 maintenance is released. The 2.0.0 redesign is next. Check the current release feed and project branches for implementation status before resuming work.
+Approved December 28, 2026. Keep this release order unless the project owner explicitly changes it. The owner cancelled Kids profiles, parental controls and the catalogue dashboard. On December 29, 2026, the owner cancelled Web 1.0. Android 1.9.2 maintenance is released. The 2.0.0 redesign is in private preview. Check the current release feed and project branches for implementation status before resuming work.
 
 | Order | Release | Scope | Status |
 | --- | --- | --- | --- |
 | 1 | Android 1.9.1 | Adult profiles and TV sync | Released |
 | 2 | Android 1.9.2 | Playback and reliability | Released |
-| 3 | Android 2.0.0 | Full Android TV redesign | Next |
+| 3 | Android 2.0.0 | Full Android TV redesign | Private preview |
 | 4 | Admin 1.0 | Private administration portal and remote diagnostics | Planned |
 
 ## 1.9.1 — Adult profiles and TV sync
@@ -19,7 +19,9 @@ Keep VPN use optional. Preserve automatic routing with and without a VPN. Never 
 
 ## 2.0.0 — Android TV redesign
 
-Prioritize remote navigation and smooth performance on older Fire TV and Onn devices.
+Use a black and red palette, translucent surfaces, crisp type, cinematic artwork, an expanding floating sidebar and restrained red focus highlights. Cover sign-in, loading and errors, profile selection, Home, the guide, player controls, sports, search, Movies, Series, settings, dialogs and launcher branding. Keep the guide layout. Make discovery rows relevant to the active profile.
+
+Prioritize remote navigation and smooth performance on older Fire TV and Onn devices. Test the separate preview on physical TVs before any stable release. The isolated overlay lives in preview-v2 on the app branch. The production package and update feed remain on 1.9.2 until approval.
 
 ## Admin 1.0 — Private administration portal
 
