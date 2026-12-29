@@ -127,8 +127,10 @@ final class Catalogue {
                 }
                 out.writeInt(CLASSIFIER_VERSION);
                 // Optional tail keeps the old title rows and thumbnail offsets intact.
-                out.writeInt(IMDB_IDS);
-                for(Entry e:data.titles)out.writeUTF(e.meta.imdb);
+                if(!movie){
+                    out.writeInt(IMDB_IDS);
+                    for(Entry e:data.titles)out.writeUTF(e.meta.imdb);
+                }
             }
             if(!invalid)tmp.renameTo(file);
         }finally{tmp.delete();}
@@ -206,7 +208,7 @@ final class Catalogue {
             }
             try{
                 classified=in.readInt()==CLASSIFIER_VERSION;
-                if(in.readInt()==IMDB_IDS)
+                if(!movie&&in.readInt()==IMDB_IDS)
                     for(Entry e:titles)e.meta.imdb=rows.field();
             }catch(EOFException legacy){/* Older catalogues may lack one or both markers. */}
         }

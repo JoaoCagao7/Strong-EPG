@@ -101,7 +101,7 @@ final class Household {
     final Transport api;
     Household(String user,String password,Transport api)throws Exception{
         this.api=api;
-        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova isolated family preview v2/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
+        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova household v2/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
         byte[] root;
         try{root=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();}
         finally{spec.clearPassword();}
@@ -142,7 +142,6 @@ final class Household {
             JSONObject setup=remote==null?null:open("layout",remote.getString("layout"));
             // A sync-only client must not remove profiles from a newer household.
             if(singleHome && setup!=null && (setup.length()!=1 || !setup.has(MAIN)))throw new IOException("Multiple profiles");
-            if(setup!=null&&setup.getJSONObject(MAIN).has("parent"))throw new IOException("Update required for Kids profiles");
             JSONObject layout=owner==null?setup:local.layout;
             if(layout==null||!layout.has(MAIN))throw new IOException("No default");
             JSONObject merged=combine(previous,local.history,layout);

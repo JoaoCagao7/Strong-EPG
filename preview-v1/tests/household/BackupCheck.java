@@ -12,14 +12,6 @@ public final class BackupCheck extends Activity {
         super.onCreate(state);
         new Thread(()->{
             try{
-                TwoTvs.check(FamilyFeed.due(1,21600001)&&!FamilyFeed.due(1,21600000)&&FamilyFeed.due(0,1));
-                LibraryPage.Entry test=new LibraryPage.Entry("Sample","12","Movie","","mp4","","3");
-                test.catalogueYear="2020";test.groupName="EN - KIDS";
-                JSONObject rules=new JSONObject().put(FamilyFeed.key(test),new org.json.JSONArray("[2,\"2020\"]"));
-                TwoTvs.check(FamilyFeed.level(test,rules)==2);
-                test.catalogueYear="2021";TwoTvs.check(FamilyFeed.level(test,rules)==5);
-                test.adult=true;TwoTvs.check(FamilyFeed.level(test,rules)==4);
-                android.util.Log.i("HouseCheck","PASS schedule, approval and edition guards");
                 TwoTvs.main(new String[]{"http://127.0.0.1:17291"});
                 TvHouse basement=new TvHouse(this,"basement"), kitchen=new TvHouse(this,"kitchen");
                 basement.tv.edit().putStringSet("favourites/basement",Collections.singleton("B")).putStringSet("favourites/kitchen",Collections.singleton("K"))
@@ -72,20 +64,6 @@ public final class BackupCheck extends Activity {
                 TwoTvs.check(basement.tv.getStringSet("favourites/basement",null).contains("B"));
                 TwoTvs.check(cats.getString("account_basement","").contains("hidden"));
                 TwoTvs.check(basement.prefs("watch_basement").getLong("position/Movie/1",0)==30);
-                for(int attempt=0;attempt<5;attempt++)try{
-                    java.net.HttpURLConnection pairing=(java.net.HttpURLConnection)new java.net.URL(FamilyFeed.SERVICE).openConnection();
-                    pairing.setRequestMethod("POST");pairing.setInstanceFollowRedirects(false);pairing.setDoOutput(true);pairing.setRequestProperty("Content-Type","application/json");
-                    pairing.setConnectTimeout(10000);pairing.setReadTimeout(15000);pairing.setFixedLengthStreamingMode(2);
-                    try(java.io.OutputStream os=pairing.getOutputStream()){os.write("{}".getBytes("UTF-8"));}
-                    int status=pairing.getResponseCode();pairing.disconnect();
-                    android.util.Log.i("HouseCheck","Preview API unauthenticated HTTP "+status);
-                    if(status>=500)throw new java.io.IOException();
-                    TwoTvs.check(status==401);break;
-                }catch(java.io.IOException e){
-                    android.util.Log.i("HouseCheck","Waiting for network: "+e.getClass().getSimpleName());
-                    if(attempt==4)throw e;
-                    Thread.sleep(2500);
-                }
                 Household.Remote live=new Household.Remote(HouseMenu.SERVICE);
                 String synthetic=Household.secret(),pw2=Household.secret(),proof=Household.secret();
                 Household primary=new Household(synthetic,pw2,live);
@@ -108,7 +86,7 @@ public final class BackupCheck extends Activity {
                 }
                 android.util.Log.i("HouseCheck","Verified remote sync, two adult profiles, encrypted round trip and cleanup");
                 android.util.Log.i("HouseCheck","PASS mirror, media categories, favourites, two-way progress, local tuning, restore");
-            }catch(Throwable e){android.util.Log.e("HouseCheck","FAIL "+e.getClass().getSimpleName()+" at "+e.getStackTrace()[0],e);}
+            }catch(Throwable e){android.util.Log.e("HouseCheck","FAIL",e);}
             finish();
         }).start();
     }

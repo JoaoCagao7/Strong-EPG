@@ -25,7 +25,6 @@ final class HouseMenu {
     private final Runnable cycle=new Runnable(){
         public void run(){
             if(closed)return;
-            if(host.family!=null)host.family.tick();
             if(home.ready()&&!home.role().equals("off")&&dialog==null)sync("auto");
             timer.postDelayed(this,120000);
         }
@@ -82,8 +81,6 @@ final class HouseMenu {
     static final String[] icons={"★","◆","●","▲","♥","☀"};
     static final String[] iconNames={"Star","Diamond","Circle","Peak","Heart","Sun"};
     static final int[] colors={0xffa92a49,0xff3055aa,0xff027366,0xff7243a3,0xffbc412a,0xff966400};
-    void kids(){text("Kids profiles are coming in 1.9.3",19,0xffffaab6,true);
-        note("All profiles can access the full library. Please wait for the next update before creating profiles for children.");}
     void start(Runnable ready){
         opening=true;onStart=ready;
         if(!home.ready()){memo();return;}
@@ -93,7 +90,6 @@ final class HouseMenu {
     void enter(){
         if(!home.ready()) {memo();return;}
         dismiss();
-        if(host.family!=null)host.family.tick();
         if(opening){opening=false;Runnable next=onStart;onStart=null;next.run();}
         else host.houseChanged(true);
         if(!home.role().equals("off"))timer.postDelayed(()->{if(!closed&&dialog==null)sync("auto");},1000);
@@ -102,7 +98,6 @@ final class HouseMenu {
         page("Set up your TVs",null);
         note("Using more than one TV? Set up one Primary TV first. Sign in with the same StreamNova account on each other TV and choose Secondary TV.");
         note("The primary controls profiles, categories, favourites and shared settings. Watch history and resume points sync both ways. Single TV keeps everything on this device.");
-        kids();
         present(action("I understand",()->{home.meta.edit().putBoolean("read191",true).apply();roles();}));
     }
     void roles(){
@@ -127,7 +122,6 @@ final class HouseMenu {
     }
     void edit(String id,boolean primary,boolean initial){
         page(initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
-        kids();
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
         name.setTextColor(0xffffffff);name.setHintTextColor(0xffc5c6cd);name.setTextSize(19);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
