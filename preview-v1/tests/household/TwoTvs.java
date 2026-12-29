@@ -18,6 +18,9 @@ public class TwoTvs {
     Household.Snapshot a=local("Kitchen",movie(1,900)),b=local("Basement",movie(2,12));
     a=kitchen.sync(a,owner,true);
     try{basement.sync(b,Household.secret(),true);throw new AssertionError();}catch(Household.Conflict expected){}
+    Household.Snapshot single=new Household.Snapshot(data("main",data("name","Home")),b.history,0);
+    try{kitchen.sync(single,owner,false,true);throw new AssertionError("Sync-only build replaced a multi-profile household");}
+    catch(IOException expected){}
     b=basement.sync(b,null,false);
     check(b.layout.getJSONObject("main").getString("name").equals("Kitchen"));
     a=kitchen.sync(a,owner,false);

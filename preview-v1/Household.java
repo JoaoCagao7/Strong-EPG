@@ -67,7 +67,7 @@ final class Household {
     static final class Remote implements Transport{
         final URL url;
         Remote(String origin)throws Exception{
-            url=new URL(origin+"/v1/home");
+            url=new URL(origin+"/v2/home");
             if(!url.getProtocol().equals("https")&&!url.getHost().equals("127.0.0.1"))throw new IOException();
         }
         public JSONObject send(JSONObject request)throws Exception{
@@ -101,7 +101,7 @@ final class Household {
     final Transport api;
     Household(String user,String password,Transport api)throws Exception{
         this.api=api;
-        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova test sync v1/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
+        PBEKeySpec spec=new PBEKeySpec(password.toCharArray(),("StreamNova household v2/"+user).getBytes(StandardCharsets.UTF_8),600000,256);
         byte[] root;
         try{root=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();}
         finally{spec.clearPassword();}
@@ -127,6 +127,10 @@ final class Household {
         Snapshot(JSONObject l,JSONObject h,long r){layout=l;history=h;rev=r;}
     }
     Snapshot sync(Snapshot local,String owner,boolean create)throws Exception{
+        return sync(local,owner,create,false);
+    }
+    Snapshot sync(Snapshot local,String owner,boolean create,boolean singleHome)throws Exception{
+        if(singleHome && (local.layout.length()!=1 || !local.layout.has(MAIN)))throw new IOException("Multiple profiles");
         for(int attempt=0;attempt<3;attempt++){
             JSONObject req=new JSONObject().put("access",access);
             JSONObject remote=api.send(req);
@@ -136,6 +140,8 @@ final class Household {
             if(create&&remote!=null)throw new Conflict();
             JSONObject previous=remote==null?new JSONObject():open("progress",remote.getString("progress"));
             JSONObject setup=remote==null?null:open("layout",remote.getString("layout"));
+            // A sync-only client must not remove profiles from a newer household.
+            if(singleHome && setup!=null && (setup.length()!=1 || !setup.has(MAIN)))throw new IOException("Multiple profiles");
             JSONObject layout=owner==null?setup:local.layout;
             if(layout==null||!layout.has(MAIN))throw new IOException("No default");
             JSONObject merged=combine(previous,local.history,layout);
