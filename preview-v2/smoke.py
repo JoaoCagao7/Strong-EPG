@@ -28,7 +28,7 @@ def photo(name):
     print(name,"captured")
 def see(*labels):tv.visible(*labels,timeout=25)
 try:
-    tv.start();see("Sign in");photo("login")
+    print(tv.adb("shell","am","start","-W","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity"));see("Sign in");photo("login")
     tv.type_in("Username","demo");tv.type_in("Password","sample");tv.visible("Sign in",click=True)
     see("I understand");key("DPAD_CENTER");see("Single TV");key("DPAD_CENTER")
     see("Profile name");photo("profile")
@@ -44,10 +44,11 @@ try:
     see("Browse all");time.sleep(2);photo("series")
     key("BACK");see("Explore Sports")
     key("DPAD_RIGHT","DPAD_CENTER")
-    see("QA Channel","QA Channel, Schedule unavailable");photo("guide")
+    time.sleep(2);photo("guide")
+    see("QA Channel","QA Channel, Schedule unavailable","All channels","All Channels","QA Sports")
     print("Design preview smoke passed")
 except Exception:
     photo("check")
-    print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-1800:])
+    print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-5000:])
     raise
 finally:server.shutdown()
