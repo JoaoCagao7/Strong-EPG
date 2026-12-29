@@ -177,7 +177,17 @@ public final class MainActivity extends Activity {
         status=text(error,15,0xffffb5ae,false);form.addView(status);
         EditText username=edit("Username",false);username.setText(oldUser);form.addView(username,margins(-1,50,8));
         EditText password=edit("Password",true);password.setText(oldPassword);form.addView(password,margins(-1,50,4));
-        CheckBox show=new CheckBox(this);show.setText("Show password");show.setTextColor(WHITE);
+        CheckBox show=new CheckBox(this);
+        // Single-line EditText can swallow vertical arrows after typing on a TV remote.
+        View.OnKeyListener fieldNavigation=(v,key,event)->{
+            View next=key==android.view.KeyEvent.KEYCODE_DPAD_DOWN?(v==username?password:show):
+                key==android.view.KeyEvent.KEYCODE_DPAD_UP&&v==password?username:null;
+            if(next==null)return false;
+            if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)next.requestFocusFromTouch();
+            return true;
+        };
+        username.setOnKeyListener(fieldNavigation);password.setOnKeyListener(fieldNavigation);
+        show.setText("Show password");show.setTextColor(WHITE);
         show.setOnCheckedChangeListener((v,on)->{password.setTransformationMethod(on?null:android.text.method.PasswordTransformationMethod.getInstance());password.setSelection(password.length());});
         form.addView(show,margins(-1,38,6));
         Button submit=button("Sign in",()->{
