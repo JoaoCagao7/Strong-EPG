@@ -52,7 +52,7 @@ final class LibraryPage extends TvDesign {
         Map<String,Entry> index=byId.get(type);
         if(index==null)return;
         Entry e=index.get(pendingId);pendingId=null;
-        if(e==null||prefs.get(type).hidden(e.category))return;
+        if(e==null||!e.safe()||prefs.get(type).hidden(e.category))return;
         
         select(e,pendingAuto);
     }
@@ -74,6 +74,7 @@ final class LibraryPage extends TvDesign {
     private final List<Entry> early=new ArrayList<>();
     private final Set<String> onDeck=new HashSet<>();
     private boolean awaitingDeck;
+    private final Map<View,Entry> tracked=new IdentityHashMap<>();
     private boolean measured;
     private long entered;
     private void measureRow(View row){
@@ -130,7 +131,7 @@ final class LibraryPage extends TvDesign {
     private View firstCard;
     private void buildDeck(){
         if(!awaitingDeck){
-            shelves.removeAllViews();firstCard=null;deck.scrollTo(0,0);onDeck.clear();
+            shelves.removeAllViews();firstCard=null;deck.scrollTo(0,0);onDeck.clear();tracked.clear();
             leadRows();
         }
         awaitingDeck=false;
@@ -171,13 +172,14 @@ final class LibraryPage extends TvDesign {
             caption.setGravity(Gravity.BOTTOM|Gravity.START);caption.setMaxLines(2);
             int pct=history.percent(cinema.mediaKey(title));
             boolean partial=pct>0&&pct<100;
-            caption.setPadding(dp(12),0,dp(10),dp(partial?20:11));
+            caption.setPadding(dp(12),0,dp(10),dp(18));
             caption.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xf3040408,0x9807070d,0x0007080c}));
             frame.addView(caption,new FrameLayout.LayoutParams(-1,dp(87),Gravity.BOTTOM));
-            if(partial){
+            {
                 FrameLayout.LayoutParams line=new FrameLayout.LayoutParams(-1,dp(7),Gravity.BOTTOM);
-                line.setMargins(dp(12),0,dp(12),dp(8));frame.addView(meter(pct),line);
+                line.setMargins(dp(12),0,dp(12),dp(8));View progress=meter(pct);progress.setVisibility(partial?View.VISIBLE:View.GONE);
+                tracked.put(progress,title);frame.addView(progress,line);
             }
             card.addView(frame,-1,dp(width*9/16));
             card.setTag(title.key());card.setContentDescription(heading+", "+title.name);
@@ -883,11 +885,14 @@ final class LibraryPage extends TvDesign {
         banner.bind(item,()->select(item),()->select(item,true));
         requestWideArt(banner.frame,item);
     }
+    private String countLabel(int count){
+        return count==0?"No matches":java.text.NumberFormat.getIntegerInstance().format(count)+(count==1?" title":" titles");
+    }
     private void render(){
         if(grid instanceof RemoteGrid)((RemoteGrid)grid).cancelMove();
         posters.notifyDataSetChanged();
         int count=matches.size();
-        status.setText(count==0?"No matches":count+(count==1?" title":" titles"));
+        status.setText(countLabel(count));
         if(featured!=null){
             featured.setVisibility(View.VISIBLE);
             if(count==0){
@@ -966,6 +971,13 @@ final class LibraryPage extends TvDesign {
         if(!launched)return;
         launched=false;
         if(collection.equals("Continue Watching")||collection.equals("Recently watched"))refreshShelves();
+        else if(deck!=null&&deck.isShown()){
+            for(Map.Entry<View,Entry> card:tracked.entrySet()){
+                ProgressBar bar=(ProgressBar)card.getKey();
+                int pct=history.percent(cinema.mediaKey(card.getValue()));
+                bar.setProgress(pct);bar.setVisibility(pct>0&&pct<100?View.VISIBLE:View.GONE);
+            }
+        }
         if(featuredEntry!=null){
             Entry current=featuredEntry;
             featuredEntry=null;
@@ -1032,7 +1044,7 @@ final class LibraryPage extends TvDesign {
                 owner.runOnUiThread(()->{
                     if(closed||task!=selection)return;
                     opening=null;
-                    status.setText(e.name);
+                    if(pad!=null)status.setText(e.name);else status.setText(countLabel(matches.size()));
                     e.meta.fill(data,details);
                     e.meta.fill(EpisodeInfo.object(data.opt(movie?"movie_data":"series_info")));
                     e.meta.fill(EpisodeInfo.object(data.opt("info")));
@@ -1114,7 +1126,7 @@ final class LibraryPage extends TvDesign {
         Map<String,Entry> byQuality=new LinkedHashMap<>();
         for(Entry item:cache.get(e.type)){
             if(!item.catalogueYear.equals(e.catalogueYear)||!samePrefix(e,item))continue;
-            if(item.quality.isEmpty() || prefs.get(e.type).hidden(item.category) || !identity(item).equals(key))continue;
+            if(!item.safe()||item.quality.isEmpty() || prefs.get(e.type).hidden(item.category) || !identity(item).equals(key))continue;
             Entry old=byQuality.put(item.quality,item);
             if(old!=null && !item.id.equals(old.id))return Collections.singletonList(e);
         }
@@ -1216,7 +1228,7 @@ final class LibraryPage extends TvDesign {
                 }catch(Exception unavailable){
                     owner.runOnUiThread(()->{
                         if(!closed&&token==seasonTicket&&list.isAttachedToWindow())
-                            counter.setText(original+"    •    Lookup unavailable. Select an episode to retry.");
+                            counter.setText(original);
                     });
                     return;
                 }
@@ -1227,7 +1239,7 @@ final class LibraryPage extends TvDesign {
                     if(changed){
                         counter.setText(original+"    •    TVmaze (CC BY-SA)");
                         list.getAdapter().notifyItemRangeChanged(0,entries.size(),"metadata");
-                    }else counter.setText(original+"    •    No matching season found");
+                    }else counter.setText(original);
                 });
             });
         },100);
@@ -1349,7 +1361,7 @@ final class LibraryPage extends TvDesign {
         if(!title.ultraHD)return null;
         Entry found=null;
         for(Entry other:cache.get(title.type)){
-            if(other.ultraHD||!other.hd||other.id.equals(title.id)||prefs.get(title.type).hidden(other.category)
+            if(!other.safe()||other.ultraHD||!other.hd||other.id.equals(title.id)||prefs.get(title.type).hidden(other.category)
                     ||!samePrefix(title,other)||!identity(title).equals(identity(other)))continue;
             if(found!=null)return null;
             found=other;
@@ -1405,12 +1417,12 @@ final class LibraryPage extends TvDesign {
         intent.putExtra("watch_position",position);
         if(alternate!=null)intent.putExtra("hd_url",api.media(e.type.equals("Movie"),alternate.id,alternate.ext));
         intent.putExtra("url",api.media(e.type.equals("Movie"),source.id,source.ext));launched=true;
+        MainActivity.playerHost=new java.lang.ref.WeakReference<>(owner);
         if(e.series!=null){
             if(source==e&&e.recapStart>=0&&e.recapEnd>e.recapStart){
                 intent.putExtra("recap_start",e.recapStart);intent.putExtra("recap_end",e.recapEnd);
             }
             if(upNext!=null)intent.putExtra("next_episode","S"+upNext.season+" E"+upNext.episode+" • "+upNext.name);
-            MainActivity.playerHost=new java.lang.ref.WeakReference<>(owner);
             owner.startActivityForResult(intent,EPISODE_REQUEST);
         }else owner.startActivity(intent);
     }

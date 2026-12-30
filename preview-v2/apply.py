@@ -103,6 +103,13 @@ change(house,'config.putStringSet("favourites/"+target,ids);',"""
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
     code="""if(menu==null||rows==null||rows.channels.isEmpty())return false;
+        if(key==android.view.KeyEvent.KEYCODE_F2||key==android.view.KeyEvent.KEYCODE_F3){
+            Catalogue cat=host.catalogue(true);
+            cat.release();
+            if(key==android.view.KeyEvent.KEYCODE_F2)cat.clearDebugDisk();
+            host.getSharedPreferences("tv_settings",0).edit().putInt(LibraryPage.layoutKey(host,"Movies"),0).apply();
+            host.browseLibrary(true);return true;
+        }
         if(key>=android.view.KeyEvent.KEYCODE_F4&&key<=android.view.KeyEvent.KEYCODE_F6){
             int mode=key-android.view.KeyEvent.KEYCODE_F4;
             host.getSharedPreferences("tv_settings",0).edit().putInt(LibraryPage.layoutKey(host,"Movies"),mode).apply();

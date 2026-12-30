@@ -99,7 +99,7 @@ try:
     if populated:see("Continue Watching","Recommended for you")
     key("DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Start over","Play movie");time.sleep(1);photo("movie-details")
-    key("BACK");time.sleep(.5);photo("movie-return")
+    key("BACK");time.sleep(.5);photo("movie-return");see("Crosswinds")
     for mode,screen_name in [("F5","landscape"),("F6","grid")]:
         key("BACK");see("Man United vs Chelsea");key(mode);see("Browse all")
         time.sleep(2);key("DPAD_DOWN","DPAD_RIGHT");photo(screen_name)
@@ -108,7 +108,7 @@ try:
     see("Browse all");time.sleep(2);photo("series")
     key("DPAD_DOWN","DPAD_CENTER");see("Season 1");photo("series-details")
     key("DPAD_DOWN","DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN");time.sleep(.5);photo("season")
-    key("DPAD_CENTER");see("Play episode");photo("episode")
+    key("DPAD_CENTER");see("Play episode");see("Whiteout");photo("episode")
     key("BACK");see("Season 2");photo("episode-return");key("BACK")
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN");photo("shortcuts");key("DPAD_CENTER")
@@ -117,10 +117,21 @@ try:
     key("DPAD_DOWN");see("Hockey tonight");photo("guide-focus");key("DPAD_UP")
     key("BACK");photo("guide-menu")
     key(*(["DPAD_DOWN"]*7+["DPAD_CENTER"]));see("Live TV categories");photo("settings")
+    key(*(["DPAD_UP"]*5+["DPAD_CENTER"]));time.sleep(1);photo("appearance")
     key("BACK");see("Man United vs Chelsea");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports");key("DPAD_LEFT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
     key("BACK");see("Man United vs Chelsea")
-    print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1100:])
+    for test,mode in [("cold","F2"),("disk","F3"),("memory","F4")]:
+        tv.adb("logcat","-c")
+        key(mode)
+        for _ in range(75):
+            timings=tv.adb("logcat","-d","-s","StreamNovaMovies:I")
+            if "Movies first row frame" in timings and "Movies all shelves ready" in timings:break
+            time.sleep(.4)
+        print("Catalogue measurement",test,timings[-1000:])
+        assert "Movies first row frame" in timings and "Movies count=39000" in timings
+        time.sleep(1)
+        key("BACK");see("Man United vs Chelsea")
     key("F7");time.sleep(4);photo("reminder");assert "Team reminder displayed" in tv.adb("logcat","-d","-s","NovaRender:I");time.sleep(7);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
     key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")

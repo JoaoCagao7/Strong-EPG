@@ -74,6 +74,7 @@ final class Catalogue {
     private volatile boolean invalid;
     Data peek(){return invalid?null:memory.get();}
     void release(){memory.clear();}
+    void clearDebugDisk(){if(BuildConfig.DEBUG)file.delete();}
     void invalidate(){invalid=true;file.delete();memory.clear();}
     interface Ready {void accept(Data data);}
     synchronized Data saved(){
@@ -102,13 +103,10 @@ final class Catalogue {
         boolean leader;
         synchronized(this){
             data=peek();
-            if(data!=null&&data.fresh())flight=null;
-            else{
-                if(pending==null)pending=new java.util.concurrent.FutureTask<>(()->download(api));
-                flight=pending;
-            }
-            leader=flight!=null&&!running;
-            if(leader)running=true;
+            boolean need=data==null||!data.fresh();
+            leader=need&&pending==null;
+            if(leader)pending=new java.util.concurrent.FutureTask<>(()->download(api));
+            flight=need?pending:null;
         }
         if(flight!=null)try{
             if(leader)flight.run();
@@ -118,7 +116,7 @@ final class Catalogue {
             if(e instanceof Exception)throw (Exception)e;
             throw new IOException(e);
         }finally{
-            if(leader)synchronized(this){pending=null;running=false;}
+            if(leader)synchronized(this){pending=null;}
         }
         if(invalid)throw new InterruptedIOException();
         if(ready!=null)ready.accept(data);
@@ -127,7 +125,6 @@ final class Catalogue {
         }
         return data;
     }
-    private boolean running;
     private Data download(XtreamClient api)throws Exception{
         long now=System.currentTimeMillis();
         Data data=peek();

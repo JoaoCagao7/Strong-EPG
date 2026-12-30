@@ -93,6 +93,10 @@ final class Cinema extends TvDesign {
             name.setAutoSizeTextTypeUniformWithConfiguration(19,32,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             name.setMaxHeight(dp(76));
         }
+        if(!compact&&android.os.Build.VERSION.SDK_INT>=26){
+            name.setAutoSizeTextTypeUniformWithConfiguration(20,35,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            name.setMaxHeight(dp(66));
+        }
         copy.addView(name);
         String facts=facts(e,compact);
         if(!facts.isEmpty()){
