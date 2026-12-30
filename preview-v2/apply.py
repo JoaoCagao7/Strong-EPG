@@ -126,3 +126,10 @@ for variant in ['debug','release']:
         launch.putExtra("vod",key==android.view.KeyEvent.KEYCODE_F7);host.startActivity(launch);return true;
     """ if variant=='debug' else ''
     (folder/'DockFixture.java').write_text('package net.streamnova.tv; final class DockFixture {static boolean handle(MainActivity host,int key,HouseMenu menu,Models.Lineup rows){'+(code or 'return false;')+'}}')
+
+# The archived 1.9.1 announcement is inherited from the base project.
+for file in src.rglob("*.java"):
+    text=file.read_text()
+    clean=text.replace("Adult profiles and TV sync","Profiles and TV sync").replace("Create an adult profile","Create a profile")
+    if clean!=text:file.write_text(clean)
+    assert "adult profile" not in clean.lower(), file.name

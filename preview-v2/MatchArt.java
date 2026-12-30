@@ -39,8 +39,8 @@ final class MatchArt extends Drawable {
         if(duel!=null){
             float width=center?w:Math.min(w*.64f,h*2.25f);
             float height=width*duel.getHeight()/duel.getWidth(),top=(h-height)*.32f;
-            c.drawColor(Glass.DARK);
-            brush.setFilterBitmap(true);brush.setShader(null);
+            brush.setColor(Glass.DARK);c.drawRect(b,brush);
+            brush.setFilterBitmap(true);brush.setColor(Color.WHITE);brush.setShader(null);
             c.save();
             if(flip)c.scale(-1,1,w-width/2,0);
             c.drawBitmap(duel,null,new RectF(w-width,top,w,top+height),brush);

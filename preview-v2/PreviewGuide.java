@@ -438,12 +438,12 @@ final class PreviewGuide extends TvDesign {
         final long instant=timeFocus;
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
-            Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(50));
+            Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(46));
             LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);palette=new GuideTint(context,row);palette.paint(station,true);
             ImageView logo=palette;logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
+            station.addView(logo,dp(40),dp(30));
             TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);stationName.setGravity(Gravity.CENTER);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
-            station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
+            station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);ChannelArt.load(ch.logo,logo);
             station.setOnFocusChangeListener((v,focused)->{
                 if(!focused)return;
                 focused(ch.id);
