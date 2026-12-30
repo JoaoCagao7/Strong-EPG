@@ -18,7 +18,17 @@ final class PlaybackDock extends TvDesign {
     LinearLayout flag(LinearLayout box,String kind,String subtitle){
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge=label("   "+kind+"   ",11,WHITE,true);badge.setGravity(Gravity.CENTER);
-        badge.setBackground(Glass.surface(context,0xffff2b48,0xffc50024,0,12));item(top,badge,-2,22);
+        badge.setBackground(Glass.surface(context,0xffff2b48,0xffc50024,0,12));
+        badge.setSingleLine();badge.setIncludeFontPadding(false);
+        // The live label changes after layout. Reserve the widest state to keep the channel still.
+        if("LIVE".equals(kind)){
+            float longest=0;
+            for(String mode:new String[]{"PAUSED","REPLAY","REWIND"})
+                longest=Math.max(longest,badge.getPaint().measureText("   "+mode+"   "));
+            badge.setMinWidth((int)Math.ceil(longest)+dp(3));
+        }
+        LinearLayout.LayoutParams badgeSize=new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,dp(22));
+        badgeSize.rightMargin=dp(6);top.addView(badge,badgeSize);
         TextView detail=label(subtitle,14,WHITE,true);detail.setSingleLine();
         top.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
         TextClock clock=new TextClock(context);clock.setTextSize(15);clock.setTextColor(WHITE);

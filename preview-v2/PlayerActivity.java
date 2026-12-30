@@ -790,7 +790,16 @@ public final class PlayerActivity extends Activity {
             pause.setVisibility(w!=null||paused?View.VISIBLE:View.GONE);
             live.setVisibility(w!=null?View.VISIBLE:View.GONE);
             labelIfChanged(pause,paused?"Resume":"Pause");
-            labelIfChanged(badge,paused?"   PAUSED   ":w!=null&&w.lag(cursor)>1250?"   REPLAY   ":"   LIVE   ");
+            String mode=paused?"PAUSED":w!=null&&w.lag(cursor)>1250?"REPLAY":"LIVE";
+            String tag="   "+mode+"   ";
+            if(!tag.contentEquals(badge.getText())){
+                badge.setText(tag);
+                if(BuildConfig.DEBUG)badge.postDelayed(()->{
+                    if(badge.isShown()&&tag.contentEquals(badge.getText())&&badge.getLayout()!=null&&badge.getLineCount()==1&&
+                       badge.getLayout().getEllipsisCount(0)==0&&badge.getPaint().measureText(tag)<=badge.getWidth())
+                        android.util.Log.i("StreamNovaProbe","Badge fits "+mode);
+                },150);
+            }
             if(w!=null){
                 long selected=seek.configure(w.first,w.live,w.first,w.live,cursor);
                 String status=expired?"Oldest point":w.status(selected);

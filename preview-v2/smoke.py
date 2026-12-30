@@ -226,7 +226,7 @@ try:
     key("DPAD_CENTER","DPAD_LEFT","DPAD_LEFT","DPAD_CENTER")
     tune,available,_,pausedPosition=rewindSample(True,minimum=2100)
     assert available>290000
-    photo("paused")
+    waitFor("Badge fits PAUSED");photo("paused")
     key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     waitFor("Visible: Full screen")
     _,_,_,inGuide=rewindSample(True,guide=True,after=available+3200)
@@ -243,11 +243,11 @@ try:
     rewindSample(True,scan=True);photo("rewind-step");key("DPAD_CENTER")
     _,_,lag,replayed=rewindSample(False,minimum=13000)
     assert replayed<pausedPosition-3500
-    key("DPAD_CENTER");photo("replay")
+    key("DPAD_CENTER");waitFor("Badge fits REPLAY");photo("replay")
     key("DPAD_LEFT","DPAD_CENTER")
     _,_,_,atLive=rewindSample(False,maximum=1500)
     assert atLive>replayed+9000 and currentFolder==rewindFiles()
-    time.sleep(.75);photo("go-live");key("BACK")
+    waitFor("Badge fits LIVE");photo("go-live");key("BACK")
     print("Rewind remote checks passed",tune,available,lag,atLive,flush=True)
     # A longer manifest interruption exhausts the recorder retry budget.
     probe["outage"]=3
