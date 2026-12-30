@@ -11,15 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20008")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.6.2'")
+change(gradle,"versionCode 53","versionCode 20009")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.7'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20008","2.0.0-preview.6.2","Trending movies and series","Open Movies or Series and choose its Trending category for a ranked list of available titles."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
 change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
 change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
@@ -89,10 +89,16 @@ for variant in ['debug','release']:
         return java.util.Arrays.asList(new Models.Programme(schedule[i][0],base-15*min,split,info[i]),
             new Models.Programme(schedule[i][1],split,split+45*min),
             new Models.Programme(schedule[i][2],split+45*min,base+180*min));""" if variant=="debug" else "return original;"
+    liveTest='if("11".equals(id)||"12".equals(id)){intent.putExtra("url_ts","http://127.0.0.1:18888/demo.mp4");intent.removeExtra("url_hls");intent.removeExtra("url_alt_hls");intent.removeExtra("url_alt_ts");}' if variant=="debug" else ""
     sportsTest='intent.putExtra("url_ts","http://127.0.0.1:18888/demo.mp4");intent.removeExtra("url_hls");intent.removeExtra("url_alt_hls");intent.removeExtra("url_alt_ts");' if variant=="debug" else ''
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void liveTest(android.content.Intent intent,String id){'+liveTest+'} static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
+    health=Path(directory)/'LiveHealthTest.java'
+    shutil.copy(here/'LiveHealthTest.txt',health)
+    subprocess.run(['javac','-encoding','UTF-8','-d',directory,str(src/'LiveHealth.java'),str(health),str(src/'ProviderRoute.java'),str(src/'LiveBuffer.java'),str(here.parent/'preview-v1/instrumentation/BufferTest.java')],check=True)
+    for cls in ['LiveHealthTest','BufferTest']:
+        subprocess.run(['java','-cp',directory,'net.streamnova.tv.'+cls],check=True)
     test=Path(directory)/'VenueCheck.java'
     shutil.copy(here/'VenueCheck.txt',test)
     subprocess.run(['javac','-encoding','UTF-8','-d',directory,str(src/'VenueList.java'),str(src/'VenueMap.java'),str(test)],check=True)
@@ -150,7 +156,10 @@ for variant in ['debug','release']:
             host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).putInt("lead/"+host.watchAccount(),15).apply();
         MainActivity.playerHost=new java.lang.ref.WeakReference<>(host);
         android.content.Intent launch=new android.content.Intent(host,PlayerActivity.class);
-        launch.putExtra("url","http://127.0.0.1:18888/demo.mp4");
+        if(key==android.view.KeyEvent.KEYCODE_F8){
+            host.selectRecent(rows.channels.get(0));host.remember(rows.channels.get(1).id);host.remember(rows.channels.get(0).id);
+            launch.putExtra("url","http://127.0.0.1:18888/live-test.m3u8");
+        }else launch.putExtra("url","http://127.0.0.1:18888/demo.mp4");
         launch.putExtra("channel",key==android.view.KeyEvent.KEYCODE_F7?"Beyond the Grid":"Trackside HD");
         launch.putExtra("channel_id",rows.channels.get(0).id);
         launch.putExtra("vod",key==android.view.KeyEvent.KEYCODE_F7);host.startActivity(launch);return true;

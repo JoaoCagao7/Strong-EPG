@@ -4,11 +4,32 @@ import tv_fixture as tv
 from urllib.parse import urlsplit,parse_qs
 tv.PACKAGE="net.streamnova.tv.design.dev"
 screen=Path(os.environ["RUNNER_TEMP"])/"screens"
+import zipfile,re
+media=zipfile.ZipFile(Path(__file__).parent/"hls-test.zip")
+probe={"start":None,"outage":0,"misses":0,"delays":0}
 class Demo(tv.Fixture):
     # Keep the socket open until the emulator has drained the ADB reverse tunnel.
     protocol_version="HTTP/1.1"
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path=="/live-test.m3u8" or url.path.startswith("/ts7/"):
+            if probe["start"] is None:probe["start"]=time.monotonic()
+            if url.path=="/live-test.m3u8":
+                if probe["outage"]>0:
+                    probe["outage"]-=1;self.send_error(503);return
+                first=min(100,int((time.monotonic()-probe["start"])/4))
+                body=("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:"+str(first)+"\n"+
+                    "".join("#EXTINF:4.0,\n/ts7/"+str(i)+".ts\n" for i in range(first,first+8))).encode()
+                mime="application/vnd.apple.mpegurl"
+            else:
+                part=int(url.path.split("/")[-1][:-3])
+                if part==10 and probe["misses"]<2:
+                    probe["misses"]+=1;self.send_error(503);return
+                if part in (13,22,31,40,49,58,67,76):
+                    probe["delays"]+=1;time.sleep(2)
+                body=media.read(str(part)+".ts");mime="video/mp2t"
+            self.send_response(200);self.send_header("Content-Type",mime)
+            self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         if url.path.startswith("/badge/"):
             import struct,zlib
             def chunk(k,d):return struct.pack(">I",len(d))+k+d+struct.pack(">I",zlib.crc32(k+d))
@@ -155,7 +176,38 @@ try:
         key("BACK");see("Man United vs Chelsea")
     key("F7");time.sleep(4);photo("reminder");assert "Team reminder displayed" in tv.adb("logcat","-d","-s","NovaRender:I");time.sleep(7);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
-    key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
+    tv.adb("logcat","-c");key("F8")
+    def probeLogs():
+        return tv.adb("logcat","-d","-s","StreamNovaTune:I","StreamNovaProbe:I")
+    def waitFor(message,limit=27):
+        deadline=time.monotonic()+limit
+        while time.monotonic()<deadline:
+            lines=probeLogs()
+            if message in lines:return
+            time.sleep(.8)
+        raise AssertionError(message+" missing "+lines[-550:])
+    waitFor("HLS rewind pos=")
+    key("DPAD_CENTER");time.sleep(1);photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Playback details");photo("playback-details");key("BACK")
+    samples=[]
+    for checkpoint in (35,90,150,210,270,306):
+        time.sleep(max(0,checkpoint-(time.monotonic()-probe["start"])))
+        lines=probeLogs()
+        samples=re.findall(r"HLS rewind pos=(\d+) buffer=(\d+) frames=(-?\d+) stalls=(\d+) retries=(\d+)",lines)
+        print("Live check",checkpoint,probe,samples[-1:] ,flush=True)
+        if "action=" in lines or not samples:raise AssertionError(lines[-1200:])
+    assert probe["misses"]==2 and probe["delays"]==8
+    assert int(samples[-1][0])>=294000 and int(samples[-1][2])>3000 and samples[-1][3:]==("0","0")
+    print("Five minute HLS test passed",samples[-1], [l for l in lines.splitlines() if "first frame ms=" in l])
+    # A longer manifest interruption exhausts the recorder retry budget.
+    probe["outage"]=3
+    waitFor("Direct HLS pos=")
+    time.sleep(6);print("Fallback check",probeLogs()[-720:])
+    key("DPAD_CENTER","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Recently watched");photo("recent-channels")
+    tv.adb("logcat","-c");key("DPAD_CENTER");waitFor("Direct stream pos=")
+    key("DPAD_CENTER");see("Hockey tonight");photo("switched-live")
     key("DPAD_CENTER");time.sleep(1);photo("guide-live");see("Full screen")
     print("remote checks",populated,movieShown,liveShown)
     key("BACK","BACK")
@@ -176,6 +228,7 @@ try:
     print("Design preview smoke passed")
 except Exception:
     print([ln for ln in tv.adb("shell","dumpsys","window","windows").splitlines() if "mCurrentFocus=" in ln or "Window #" in ln][:12])
+    print(tv.adb("logcat","-d","-s","StreamNovaTune:I","StreamNovaProbe:I")[-1200:])
     photo("check");print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1400:])
     print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-5000:])
     raise

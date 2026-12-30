@@ -548,9 +548,24 @@ public final class MainActivity extends Activity {
         });
     }
     List<Models.Channel> broadcasts(String id){
-        if(sportsPage!=null)for(SportPage.Event event:sportsPage.events){
-            if(event.start>System.currentTimeMillis()||event.end<System.currentTimeMillis())continue;
-            for(Models.Channel ch:event.feeds)if(ch.id.equals(id))return event.feeds;
+        // A sports index entry is a candidate. Recheck the current guide for
+        // each channel so stale times, replays and unrelated shows cannot be offered.
+        long now=System.currentTimeMillis();
+        if(sportsIndex!=null)for(SportPage.Event event:sportsIndex.events){
+            if(!event.onAir(now)||event.feeds.size()<2)continue;
+            boolean included=false;
+            for(Models.Channel ch:event.feeds)if(ch.id.equals(id)){included=true;break;}
+            if(!included)continue;
+            List<Models.Channel> valid=new ArrayList<>();
+            java.util.Set<String> seen=new java.util.HashSet<>();
+            for(Models.Channel ch:event.feeds){
+                if(categories().hidden(ch.categoryId)||!seen.add(ch.id))continue;
+                Models.Programme p=programmeAt(ch,now);
+                if(p==null||Math.abs(p.start-event.start)>120000)continue;
+                String title=SportsListing.label(p.title,p.subtitle==null?"":p.subtitle,p.description==null?"":p.description);
+                if(SportPage.displayTitle(title).equalsIgnoreCase(event.name))valid.add(ch);
+            }
+            if(valid.size()>1&&valid.stream().anyMatch(ch->ch.id.equals(id)))return valid;
         }
         return java.util.Collections.emptyList();
     }
@@ -760,7 +775,7 @@ public final class MainActivity extends Activity {
             new HelpCenter(this,this::settings).historyButton(options);
             SharedPreferences support=getSharedPreferences("support",0);
             options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
-                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("liveStart","")+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("liveHealth",support.getString("liveStart",""))+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
         }else if(tab==5){
             new HelpCenter(this,this::settings).topics(options);
         }else if(tab==4||tab==7||tab==9){
@@ -811,7 +826,7 @@ public final class MainActivity extends Activity {
         }else if(tab==11){
             SharedPreferences support=getSharedPreferences("support",0);
             for(String line:new String[]{android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE,"StreamNova "+BuildConfig.VERSION_NAME,
-                    support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveStart",""),support.getString("stalls",""),support.getString("multiview","")})
+                    support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveHealth",support.getString("liveStart","")),support.getString("stalls",""),support.getString("multiview","")})
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
@@ -1057,6 +1072,7 @@ public final class MainActivity extends Activity {
             intent.putExtra("sports_hub",true);
             GuideFixture.sportPlayer(intent);
         }
+        if(BuildConfig.DEBUG)GuideFixture.liveTest(intent,channel.id);
         intent.putExtra("channel",channel.display);intent.putExtra("channel_id",channel.id);return intent;
     }
 

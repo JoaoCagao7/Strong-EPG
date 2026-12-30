@@ -1,0 +1,35 @@
+package net.streamnova.tv;
+import static net.streamnova.tv.LiveHealth.Reason.*;
+import static net.streamnova.tv.LiveHealth.Action.*;
+public class LiveHealthTest {
+    static void check(boolean ok){if(!ok)throw new AssertionError();}
+    public static void main(String[] args){
+        LiveHealth h=new LiveHealth(0);
+        check(h.sample(17999,false,false,0,-1,0)==null);
+        check(h.sample(18000,false,false,0,-1,0)==OPEN);
+        check(h.recover(OPEN,true,false,true)==DIRECT);
+        h.resetProgress(19000);h.frame(20000);
+        check(h.sample(21000,true,true,100,5,3300)==null);
+        check(h.sample(34000,true,false,100,5,0)==null);
+        check(h.sample(35000,true,false,100,5,0)==STARVED);
+        check(h.recover(STARVED,false,true,true)==RETRY);
+        check(h.recover(ENDED,false,true,true)==NEXT);
+        check(h.recover(SOURCE,false,true,false)==STOP);
+        h.resetProgress(36000);
+        for(int i=0;i<=300;i++)check(h.sample(36000+i*1000,true,true,i*1000,12*i,6000)==null);
+        check(h.recover(FROZEN,false,true,false)==RETRY);
+        check(h.recover(WINDOW,true,true,true)==LIVE_EDGE);
+        check(h.recover(WINDOW,true,true,true)==DIRECT);
+        h.interrupted(25000);h.interrupted(26000);h.running(28000);
+        h.interrupted(300000);h.running(300900);
+        check(h.early==1&&h.stalls==2&&h.totalOutage==3900&&h.firstFrame==20000&&h.minimum==3300);
+        h.resetProgress(400000);
+        h.sample(400000,true,true,0,8,1200);
+        check(h.sample(414000,true,true,0,8,1200)==FROZEN);
+        check(h.sample(420000,true,true,21000,8,1200)==VIDEO);
+        h.resetProgress(500000);
+        for(int i=0;i<60;i++)check(h.sample(500000+i*1000,true,true,i*1000,-1,3000)==null);
+        check(h.minimum==3300);
+        System.out.println("Live watchdog, first five minutes, bounded retries, frozen video and audio-only playback passed");
+    }
+}
