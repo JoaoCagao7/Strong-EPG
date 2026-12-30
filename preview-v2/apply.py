@@ -11,15 +11,17 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20006")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.6'")
+change(gradle,"versionCode 53","versionCode 20007")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.6.1'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20006","2.0.0-preview.6","The new StreamNova","Explore Movies and Series in Cinematic, Landscape or Grid. Choose a layout for each library in Settings under Appearance."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20007","2.0.0-preview.6.1","Sports Hub","Choose a sport below the featured game. Red dots show which sports are airing now according to the guide. Press OK on a live match to preview, again for full screen or hold for broadcasts."},')
+change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
+change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
 change(gradle,'debug {',"""debug {
             buildConfigField 'String', 'DEFAULT_SERVER', '"http://127.0.0.1:18888"'
@@ -42,6 +44,13 @@ for variant in ['debug','release']:
         SportPage.Event game=new SportPage.Event("Man United vs Chelsea",now-1800000,now+5400000);
         game.leagues.add("Premier League");game.sports.add(SportPage.Sport.SOCCER);
         game.feeds.add(source.channels.get(0));index.events.add(game);
+        String[] pairs={"Toronto Maple Leafs vs Montreal Canadiens","Toronto Raptors vs Boston Celtics","Buffalo Bills vs Miami Dolphins","Toronto Blue Jays vs New York Yankees","Indian Premier League: Royals vs Super Kings"};
+        SportPage.Sport[] categories={SportPage.Sport.NHL,SportPage.Sport.NBA,SportPage.Sport.NFL,SportPage.Sport.MLB,SportPage.Sport.CRICKET};
+        for(int j=0;j<pairs.length;j++){
+            long start=j<3?now-1200000+j*60000:now+5400000+j*60000;
+            SportPage.Event other=new SportPage.Event(pairs[j],start,start+7200000);
+            other.sports.add(categories[j]);other.leagues.add(categories[j].title);other.feeds.add(source.channels.get(j+1));index.events.add(other);
+        }
         SportPage.Event soon=new SportPage.Event("Arsenal vs Man Utd",now+780000,now+7800000);
         soon.leagues.add("Premier League");soon.sports.add(SportPage.Sport.SOCCER);
         soon.feeds.add(source.channels.get(0));index.events.add(soon);
@@ -72,7 +81,8 @@ for variant in ['debug','release']:
         return java.util.Arrays.asList(new Models.Programme(schedule[i][0],base-15*min,split,info[i]),
             new Models.Programme(schedule[i][1],split,split+45*min),
             new Models.Programme(schedule[i][2],split+45*min,base+180*min));""" if variant=="debug" else "return original;"
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
+    previewUrl='"http://127.0.0.1:18888/demo.mp4"' if variant=='debug' else 'url'
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static String preview(String url){return '+previewUrl+';} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     test=Path(directory)/'VenueCheck.java'

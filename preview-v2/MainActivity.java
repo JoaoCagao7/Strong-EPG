@@ -1152,6 +1152,7 @@ public final class MainActivity extends Activity {
         refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
+        if(sportsPage!=null)sportsPage.stopPreview();
         if(teamAlerts!=null)teamAlerts.stop();
         if(grid!=null&&!launchingLive)grid.savePosition();launchingLive=false;foreground=false;guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);

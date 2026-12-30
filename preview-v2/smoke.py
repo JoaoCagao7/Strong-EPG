@@ -119,7 +119,11 @@ try:
     key(*(["DPAD_DOWN"]*7+["DPAD_CENTER"]));see("Live TV categories");photo("settings")
     key(*(["DPAD_UP"]*5+["DPAD_CENTER"]));time.sleep(1);photo("appearance")
     key("BACK");see("Man United vs Chelsea");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
-    key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports");key("DPAD_LEFT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
+    key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Sports Hub");see("Hockey, live now");see("Baseball");time.sleep(2);photo("sports")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER");see("1 live now     /     Next 24 hours");photo("hockey")
+    key("DPAD_DOWN","DPAD_CENTER");see("Playing preview");photo("sports-video")
+    key("DPAD_UP","DPAD_LEFT","DPAD_CENTER");see("All soccer");photo("soccer")
+    key("DPAD_UP","DPAD_RIGHT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
     key("BACK");see("Man United vs Chelsea")
     for test,mode in [("cold","F2"),("disk","F3"),("memory","F4")]:
         tv.adb("logcat","-c")
