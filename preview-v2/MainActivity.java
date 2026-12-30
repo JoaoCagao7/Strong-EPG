@@ -780,6 +780,9 @@ public final class MainActivity extends Activity {
         }else if(tab==6){
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             toggleSetting(options,"Show clock","clock",true);
+            toggleSetting(options,"Home   ·   Continue Watching","homeResume/"+watchAccount(),true);
+            toggleSetting(options,"Home   ·   My favourites","homeStars/"+watchAccount(),true);
+            toggleSetting(options,"Home   ·   Recently watched","homeRecent/"+watchAccount(),true);
             options.addView(ui.action("Sports artwork credits",()->{
                 CharSequence[] lines=new CharSequence[VenueMap.all.size()];
                 for(int i=0;i<lines.length;i++)lines[i]=VenueMap.all.get(i).credit.split("  [|]  ",2)[0];
@@ -1024,6 +1027,7 @@ public final class MainActivity extends Activity {
             if(grid!=null)grid.cancelSave();grid=null;
             navigate(Screen.HOME);
         }else if(screen==Screen.HOME&&foreground)showHome();
+        else prepareSports(false);
     }
 
     private boolean launchingLive;

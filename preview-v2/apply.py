@@ -29,6 +29,8 @@ debug.mkdir(exist_ok=True,parents=True)
 (debug/'network_security_config.xml').write_text('<network-security-config><base-config cleartextTrafficPermitted="false"/><domain-config cleartextTrafficPermitted="true"><domain>127.0.0.1</domain></domain-config></network-security-config>')
 from venue_list import generate
 generate(here/'art',src)
+for path,label in [('F1/formula-one.webp','match_f1'),('UCL/champions-league.webp','match_ucl')]:
+    shutil.copy(here/'art'/path,main/'res/drawable-nodpi'/(label+'.webp'))
 # The release variant has no synthetic events.
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'

@@ -83,6 +83,10 @@ final class SportPage extends TvDesign {
             String league=leagues.contains("Champions League")?"Champions League":caption();
             clubs=VenueMap.clubs(name,league);
         }
+        int special(){
+            if(leagues.contains("Champions League"))return R.drawable.match_ucl;
+            return primary()==Sport.F1?R.drawable.match_f1:0;
+        }
         boolean matchesLeague(String filter){
             if("All soccer".equals(filter)||leagues.contains(filter))return true;
             if("UEFA".equals(filter))for(String league:leagues)if(european(league))return true;
@@ -327,7 +331,8 @@ final class SportPage extends TvDesign {
     }
     private void hero(Event e,boolean live){
         FrameLayout frame=new FrameLayout(owner);body.addView(frame,-1,dp(192));
-        frame.setBackground(new MatchArt(e));
+        if(e!=null&&e.special()!=0)photo(frame,e.special());
+        else frame.setBackground(new MatchArt(e));
         shade(frame,GradientDrawable.Orientation.LEFT_RIGHT,INK,0xc009090c,0x0809090c);
         LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);copy.setPadding(dp(25),0,dp(20),0);
         frame.addView(copy,dp(owner.getResources().getConfiguration().screenWidthDp*2/3),-1);
@@ -344,9 +349,9 @@ final class SportPage extends TvDesign {
             brand.addView(mark,dp(42),dp(31));
         }
         TextView competition=label(e.caption().toUpperCase(Locale.ROOT),14,WHITE,true);
-        competition.setPadding(dp(6),0,0,0);brand.addView(competition);copy.addView(brand);
+        if(e.badge()==0)brand.addView(competition);copy.addView(brand);
         TextView title=label(e.name,33,WHITE,true);title.setMaxLines(2);title.setTypeface(Typeface.DEFAULT_BOLD);copy.addView(title);
-        String airtime=live?"LIVE":e.start==Long.MAX_VALUE?"Schedule unconfirmed":(today(e.start)?"Today":"Tomorrow")+"   •   "+clock(e.start);
+        String airtime=live?"LIVE   •   "+clock(e.start)+" – "+clock(e.end):e.start==Long.MAX_VALUE?"Schedule unconfirmed":(today(e.start)?"Today":"Tomorrow")+"   •   "+clock(e.start);
         copy.addView(label(airtime+(e.round.isEmpty()?"":"   •   "+e.round),15,live?ICE:WHITE,true));
         TextView open=action(live?"Watch event":"Event details",()->choose(e));focus(open,0xffaf1029);
         copy.addView(open,dp(145),dp(38));
@@ -421,7 +426,8 @@ final class SportPage extends TvDesign {
             String[] labels=new String[e.feeds.size()];for(int i=0;i<labels.length;i++)labels[i]=feedName(e.feeds.get(i));
             new AlertDialog.Builder(owner).setTitle(e.raw).setItems(labels,(d,i)->watch.play(e.feeds.get(i))).setNegativeButton("Back",null).show();return;
         }
-        DetailSheet sheet=new DetailSheet(owner,e.caption(),e.name,info,"",0);
+        DetailSheet sheet=new DetailSheet(owner,e.caption(),e.name,info,"",e.special());
+        if(e.special()==0)sheet.match(e);
         if(selectable)for(Models.Channel ch:e.feeds)sheet.option(feedName(ch),()->watch.play(ch));
         sheet.show();
     }

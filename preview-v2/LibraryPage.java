@@ -143,7 +143,7 @@ final class LibraryPage extends TvDesign {
                 frame.addView(caption,new FrameLayout.LayoutParams(-1,dp(89),Gravity.BOTTOM));
             }
             card.addView(frame,-1,dp(Math.round(width*1.36f)));
-            card.setContentDescription(heading+", "+title.name);
+            card.setTag(title.key());card.setContentDescription(heading+", "+title.name);
             card.setOnClickListener(v->select(title));attachMenu(card,title,false);
             card.setOnFocusChangeListener((v,on)->{if(on)feature(title);});
             if(firstCard==null)firstCard=card;
@@ -738,7 +738,13 @@ final class LibraryPage extends TvDesign {
                     if(available!=null){rail.load(available,!ranked.isEmpty(),!hot.isEmpty());categoriesLoaded=true;}
                 }
                 boolean restore=deck!=null&&deck.hasFocus();
-                catalogueMatches=results;applyCollection();if(restore&&firstCard!=null)firstCard.requestFocus();openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
+                Object anchor=restore&&deck.findFocus()!=null?deck.findFocus().getTag():null;
+                catalogueMatches=results;applyCollection();
+                if(restore&&firstCard!=null){
+                    View kept=anchor==null?null:shelves.findViewWithTag(anchor);
+                    (kept!=null?kept:firstCard).requestFocus();
+                }
+                openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
             }});
         });
     }

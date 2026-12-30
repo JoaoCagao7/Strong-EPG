@@ -50,7 +50,8 @@ final class TeamAlerts implements Runnable {
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
             lp.setMargins(p,p,p,p);
             ((ViewGroup)screen.findViewById(android.R.id.content)).addView(v,lp);
-            Glass.entrance(v);v.postDelayed(()->{if(card==v)hide();},8000);return;
+            if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Team reminder displayed");
+            if(!TvPerformance.reduceMotion(screen))Glass.entrance(v);v.postDelayed(()->{if(card==v)hide();},8000);return;
         }
     }
 }

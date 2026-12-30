@@ -10,6 +10,10 @@ import android.widget.*;
 final class DetailSheet extends TvDesign {
     private ImageView artwork;
     private TextView heading;
+    void match(SportPage.Event e){
+        artwork.setVisibility(View.VISIBLE);artwork.setScaleType(ImageView.ScaleType.FIT_XY);
+        artwork.setImageDrawable(new MatchArt(e,true));
+    }
     void refresh(String title,String url){
         heading.setText(title);
         if(artwork!=null&&!url.isEmpty()){artwork.setVisibility(View.VISIBLE);ChannelArt.load(url,artwork);}
