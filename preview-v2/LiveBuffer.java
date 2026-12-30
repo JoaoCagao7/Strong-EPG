@@ -31,7 +31,7 @@ final class LiveBuffer implements Runnable {
     private final Map<String,Segment> planned=new HashMap<>();
     private volatile boolean closed,failed;
     private volatile HttpURLConnection active;
-    private long next=-1,bytes,duration,firstClock,discontinuities;
+    private long next=-1,bytes,firstClock,discontinuities;
     static final int LIVE_MS=24000;
     private int target=1;
     // Round up to whole segments. With 10–15 s segments the old 16 s cap
@@ -183,21 +183,22 @@ final class LiveBuffer implements Runnable {
         synchronized(this){s.finished=true;s.url=null;notifyAll();}
         bytes+=s.size;
         completed=(completed<0?firstClock:completed)+s.ms;
-        snapshot();
+        // Announce a new end only after its matching oldest segment has rolled off disk.
+        List<File> expired=prune(0);
+        if(expired.isEmpty())snapshot();else publish(expired);
     }
     private void schedule(Segment s){
-        s.file=new File(dir,s.seq+".ts");history.add(s);duration+=s.ms;
+        s.file=new File(dir,s.seq+".ts");history.add(s);
         synchronized(this){planned.put(s.file.getName(),s);}
         target=Math.max(target,(int)((s.ms+999)/1000));
     }
     private List<File> prune(long incoming){
         List<File> expired=new ArrayList<>();
-        while(history.size()>1&&history.peek().finished&&(duration-history.peek().ms>=durationLimit||bytes+incoming>byteLimit)){
-            Segment old=history.remove();duration-=old.ms;bytes-=old.size;firstClock+=old.ms;
+        while(history.size()>1&&history.peek().finished&&(completed-firstClock-history.peek().ms>=durationLimit||bytes+incoming>byteLimit)){
+            Segment old=history.remove();bytes-=old.size;firstClock+=old.ms;
             synchronized(this){planned.remove(old.file.getName());}
             if(old.cut)discontinuities++;expired.add(old.file);
         }
-        if(!expired.isEmpty())snapshot();
         return expired;
     }
     private File publish(List<File> expired)throws IOException{
@@ -212,7 +213,8 @@ final class LiveBuffer implements Runnable {
             }
         }
         if(!tmp.renameTo(playlist))throw new IOException();
-        for(File old:expired)old.delete();
+        for(File old:expired)if(!old.delete()&&old.exists())throw new IOException("Cannot release rewind storage");
+        if(!expired.isEmpty())snapshot();
         return playlist;
     }
     // Snapshot before any session creates a directory. Never sweep a newly tuned channel.
@@ -281,8 +283,7 @@ final class LiveBuffer implements Runnable {
                         }
                         next=s.seq+1;last=System.nanoTime();
                     }
-                    List<File> expired=prune(0);
-                    if(!expired.isEmpty())publish(expired);
+
                 }
                 if(System.nanoTime()-last>Math.max(25L,target*4L)*1000000000L)throw new IOException();
                 // A slow download should not add another full poll interval.
