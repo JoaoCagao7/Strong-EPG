@@ -31,7 +31,7 @@ final class MediaCategories extends TvDesign {
         super(activity);trendLabel=movies?"Trending movies":"Trending series";this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
         selected=SHELF+"Discover";categories.add(new Models.Category(selected,"Discover"));
         categories.add(new Models.Category("",movies?"All movies":"All series"));
-        for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched"})
+        for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched","Collections"})
             categories.add(new Models.Category(SHELF+name,name));
         firstProvider=categories.size();
         root=new LinearLayout(activity){
@@ -110,8 +110,17 @@ final class MediaCategories extends TvDesign {
 
         chips.notifyDataSetChanged();
     }
-    private String name(Models.Category cat){return cat.id.equals(SHELF+"Trending")?trendLabel:cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
+    private String named="";
+    void selectNamed(String name){
+        named=name;selected=SHELF+(name.isEmpty()?"Discover":"Collections");
+        chips.notifyDataSetChanged();focusSelected();
+    }
+    private String name(Models.Category cat){
+        if(cat.id.equals(SHELF+"Collections")&&cat.id.equals(selected)&&!named.isEmpty())return "Collections   ·   "+named;
+        return cat.id.equals(SHELF+"Trending")?trendLabel:cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
     private void choose(Models.Category cat){
+        if(cat.id.equals(SHELF+"Collections")){selection.choose(cat.id);return;}
+        if(selected.equals(SHELF+"Collections"))chips.notifyDataSetChanged();
         selected=cat.id;
         for(int i=0;i<strip.getChildCount();i++){
             View child=strip.getChildAt(i);int position=strip.getChildAdapterPosition(child);

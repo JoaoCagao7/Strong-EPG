@@ -3,7 +3,7 @@ set -euo pipefail
 sdk="$ANDROID_HOME/build-tools/35.0.0"
 apk=StreamNovaTV/app/build/outputs/apk/release/app-release-unsigned.apk
 "$sdk/aapt" dump badging "$apk" > "$RUNNER_TEMP/design-info"
-grep -F "package: name='net.streamnova.tv.design' versionCode='20011' versionName='2.0.0-preview.8'" "$RUNNER_TEMP/design-info"
+grep -F "package: name='net.streamnova.tv.design' versionCode='20012' versionName='2.0.0-preview.8.1'" "$RUNNER_TEMP/design-info"
 grep '^leanback-launchable-activity:' "$RUNNER_TEMP/design-info"
 umask 077
 key=$(mktemp "$RUNNER_TEMP/design.XXXXXX")

@@ -42,7 +42,8 @@ final class PreviewHome extends TvDesign {
             recentMedia.add(k);
         }
         Collections.sort(recentMedia,(a,b)->Long.compare(history.recent(b),history.recent(a)));
-        for(String k:recentMedia)if(history.resumable(k,media(k))&&unfinished.size()<12)unfinished.add(k);
+        if(history.settings.getBoolean("homeResume/"+host.watchAccount(),true))
+            for(String k:recentMedia)if(history.onShelf(k,media(k))&&unfinished.size()<12)unfinished.add(k);
     }
     private String media(String k){return k.startsWith("Movie/")?k:history.lastEpisode(k);}
     private String name(String k){return Entry.cleanTitle(history.store.getString("name/"+k,""));}
@@ -71,7 +72,7 @@ final class PreviewHome extends TvDesign {
         }
         slides.clear();
         for(int i=0;i<slots.length;i++){
-            if(i==3&&!unfinished.isEmpty())slides.add(null);
+            if(i==(history.settings.getBoolean("resumeFirst/"+host.watchAccount(),false)?0:3)&&!unfinished.isEmpty())slides.add(null);
             if(slots[i]!=null)slides.add(slots[i]);
         }
         if(slides.isEmpty())slides.add(null);
@@ -108,7 +109,7 @@ final class PreviewHome extends TvDesign {
                 title.setTextSize(36);
                 if(!unfinished.isEmpty()){
                     String k=unfinished.get(0);
-                    tag.setText("CONTINUE WATCHING");title.setText(name(k));sub.setText(history.percent(media(k))+"% watched");
+                    tag.setText("CONTINUE WATCHING");title.setText(name(k));sub.setText(history.percent(media(k))==0?"Up next   "+history.episodeLabel(k):history.percent(media(k))+"% watched");
                     cta.setText("▶   Resume");cta.setOnClickListener(v->host.openMedia(k,true));
                     if(!android.text.TextUtils.isEmpty(art(k)))ChannelArt.load(art(k),art[1]);
                     art[1].setAlpha(1);indicators.setVisibility(INVISIBLE);
@@ -201,7 +202,9 @@ final class PreviewHome extends TvDesign {
                         if(dest>=0&&dest<lanes.size()){
                             LinearLayout lane=lanes.get(dest);
                             int index=lanes.get(i).indexOfChild(lanes.get(i).getFocusedChild());
-                            lane.getChildAt(Math.max(0,Math.min(index,lane.getChildCount()-1))).requestFocus();
+                            index=Math.max(0,Math.min(index,lane.getChildCount()-1));
+                            while(index>0&&lane.getChildAt(index).getVisibility()!=View.VISIBLE)index--;
+                            if(lane.getChildCount()>0)lane.getChildAt(index).requestFocus();
                         }
                         break;
                     }
@@ -244,22 +247,28 @@ final class PreviewHome extends TvDesign {
         TextView search=action("Search",host::openSearch);Glass.pill(search,false);item(buttons,search,98,43);
         more=action("Next",()->{if(!slides.isEmpty()){position=(position+1)%slides.size();hero.feature(slides.get(position));}});
         more.setContentDescription("Next spotlight");Glass.pill(more,false);item(buttons,more,74,43);
+        TextView personalize=action("Personalize",()->new LibraryTools(host,history).personalize());
+        Glass.pill(personalize,false);item(buttons,personalize,124,43);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });
         copy.addView(hero.indicators,-2,dp(35));
         LinearLayout rows=column();rows.setPadding(dp(22),0,0,dp(20));page.addView(rows);
         android.content.SharedPreferences local=host.getSharedPreferences("tv_settings",0);
-        if(!unfinished.isEmpty()&&local.getBoolean("homeResume/"+host.watchAccount(),true)){
+        Runnable resumeRow=()->{
+            if(unfinished.isEmpty())return;
             LinearLayout continuing=row(rows,"Continue Watching");
             for(String k:unfinished)mediaTile(continuing,k,true);
-        }
+        };
+        boolean shortcutsFirst=local.getBoolean("shortcutsFirst/"+host.watchAccount(),false);
+        if(!shortcutsFirst)resumeRow.run();
         LinearLayout gateways=new LinearLayout(context);lanes.add(gateways);
         gateways.setPadding(dp(2),dp(2),dp(14),dp(12));
         rows.addView(gateways,-1,dp(Math.max(99,Math.round(height*.205f))));
         portal(gateways,"Live TV",R.drawable.collection_0,grid);
         portal(gateways,"Movies",R.drawable.collection_1,()->host.browseLibrary(true));
         portal(gateways,"Series",R.drawable.collection_2,()->host.browseLibrary(false));
+        if(shortcutsFirst)resumeRow.run();
         if(local.getBoolean("homeStars/"+host.watchAccount(),true)){
         if(favourites.isEmpty()){
             LinearLayout empty=new LinearLayout(context);lanes.add(empty);
@@ -350,7 +359,10 @@ final class PreviewHome extends TvDesign {
         FrameLayout box=tile(row,art(key),name(key),sub,key);
         box.setContentDescription((resume?"Continue Watching":"Recently watched")+", "+name(key));
         box.setOnClickListener(v->host.openMedia(key,resume));
-        box.setOnLongClickListener(v->{host.openMedia(key,false);return true;});
+        box.setOnLongClickListener(v->{
+            new LibraryTools(host,history).homeTitle(key,name(key),resume);
+            return true;
+        });
         int percent=history.percent(media(key));
         if(percent>0&&percent<100){
             FrameLayout.LayoutParams bar=new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM);

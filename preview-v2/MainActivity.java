@@ -300,6 +300,7 @@ public final class MainActivity extends Activity {
         if(BuildConfig.DEBUG&&DockFixture.handle(this,key,house,lineup))return true;
         return super.onKeyDown(key,e);
     }
+    void refreshHome(){if(screen==Screen.HOME)showHome();}
     private void showHome(){
         screen=Screen.HOME;grid=null;
         List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
@@ -330,7 +331,7 @@ public final class MainActivity extends Activity {
         status=home.progress;setStatus(guideStatus);
         home.progress.post(TvPerformance::ready);
         home.progress.postDelayed(()->{
-            if(currentHome==home&&screen==Screen.HOME&&foreground&&client!=null&&house!=null&&house.home.ready())warmMovies();
+            if(currentHome==home&&screen==Screen.HOME&&foreground&&client!=null&&house!=null&&house.home.ready())warmLibraries(home);
         },120);
         home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
     }
@@ -346,23 +347,22 @@ public final class MainActivity extends Activity {
         }
         return movie?movies:series;
     }
-    private Catalogue primedMovies;
-    private void warmMovies(){
-        Catalogue source=catalogue(true);
-        if(source==primedMovies||source.peek()!=null)return;
-        primedMovies=source;
+    private void warmLibraries(PreviewHome home){
+        Catalogue films=catalogue(true),shows=catalogue(false);
         XtreamClient provider=client;
+        boolean compact=TvPerformance.compactBuffer(this);
         mediaWorker.execute(()->{
-            long began=android.os.SystemClock.elapsedRealtime();
-            try{
-                Catalogue.Data data=source.saved();
-                if(data==null)source.load(provider,d->android.util.Log.i("StreamNovaMovies","Background catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began)));
-                else android.util.Log.i("StreamNovaMovies","Disk catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began));
-            }catch(Exception unavailable){if(BuildConfig.DEBUG)android.util.Log.e("StreamNovaMovies","Preload failed",unavailable);}
+            try{films.warm(provider,compact);}catch(Exception ignored){/* Foreground can retry. */}
+            if(Thread.currentThread().isInterrupted())return;
+            runOnUiThread(()->{
+                if(isDestroyed()||!foreground||currentHome!=home||client!=provider||mediaWorker.isShutdown())return;
+                mediaWorker.execute(()->{
+                    try{shows.warm(provider,compact);}catch(Exception ignored){/* Keep saved titles. */}
+                });
+            });
         });
     }
     private void clearCatalogues(){
-        primedMovies=null;
         catalogue(true).invalidate();catalogue(false).invalidate();movies=series=null;
     }
     void markMedia(LibraryPage.Entry e){playingKey=e.key();}
@@ -783,6 +783,7 @@ public final class MainActivity extends Activity {
             }
             if(tab==4){
                 toggleSetting(options,"Auto-play next episode","autoplay",true);
+                choice(options,"Next episode countdown","next_seconds",new String[]{"5 seconds","10 seconds","15 seconds","30 seconds"},new int[]{5,10,15,30},10);
                 toggleSetting(options,"Resume playback","resume_enabled",true);
                 toggleSetting(options,"Auto-fill episodes from TVmaze",EPISODE_AUTO,DEFAULT_EPISODE_AUTO);
                 options.addView(ui.label("Sends the series title or IMDb ID to TVmaze for missing season details. TVmaze data under CC BY-SA.",14,MUTED,false));

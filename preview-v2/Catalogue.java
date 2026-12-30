@@ -7,13 +7,15 @@ import net.streamnova.tv.LibraryPage.Metadata;
 
 /** One cache per activity/account. Never serialize credentials or playback URLs. */
 final class Catalogue {
+    private static final long SNAPSHOT_LIMIT=48L*1024*1024;
+    private static final long MAX_AGE=7L*24*60*60*1000;
     private static final long TTL=4L*60*60*1000;
     static final class Data {
         final List<Entry> titles;
         final List<Models.Category> groups;
         final Map<String,Entry> index;
         final long loaded;
-        boolean fresh(){return System.currentTimeMillis()-loaded<TTL;}
+        boolean fresh(){long age=System.currentTimeMillis()-loaded;return age>=0&&age<TTL;}
         Data(List<Entry> titles,List<Models.Category> groups,long loaded){
             this(titles,groups,loaded,false);
         }
@@ -75,15 +77,37 @@ final class Catalogue {
     Data peek(){return invalid?null:memory.get();}
     void release(){memory.clear();}
     void clearDebugDisk(){if(BuildConfig.DEBUG)file.delete();}
-    void invalidate(){invalid=true;file.delete();memory.clear();}
+    private final Object publish=new Object();
+    void invalidate(){synchronized(publish){invalid=true;file.delete();memory.clear();}}
+    private long nextWarm;
+    // Called only on the serial background worker. Foreground opens can always retry.
+    void warm(XtreamClient api,boolean compact)throws Exception{
+        long clock=System.nanoTime();
+        if(invalid||Thread.currentThread().isInterrupted()||(nextWarm!=0&&clock-nextWarm<0))return;
+        nextWarm=clock+java.util.concurrent.TimeUnit.MINUTES.toNanos(5);
+        Data current=peek();
+        if(current!=null&&current.fresh())return;
+        if(!movie&&compact){
+            // Don't retain two catalogues on a stick. Only refresh an existing stale series snapshot.
+            if(!file.exists()||System.currentTimeMillis()-file.lastModified()<TTL)return;
+        }
+        Runtime vm=Runtime.getRuntime();
+        long free=vm.maxMemory()-(vm.totalMemory()-vm.freeMemory());
+        if(free<Math.max(36L*1024*1024,Math.min(SNAPSHOT_LIMIT,file.length())*4L))return;
+        load(api);
+    }
     interface Ready {void accept(Data data);}
     synchronized Data saved(){
         if(invalid)return null;
         Data data=peek();
         if(data!=null)return data;
-        if(!file.isFile()||System.currentTimeMillis()-file.lastModified()>7L*24*60*60*1000)return null;
+        if(!file.isFile())return null;
+        if(file.length()>SNAPSHOT_LIMIT||System.currentTimeMillis()-file.lastModified()>MAX_AGE){
+            file.delete();return null;
+        }
         try{
             data=read();
+            if(invalid)return null;
             memory=new java.lang.ref.SoftReference<>(data);
             return data;
         }catch(IOException|RuntimeException bad){file.delete();return null;}
@@ -136,13 +160,29 @@ final class Catalogue {
         if(invalid||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         if(list.isEmpty() && peek()!=null)throw new IOException("Empty catalogue refresh");
         boolean cacheable=!list.isEmpty()&&!groups.isEmpty();
-        if(cacheable)memory=new java.lang.ref.SoftReference<>(data);
+        if(cacheable)synchronized(publish){
+            if(invalid)throw new InterruptedIOException();
+            memory=new java.lang.ref.SoftReference<>(data);
+        }
         return data;
     }
+    private static final class SnapshotOutput extends FileOutputStream {
+        long remaining=SNAPSHOT_LIMIT;
+        SnapshotOutput(File file)throws IOException{super(file);}
+        @Override public void write(byte[] bytes,int offset,int count)throws IOException{
+            if(count>remaining)throw new IOException("Snapshot budget exceeded");
+            super.write(bytes,offset,count);remaining-=count;
+        }
+        @Override public void write(int b)throws IOException{
+            if(remaining--<=0)throw new IOException("Snapshot budget exceeded");
+            super.write(b);
+        }
+    }
     private void write(Data data)throws IOException{
+        if(file.getParentFile().getUsableSpace()<SNAPSHOT_LIMIT+16L*1024*1024)return;
         File tmp=File.createTempFile("sn-vod",".tmp",file.getParentFile());
         try{
-            try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp),65536))){
+            try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new SnapshotOutput(tmp),65536))){
                 out.writeInt(data.groups.size());
                 for(Models.Category c:data.groups){out.writeUTF(c.id);out.writeUTF(c.name);}
                 out.writeInt(data.titles.size());
@@ -159,7 +199,9 @@ final class Catalogue {
                     for(Entry e:data.titles)out.writeUTF(e.meta.imdb);
                 }
             }
-            if(!invalid)tmp.renameTo(file);
+            synchronized(publish){
+                if(!invalid&&peek()==data)tmp.renameTo(file);
+            }
         }finally{tmp.delete();}
     }
     // Recover pre-upgrade thumbnails from the current account's local catalogue

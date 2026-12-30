@@ -11,15 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20011")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.8'")
+change(gradle,"versionCode 53","versionCode 20012")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.8.1'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20011","2.0.0-preview.8","Settings and search","Manage profiles, captions and playback from Settings. Search across channels, programmes, movies and series. Use a filter to see every match."},{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20012","2.0.0-preview.8.1","Your Home and library","Select Personalize on Home to arrange rows. Hold OK on a movie or series to save it to a collection on this TV. Manage Continue Watching without losing your place. Adjust Up next in Settings."},{"20011","2.0.0-preview.8","Settings and search","Manage profiles, captions and playback from Settings. Search across channels, programmes, movies and series. Use a filter to see every match."},{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
 change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
 change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
@@ -63,7 +63,10 @@ for variant in ['debug','release']:
         soon.leagues.add("Premier League");soon.sports.add(SportPage.Sport.SOCCER);
         soon.feeds.add(source.channels.get(0));index.events.add(soon);
     }""" if variant=='debug' else ''
-    watched="""host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).apply();String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
+    watched="""if(host.watchAccount().contains("_profile_")||h.store.contains("fixture81"))return;
+    h.store.edit().putBoolean("fixture81",true).apply();
+    host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).apply();String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
+    h.store.edit().putStringSet("collection/Movie/Movie night",new java.util.HashSet<>(java.util.Arrays.asList("Movie/1","Movie/4","Movie/5"))).apply();
     int[] progress={55,25,81};
     android.content.SharedPreferences.Editor edit=h.store.edit();
     for(int i=0;i<3;i++){
@@ -164,6 +167,31 @@ for variant in ['debug','release']:
             int mode=key-android.view.KeyEvent.KEYCODE_F4;
             host.getSharedPreferences("tv_settings",0).edit().putInt(LibraryPage.layoutKey(host,"Movies"),mode).apply();
             host.browseLibrary(true);return true;
+        }
+        if(key==android.view.KeyEvent.KEYCODE_F10){
+            WatchHistory h=new WatchHistory(host,"test-81"),other=new WatchHistory(host,"test-81-other");
+            h.store.edit().clear().apply();other.store.edit().clear().apply();
+            for(int i=1;i<=16;i++){
+                String id="Movie/"+i;
+                android.content.Intent data=new android.content.Intent().putExtra("watch_title",id).putExtra("watch_media",id);
+                h.record(data,i*1000,false);other.record(data,i*1000,false);
+            }
+            h.dismiss(java.util.Collections.singletonList("Movie/1"));
+            if(h.unfinished().size()!=15||h.position("Movie/1")!=1000||h.recent("Movie/1")==0)throw new AssertionError();
+            h.dismiss(h.unfinished());
+            if(!h.unfinished().isEmpty()||other.unfinished().size()!=16||h.position("Movie/16")!=16000)throw new AssertionError();
+            android.content.Intent ep=new android.content.Intent(host,PlayerActivity.class)
+                .putExtra("url","http://127.0.0.1:18888/demo.mp4").putExtra("vod",true)
+                .putExtra("channel","Polar Signal").putExtra("next_episode","S1 E3 • Open water")
+                .putExtra("watch_account","test-81").putExtra("watch_title","Series/1")
+                .putExtra("watch_media","Episode/102").putExtra("watch_episode","S1 E2")
+                .putExtra("next_key","Episode/103").putExtra("next_label","S1 E3").putExtra("watch_position",61000L);
+            h.record(ep,0,true);
+            if(!h.completed("Episode/102")||!h.onShelf("Series/1","Episode/103")||!"Episode/103".equals(h.lastEpisode("Series/1")))throw new AssertionError();
+            h.dismiss(h.unfinished());h.record(ep,1000,false);
+            if(!h.onShelf("Series/1","Episode/102"))throw new AssertionError();
+            android.util.Log.i("NovaRender","Profile and progress checks passed");
+            host.startActivity(ep);return true;
         }
         if(key==android.view.KeyEvent.KEYCODE_F9){
             try{

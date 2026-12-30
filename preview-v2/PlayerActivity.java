@@ -588,13 +588,24 @@ public final class PlayerActivity extends Activity {
         boolean show=near&&!ended&&!scrubbing&&!dismissedNext&&panel.getVisibility()!=View.VISIBLE;
         nextChip.setVisibility(show?View.VISIBLE:View.GONE);
     }
-    private android.app.AlertDialog nextPrompt;
+    private android.app.Dialog nextPrompt;
+    private TextView nextStatus;
+    private android.widget.ProgressBar nextProgress;
+    private int remainingSeconds,totalSeconds;
+    private void stopCountdown(){
+        runCountdown=false;mainHandler.removeCallbacks(countdown);
+        if(nextStatus!=null)nextStatus.setText("Ready when you are");
+        if(nextProgress!=null)nextProgress.setVisibility(View.INVISIBLE);
+    }
     private final Runnable countdown=new Runnable(){
-        int seconds=10;
         public void run(){
-            if(nextPrompt==null || !nextPrompt.isShowing())return;
-            if(seconds==0){nextPrompt.getButton(android.app.Dialog.BUTTON_POSITIVE).performClick();return;}
-            nextPrompt.setMessage("Playing in "+seconds--+" seconds");
+            mainHandler.removeCallbacks(this);
+            if(!runCountdown||!foreground||nextPrompt==null||!nextPrompt.isShowing()||isFinishing())return;
+            if(nextPrompt.getWindow().getDecorView().hasWindowFocus()){
+                if(remainingSeconds<=0){stopCountdown();nextEpisode();return;}
+                nextStatus.setText("Playing in "+remainingSeconds+(remainingSeconds==1?" second":" seconds"));
+                nextProgress.setProgress(remainingSeconds--);
+            }
             mainHandler.postDelayed(this,1000);
         }
     };
@@ -611,12 +622,41 @@ public final class PlayerActivity extends Activity {
             return;
         }
         boolean automatic=getSharedPreferences("tv_settings",0).getBoolean("autoplay",true);
-        nextPrompt=new android.app.AlertDialog.Builder(this).setTitle("Up next • "+next)
-            .setMessage(automatic?"Playing in 10 seconds":"Play the next episode?")
-            .setPositiveButton("Play now",(d,w)->{setResult(RESULT_OK);finish();})
-            .setNegativeButton("Cancel",(d,w)->finish())
-            .setOnCancelListener(d->finish()).show();
-        runCountdown=automatic;if(automatic)countdown.run();
+        TvDesign ui=new TvDesign(this);
+        nextPrompt=new android.app.Dialog(this);
+        nextPrompt.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout pane=ui.column();
+        pane.setPadding(ui.dp(26),ui.dp(23),ui.dp(26),ui.dp(24));
+        pane.setBackground(Glass.surface(this,0xff33232d,0xff100e14,0x66ffffff,24));
+        TextView tag=ui.label("UP NEXT",13,TvDesign.ICE,true);tag.setLetterSpacing(.18f);
+        pane.addView(tag,-1,ui.dp(26));
+        TextView title=ui.label(next,25,TvDesign.WHITE,true);title.setMaxLines(2);
+        pane.addView(title,-1,-2);
+        totalSeconds=getSharedPreferences("tv_settings",0).getInt("next_seconds",10);
+        remainingSeconds=Math.max(5,Math.min(30,totalSeconds));
+        nextStatus=ui.label(automatic?"Playing in "+remainingSeconds+" seconds":"Auto-play is off",15,TvDesign.MIST,false);
+        pane.addView(nextStatus,-1,ui.dp(40));
+        nextProgress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        nextProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(Glass.RED));
+        nextProgress.setMax(remainingSeconds);nextProgress.setProgress(remainingSeconds);
+        nextProgress.setVisibility(automatic?View.VISIBLE:View.INVISIBLE);
+        pane.addView(nextProgress,-1,ui.dp(8));
+        LinearLayout options=new LinearLayout(this);options.setPadding(0,ui.dp(17),0,0);pane.addView(options);
+        TextView play=ui.action("▶   Play now",()->{stopCountdown();nextEpisode();});
+        Glass.pill(play,true);options.addView(play,ui.dp(124),ui.dp(45));
+        if(automatic){
+            TextView pause=ui.action("Stop countdown",this::stopCountdown);
+            pause.setOnClickListener(v->{stopCountdown();play.requestFocus();v.setVisibility(View.GONE);});
+            Glass.pill(pause,false);options.addView(pause,ui.dp(159),ui.dp(45));
+        }
+        TextView back=ui.action("Back to series",()->{stopCountdown();finish();});
+        Glass.pill(back,false);options.addView(back,ui.dp(145),ui.dp(45));
+        nextPrompt.setContentView(pane);nextPrompt.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        nextPrompt.setOnCancelListener(d->{stopCountdown();finish();});
+        nextPrompt.show();nextPrompt.getWindow().setLayout(ui.dp(486),-2);
+        play.requestFocus();Glass.entrance(pane);
+        runCountdown=automatic;
+        if(automatic)mainHandler.postDelayed(countdown,200);
     }
     private boolean isHls(String url){
         return url!=null && url.toLowerCase(Locale.US).contains(".m3u8");
@@ -1247,7 +1287,7 @@ public final class PlayerActivity extends Activity {
         if(health!=null){health.resetProgress(elapsed());monitorLive();}
         if(teamAlerts==null)teamAlerts=new TeamAlerts(this);teamAlerts.start();startSession();
         GuideReminders.resume();
-        if(nextPrompt!=null&&runCountdown)countdown.run();
+        if(nextPrompt!=null&&runCountdown)mainHandler.postDelayed(countdown,250);
     }
     @Override protected void onPause(){
         foreground=false;mainHandler.removeCallbacks(heartbeat);
@@ -1263,7 +1303,10 @@ public final class PlayerActivity extends Activity {
     @Override protected void onStop(){
         if(mediaSession!=null){mediaSession.setActive(false);mediaSession.release();mediaSession=null;}
         mainHandler.removeCallbacks(finishVod);
-        if(nextPrompt!=null){nextPrompt.dismiss();nextPrompt=null;}
+        if(nextPrompt!=null){
+            stopCountdown();nextPrompt.dismiss();nextPrompt=null;
+            if(ended&&!isFinishing())finish();
+        }
         saveProgress();
         MainActivity previous=MainActivity.playerHost.get();
         if(history!=null&&previous!=null)previous.playbackPaused(getIntent().getStringExtra("watch_account"));

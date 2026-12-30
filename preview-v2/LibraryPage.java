@@ -72,7 +72,7 @@ final class LibraryPage extends TvDesign {
     private final Map<String,CategorySettings> prefs=new HashMap<>();
     private MediaCategories rail;
     private boolean categoriesLoaded;
-    private String selectedGroup="",collection="";
+    private String selectedGroup="",collection="",namedShelf="";
     private List<Entry> catalogueMatches=Collections.emptyList();
     static final String[] LAYOUTS={"Cinematic","Landscape","Grid"};
     static String layoutKey(MainActivity host,String section){return "libraryView/"+host.watchAccount()+"/"+section;}
@@ -107,6 +107,18 @@ final class LibraryPage extends TvDesign {
         else if(collection.startsWith("Recently A")||collection.equals("Recently Updated"))matches=newTitles;
         else if(collection.equals("Popular"))matches=popular;
         else if(collection.equals("Trending"))matches=trending;
+        else if(collection.equals("Collections")){
+            String type=section.equals("Movies")?"Movie":"Series";
+            Map<String,Entry> index=byId.get(type);
+            List<Entry> items=new ArrayList<>();
+            if(index!=null)for(String id:new LibraryTools(owner,history).members(type,namedShelf)){
+                if(!id.startsWith(type+"/"))continue;
+                Entry entry=index.get(id.substring(type.length()+1));
+                if(entry!=null&&entry.safe()&&!prefs.get(type).hidden(entry.category))items.add(entry);
+            }
+            Collections.sort(items,(a,b)->a.name.compareToIgnoreCase(b.name));
+            matches=items;
+        }
         else{
             String type=section.equals("Movies")?"Movie":"Series";
             Map<String,Entry> index=byId.get(type);
@@ -118,7 +130,7 @@ final class LibraryPage extends TvDesign {
                 Entry e=index.get(key.substring(prefix.length()));
                 if(e==null||!e.safe()||prefs.get(type).hidden(e.category))continue;
                 if(fav&&!history.favourite(e.key()))continue;
-                if(collection.equals("Continue Watching")&&!history.resumable(e.key(),cinema.mediaKey(e)))continue;
+                if(collection.equals("Continue Watching")&&!history.onShelf(e.key(),cinema.mediaKey(e)))continue;
                 list.add(e);
             }
             if(fav)Collections.sort(list,(a,b)->a.name.compareToIgnoreCase(b.name));
@@ -475,6 +487,15 @@ final class LibraryPage extends TvDesign {
             boolean movies=mode.equals("Movies");
             rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{
                 String shelf=MediaCategories.shelfName(id);
+                if(shelf.equals("Collections")){
+                    new LibraryTools(owner,history).browse(movies?"Movie":"Series",name->{
+                        if(closed)return;
+                        namedShelf=name;selectedGroup="";
+                        collection=name.isEmpty()?"Discover":"Collections";
+                        rail.selectNamed(name);search();
+                    });
+                    return;
+                }
                 if(input.length()>0)input.setText("");
                 selectedGroup=shelf.isEmpty()?id:"";collection=shelf;search();
             },this::focusPosters,featured);
@@ -892,7 +913,7 @@ final class LibraryPage extends TvDesign {
                         if(layoutMode==0&&index!=null)for(String keyName:history.store.getAll().keySet()){
                             if(!keyName.startsWith("recent/"+type+"/"))continue;
                             Entry saved=index.get(keyName.substring(("recent/"+type+"/").length()));
-                            if(saved!=null&&saved.safe()&&!prefs.get(type).hidden(saved.category)&&history.resumable(saved.key(),cinema.mediaKey(saved)))resume.add(saved);
+                            if(saved!=null&&saved.safe()&&!prefs.get(type).hidden(saved.category)&&history.onShelf(saved.key(),cinema.mediaKey(saved)))resume.add(saved);
                         }
                         Collections.sort(resume,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
                         for(Entry item:data){
@@ -1083,7 +1104,7 @@ final class LibraryPage extends TvDesign {
             featured.setVisibility(View.VISIBLE);
             if(count==0){
                 featuredEntry=null;featured.removeAllViews();
-                TextView empty=label(collection.isEmpty()?"No titles to display":collection+"   •   No titles yet",24,WHITE,true);
+                TextView empty=label(collection.isEmpty()?"No titles to display":collection.equals("Collections")?namedShelf+"   •   Hold OK on a title to add it":collection+"   •   No titles yet",24,WHITE,true);
                 empty.setGravity(Gravity.CENTER);featured.addView(empty,-1,-1);
             }
             if(count>0){
@@ -1154,9 +1175,36 @@ final class LibraryPage extends TvDesign {
             attachMenu(card.itemView,e,collection.equals("Recently watched")||collection.equals("Continue Watching"));card.itemView.setOnClickListener(v->select(e));
         }
     }
+    private void updateContinuing(){
+        if(closed||featured==null)return;
+        if(!collection.equals("Discover")||layoutMode!=0){refreshShelves();return;}
+        String type=section.equals("Movies")?"Movie":"Series";
+        Map<String,Entry> index=byId.get(type);
+        if(index==null)return;
+        List<Entry> updated=new ArrayList<>();
+        for(String key:history.unfinished()){
+            if(!key.startsWith(type+"/"))continue;
+            Entry e=index.get(key.substring(type.length()+1));
+            if(e!=null&&e.safe()&&!prefs.get(type).hidden(e.category))updated.add(e);
+        }
+        Collections.sort(updated,(a,b)->Long.compare(history.recent(b.key()),history.recent(a.key())));
+        if(continuing.equals(updated))return;
+        continuing.clear();continuing.addAll(updated);
+        boolean focus=deck.hasFocus();
+        Object anchor=focus&&deck.findFocus()!=null?deck.findFocus().getTag():null;
+        awaitingDeck=false;
+        if(!categoriesLoaded){
+            shelves.removeAllViews();firstCard=null;onDeck.clear();tracked.clear();leadRows();awaitingDeck=true;
+        }else applyCollection();
+        if(focus&&firstCard!=null){
+            View kept=anchor==null?null:shelves.findViewWithTag(anchor);
+            (kept==null?firstCard:kept).requestFocus();
+        }
+    }
     void returnFromPlayback(){
         if(!launched)return;
         launched=false;
+        if(collection.equals("Discover"))updateContinuing();
         if(collection.equals("Continue Watching")||collection.equals("Recently watched"))refreshShelves();
         else if(deck!=null&&deck.isShown()){
             for(Map.Entry<View,Entry> card:tracked.entrySet()){
@@ -1196,11 +1244,21 @@ final class LibraryPage extends TvDesign {
             long pos=history.position(media);
             List<String> actions=new ArrayList<>();actions.add("Open");actions.add(favouriteText(e));
             if(pos>0)actions.add("Resume from "+WatchHistory.time(pos));
-            if(recent)actions.add("Remove from recently watched");
+            if(e.safe())actions.add("Save to collection");
+            if(history.onShelf(e.key(),media)){
+                actions.add("Remove from Continue Watching");
+                actions.add("Clear Continue Watching…");
+            }
+            if(recent&&collection.equals("Recently watched"))actions.add("Remove from recently watched");
             TitleMenu.show(owner,e.name,actions,section.equals("Search"),(d,i)->{
                 if(i==0)select(e);else if(i==1)toggle(e);
                 else if(actions.get(i).startsWith("Resume"))select(e,true);
-                else{history.forget(e.key());refreshShelves();}
+                else if(actions.get(i).equals("Save to collection"))
+                    new LibraryTools(owner,history).membership(e.key(),()->{if(!closed&&collection.equals("Collections"))refreshShelves();});
+                else if(actions.get(i).startsWith("Clear"))new LibraryTools(owner,history).confirmClear(this::updateContinuing);
+                else if(actions.get(i).equals("Remove from Continue Watching")){
+                    history.dismiss(Collections.singletonList(e.key()));updateContinuing();
+                }else{history.forget(e.key());refreshShelves();}
             });return true;
         });
     }
@@ -1609,7 +1667,11 @@ final class LibraryPage extends TvDesign {
             if(source==e&&e.recapStart>=0&&e.recapEnd>e.recapStart){
                 intent.putExtra("recap_start",e.recapStart);intent.putExtra("recap_end",e.recapEnd);
             }
-            if(upNext!=null)intent.putExtra("next_episode","S"+upNext.season+" E"+upNext.episode+" • "+upNext.name);
+            if(upNext!=null){
+                String label="S"+upNext.season+" E"+upNext.episode;
+                intent.putExtra("next_episode",label+" • "+upNext.name)
+                    .putExtra("next_key",upNext.key()).putExtra("next_label",label);
+            }
             owner.startActivityForResult(intent,EPISODE_REQUEST);
         }else owner.startActivity(intent);
     }
