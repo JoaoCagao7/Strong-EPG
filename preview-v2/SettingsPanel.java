@@ -56,7 +56,7 @@ final class SettingsPanel extends TvDesign {
             copy.addView(name);int count=tv.profiles().length();
             copy.addView(label((tv.mirror()?"Secondary TV":tv.role().equals("primary")?"Primary TV":"Single TV")+"    •    "+count+(count==1?" profile":" profiles"),14,MIST,false));
             card.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(82));lp.bottomMargin=dp(9);options.addView(card,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(72));lp.bottomMargin=dp(6);options.addView(card,lp);
             add("Switch profile",()->house.picker(house::dismiss));
             if(!tv.mirror()){
                 add("Edit my profile",()->house.edit(current,false,false,house::dismiss));
@@ -66,7 +66,7 @@ final class SettingsPanel extends TvDesign {
         }catch(Exception unavailable){add("Profiles and TV sync",house::show);}
     }
     private void add(String s,Runnable run){
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(43));lp.bottomMargin=dp(5);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(40));lp.bottomMargin=dp(4);
         options.addView(action(s,run),lp);
     }
     boolean back(){

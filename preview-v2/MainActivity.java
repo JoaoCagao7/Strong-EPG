@@ -293,7 +293,7 @@ public final class MainActivity extends Activity {
         if((key==android.view.KeyEvent.KEYCODE_SEARCH||key==android.view.KeyEvent.KEYCODE_VOICE_ASSIST)&&lineup!=null&&foreground){
             if(e.getRepeatCount()==0){
                 if(screen!=Screen.SEARCH)navigate(Screen.SEARCH);
-                if(library!=null)library.voiceButton();
+                if(key==android.view.KeyEvent.KEYCODE_VOICE_ASSIST&&library!=null)library.voiceButton();
             }
             return true;
         }
@@ -759,7 +759,7 @@ public final class MainActivity extends Activity {
         SettingsPanel ui=preferencesPanel=new SettingsPanel(this,tab,this::settings);
         LinearLayout page=ui.page,options=ui.options;
         TextView[] links=ui.links;links[tab].setSelected(true);
-        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage who watches and how this TV syncs.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Pause supported channels and rewind video saved since tuning in.","Set your defaults here. Track changes during playback apply to the current stream.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
+        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage who watches and how this TV syncs.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Pause supported channels and rewind video saved since tuning in.","Choose subtitle defaults for live channels and on-demand titles separately.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
         TextView desc=ui.label(descriptions[tab],14,MUTED,false);desc.setPadding(0,0,0,dp(15));options.addView(desc);
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -827,7 +827,11 @@ public final class MainActivity extends Activity {
             SharedPreferences support=getSharedPreferences("support",0);
             for(String line:new String[]{android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE,"StreamNova "+BuildConfig.VERSION_NAME,
                     support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveHealth",support.getString("liveStart","")),support.getString("stalls",""),support.getString("multiview","")})
-                if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
+                if(!line.trim().isEmpty()){
+                    TextView item=ui.label(line,15,WHITE,false);
+                    item.setPadding(dp(14),dp(10),dp(14),dp(10));ui.focus(item,0x7315151a);
+                    options.addView(item,margins(-1,-2,6));
+                }
         }else{
             ui.account(house);
             CredentialVault.Credentials account=vault.load();

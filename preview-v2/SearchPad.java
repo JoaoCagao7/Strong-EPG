@@ -43,6 +43,11 @@ final class SearchPad extends TvDesign {
             if(e.getAction()==KeyEvent.ACTION_DOWN&&toResults!=null)toResults.run();
             return true;
         });
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input.setOnEditorActionListener((v,action,e)->{
+            hideIme();if(toResults!=null)toResults.run();return true;
+        });
+        input.setOnFocusChangeListener((v,focused)->{if(!focused)hideIme();});
         input.setOnKeyListener((v,k,e)->{
             if(k!=KeyEvent.KEYCODE_DPAD_RIGHT||input.getSelectionEnd()!=input.length())return false;
             if(e.getAction()==KeyEvent.ACTION_DOWN)mic.requestFocus();return true;
@@ -79,8 +84,14 @@ final class SearchPad extends TvDesign {
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
             .putExtra(RecognizerIntent.EXTRA_PROMPT,"Search StreamNova");
     }
+    // TV keyboards can appear in response to hardware typing even with showSoftInputOnFocus off.
+    void hideIme(){
+        android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
+            owner.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if(ime!=null&&entry.getWindowToken()!=null)ime.hideSoftInputFromWindow(entry.getWindowToken(),0);
+    }
     Runnable toResults;
-    void focusInput(){entry.requestFocus();entry.setSelection(entry.length());}
+    void focusInput(){entry.requestFocus();entry.setSelection(entry.length());hideIme();}
     boolean clearQuery(){
         if(entry.length()==0)return false;
         entry.setText("");focusInput();return true;

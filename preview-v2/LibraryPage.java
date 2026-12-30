@@ -19,6 +19,8 @@ final class LibraryPage extends TvDesign {
     private volatile String filter="All";
     private SearchPad pad;
     private int resultCount;
+    private LinearLayout noHits;
+    private TextView noHitsTitle;
     boolean backToInput(){
         if(pad==null)return false;
         if(grid.hasFocus()||!pad.root.hasFocus()){pad.focusInput();return true;}
@@ -489,6 +491,17 @@ final class LibraryPage extends TvDesign {
             public int getSpanSize(int position){return (pad==null?position==0:headers.get(position)!=null)?columns:1;}
         });
         grid.setLayoutManager(layout);grid.setItemAnimator(null);grid.setAdapter(posters);
+        if(pad!=null){
+            noHits=column();noHits.setGravity(Gravity.CENTER);noHits.setBackground(Glass.pane(context));
+            noHits.setPadding(dp(20),dp(16),dp(20),dp(16));
+            noHitsTitle=label("",23,WHITE,true);noHitsTitle.setSingleLine();noHitsTitle.setGravity(Gravity.CENTER);
+            noHits.addView(noHitsTitle,-1,dp(47));
+            TextView idea=label("Try another title, team or channel.",15,MIST,false);
+            idea.setGravity(Gravity.CENTER);noHits.addView(idea,-1,dp(36));
+            TextView reset=action("Clear search",()->{filter="All";styleFilters();pad.clearQuery();});
+            Glass.pill(reset,false);noHits.addView(reset,dp(158),dp(42));
+            noHits.setVisibility(View.GONE);results.addView(noHits,-1,dp(189));
+        }
         results.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         android.os.Handler delay=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable update=()->{if(!closed&&activeKey.isEmpty()&&opening==null)search();};
@@ -499,7 +512,9 @@ final class LibraryPage extends TvDesign {
                 collection="";
                 query=s.toString().trim().toLowerCase(Locale.ROOT);
                 activeKey="";opening=null;
-                if(pad!=null){status.setText("Searching…");grid.setVisibility(View.INVISIBLE);}
+                if(pad!=null){
+                    status.setText("Searching…");grid.setVisibility(View.INVISIBLE);noHits.setVisibility(View.GONE);
+                }
                 generation++;selection++;
                 // Read only an existing local cache during the typing delay. The
                 // actual search still owns all downloads and refresh decisions.
@@ -714,11 +729,14 @@ final class LibraryPage extends TvDesign {
         int count=resultCount;
         boolean busy=!pending.isEmpty();
         for(String type:refreshing)if(includes(type))busy=true;
-        status.setText(count==0?(busy?"Searching…":"No matches. Try fewer words or another filter."):
+        status.setText(count==0?(busy?"Searching…":"0 results"):
             java.text.NumberFormat.getIntegerInstance().format(count)+(count==1?" result":" results")+
             (count>matches.size()?"    •    Choose a filter to see all":""));
+        if(!busy&&count==0&&unavailable.isEmpty()){
+            noHitsTitle.setText("No results for “"+query+"”");noHits.setVisibility(View.VISIBLE);
+        }else noHits.setVisibility(View.GONE);
         if(busy&&count>0)status.append("   •   Searching…");
-        if(!unavailable.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",unavailable));
+        if(!unavailable.isEmpty())status.append("   •   "+TextUtils.join(", ",unavailable)+" unavailable. Select the filter to retry.");
     }
     private void report(int task,String source,List<Entry> entries,boolean last,boolean failed){
         if(closed||task!=generation)return;
@@ -809,10 +827,11 @@ final class LibraryPage extends TvDesign {
         final boolean universal=section.equals("Search");
         final String key=Discovery.folded(term);
         if(universal){
+            pad.hideIme();
             activeKey=key;
             headers.clear();partial.clear();unavailable.clear();pending.clear();matches=Collections.emptyList();posters.notifyDataSetChanged();
             grid.scrollToPosition(0);
-            resultCount=0;grid.setVisibility(View.VISIBLE);
+            resultCount=0;grid.setVisibility(View.VISIBLE);noHits.setVisibility(View.GONE);
             if(key.isEmpty()){
                 status.setText("Type a name or use Voice");
                 if(scope.equals("All")||scope.equals("Channels")||scope.equals("On now")||scope.equals("Upcoming")){
@@ -840,7 +859,11 @@ final class LibraryPage extends TvDesign {
             }
             status.setText("Searching…");
             if(scope.equals("All")||scope.equals("Channels")||scope.equals("On now")||scope.equals("Upcoming")){
-                pending.add("Live TV");liveWorker.execute(()->liveSearch(task,key));
+                pending.add("Live TV");liveWorker.execute(()->{
+                    try{liveSearch(task,key);}catch(RuntimeException failure){
+                        report(task,"Upcoming",Collections.emptyList(),true,true);
+                    }
+                });
             }
             for(String type:new String[]{"Movie","Series"}){
                 if(!includes(type))continue;
