@@ -132,7 +132,7 @@ try:
     tv.adb("shell","input","keyevent","--longpress","KEYCODE_DPAD_CENTER")
     time.sleep(1);photo("broadcasts")
     assert "Broadcast picker focused" in tv.adb("logcat","-d","-s","NovaRender:I")
-    key("BACK");see("Sports Hub")
+    key("BACK");time.sleep(1);photo("sports-return");see("Sports Hub")
     key("DPAD_UP","DPAD_LEFT","DPAD_CENTER");see("All soccer");photo("soccer")
     key("DPAD_UP","DPAD_RIGHT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
     key("BACK");see("Man United vs Chelsea")
@@ -169,6 +169,7 @@ try:
     assert populated and movieShown and liveShown
     print("Design preview smoke passed")
 except Exception:
+    print([ln for ln in tv.adb("shell","dumpsys","window","windows").splitlines() if "mCurrentFocus=" in ln or "Window #" in ln][:12])
     photo("check");print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1400:])
     print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-5000:])
     raise

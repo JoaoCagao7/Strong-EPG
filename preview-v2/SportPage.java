@@ -556,13 +556,24 @@ final class SportPage extends TvDesign {
         final ImageView picture;final TextView meta,title,channel,live;
         Tile(FrameLayout card){
             super(card);focus(card,TILE);
-            // Some TV remotes send a flagged repeat instead of a sustained key-down.
-            card.setOnKeyListener((v,key,event)->{
-                if((key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)
-                        &&event.getAction()==KeyEvent.ACTION_DOWN&&event.isLongPress()&&v.isPressed()){
-                    v.cancelLongPress();v.setPressed(false);return v.performLongClick();
+            // Consume the entire OK gesture here. Opening on key-up keeps repeats
+            // and the trailing release out of the newly focused broadcast dialog.
+            card.setOnKeyListener(new View.OnKeyListener(){
+                boolean pressed,held;
+                public boolean onKey(View v,int key,KeyEvent event){
+                    if(key!=KeyEvent.KEYCODE_DPAD_CENTER&&key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_NUMPAD_ENTER)return false;
+                    if(event.getAction()==KeyEvent.ACTION_DOWN){
+                        if(event.getRepeatCount()==0){pressed=true;held=false;}
+                        if(event.isLongPress())held=true;
+                    }else if(event.getAction()==KeyEvent.ACTION_UP&&pressed){
+                        pressed=false;
+                        if(!event.isCanceled()){
+                            if(held||event.getEventTime()-event.getDownTime()>=ViewConfiguration.getLongPressTimeout())v.performLongClick();
+                            else v.performClick();
+                        }
+                    }
+                    return true;
                 }
-                return false;
             });
             picture=new ImageView(owner);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);picture.setAlpha(.14f);
             FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(79),dp(79),Gravity.CENTER_VERTICAL|Gravity.RIGHT);
