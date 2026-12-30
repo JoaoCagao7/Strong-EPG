@@ -7,7 +7,7 @@ import java.util.*;
 import net.streamnova.tv.LibraryPage.Entry;
 
 final class PreviewHome extends TvDesign {
-    private static final int[] SCENES={R.drawable.sport_home_soccer,R.drawable.sport_home_hockey,R.drawable.sport_home_nfl,R.drawable.sport_racing};
+    private static final int[] SCENES={R.drawable.collection_1,R.drawable.collection_2,R.drawable.collection_0};
     private static final int[] COLOURS={0xff39373e,0xff571523,0xff27282d,0xff35212b,0xff262832,0xff391523};
     private final int cardHeight;
     private final List<LinearLayout> lanes=new ArrayList<>();
@@ -22,7 +22,7 @@ final class PreviewHome extends TvDesign {
     private final Map<String,Entry> cached=new HashMap<>();
     PreviewHome(MainActivity activity){
         super(activity);host=activity;history=new WatchHistory(host,host.watchAccount());
-        GuideFixture.history(history);
+        GuideFixture.history(history,host);
         android.content.res.Configuration screen=context.getResources().getConfiguration();
         cardWidth=(screen.screenWidthDp-117)/3-6;
         cardHeight=Math.min(cardWidth*9/16,screen.screenHeightDp*29/100);
@@ -49,54 +49,77 @@ final class PreviewHome extends TvDesign {
     private String art(String k){return cached.containsKey(k)?cached.get(k).image():history.store.getString("art/"+k,"");}
     private Banner hero;
     private TextView tag,sub,cta;
-    private Runnable sports;
+    private Runnable sports,liveGrid;
     private SportPage.Index index;
     private final Runnable refresh=()->present(index);
     void present(SportPage.Index fresh){
         index=fresh;
         hero.removeCallbacks(refresh);
         long now=System.currentTimeMillis(),next=Long.MAX_VALUE;
-        SportPage.Event pick=null;
+        TeamPrefs prefs=new TeamPrefs(host);
+        SportPage.Event[] slots=new SportPage.Event[5];
         if(index!=null)for(SportPage.Event e:index.events){
-            if(e.start==Long.MAX_VALUE||e.end<=now||e.feeds.isEmpty()||e.artwork==null)continue;
-            if(e.start>now)next=Math.min(next,e.start);
-            if(pick==null)pick=e;
-            if(e.start<=now){pick=e;break;}
+            if(e.start==Long.MAX_VALUE||e.end<=now||e.feeds.isEmpty())continue;
+            boolean live=e.start<=now;
+            boolean follows=prefs.follows(e);
+            if(!live){
+                next=Math.min(next,e.start);
+                if(follows&&e.start>now+3600000)next=Math.min(next,e.start-3600000);
+            }else next=Math.min(next,e.end);
+            int rank=follows&&live?0:follows&&e.start-now<=3600000?1:live&&prefs.league(e)?2:live?3:4;
+            if(slots[rank]==null)slots[rank]=e;
         }
-        hero.feature(pick);
-        if(pick!=null){
-            next=Math.min(next,pick.end);
-            hero.postDelayed(refresh,Math.max(1000,next-now+100));
+        slides.clear();
+        for(int i=0;i<slots.length;i++){
+            if(i==3&&!unfinished.isEmpty())slides.add(null);
+            if(slots[i]!=null)slides.add(slots[i]);
         }
+        if(slides.isEmpty())slides.add(null);
+        position=0;
+        hero.feature(slides.get(0));
+        more.setVisibility(slides.size()>1?View.VISIBLE:View.GONE);
+        if(next!=Long.MAX_VALUE)hero.postDelayed(refresh,Math.max(1000,next-now+100));
     }
+    private final List<SportPage.Event> slides=new ArrayList<>();
+    private int position;
+    private TextView more;
     private final class Banner extends FrameLayout implements Runnable {
         private final ImageView[] art={new ImageView(host),new ImageView(host)};
         private final LinearLayout indicators=new LinearLayout(host);
         private final boolean animate=!TvPerformance.reduceMotion(host);
-        private int scene;
+        private int scene,layerIndex;
         private SportPage.Event featured;
         void feature(SportPage.Event e){
-            if(e==null&&featured==null)return;
+            
             boolean changed=featured!=e;
             featured=e;
             removeCallbacks(this);
             if(changed){
-                scene=0;
+                scene=0;layerIndex=0;
                 for(ImageView layer:art)layer.animate().cancel();
                 art[1].setAlpha(0f);art[1].setImageDrawable(null);
-                art[0].setImageResource(e==null?SCENES[0]:e.primary().art);
-                VenueImages.bind(art[0],e==null?null:e.artwork);
+                if(e==null)art[0].setImageResource(SCENES[0]);
+                else art[0].setImageDrawable(new MatchArt(e));
             }
             indicators.setVisibility(e==null?VISIBLE:INVISIBLE);
             if(e==null){
-                tag.setBackground(null);tag.setText("SPORTS   /   SPOTLIGHT");tag.setTextColor(ICE);
-                title.setText(names[0]);sub.setText("Find broadcasts and upcoming games");
-                cta.setText("Explore Sports");cta.setOnClickListener(v->sports.run());postpone();return;
+                tag.setBackground(null);tag.setTextColor(ICE);
+                title.setTextSize(36);
+                if(!unfinished.isEmpty()){
+                    String k=unfinished.get(0);
+                    tag.setText("CONTINUE WATCHING");title.setText(name(k));sub.setText(history.percent(media(k))+"% watched");
+                    cta.setText("▶   Resume");cta.setOnClickListener(v->host.openMedia(k,true));
+                    if(!art(k).isEmpty())ChannelArt.load(art(k),art[1]);
+                    art[1].setAlpha(1);indicators.setVisibility(INVISIBLE);
+                }else{
+                    tag.setText("STREAMNOVA   /   EXPLORE");showScene();postpone();
+                }
+                return;
             }
             boolean live=e.start<=System.currentTimeMillis();
             tag.setBackground(Glass.surface(host,0xfffa2545,0xffcc0023,0,13));
             tag.setTextColor(WHITE);tag.setText(live?"   LIVE   ":"   UP NEXT   ");
-            title.setTextSize(Math.min(42,Math.max(23,Math.round(context.getResources().getConfiguration().screenWidthDp*1.03f/Math.max(1,e.name.length())))));
+            title.setTextSize(Math.min(40,Math.max(21,Math.round(context.getResources().getConfiguration().screenWidthDp*.91f/Math.max(1,e.name.length())))));
             title.setText(e.name);
             java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(host);
             String day=android.text.format.DateUtils.isToday(e.start)?"Today":"Tomorrow";
@@ -104,7 +127,12 @@ final class PreviewHome extends TvDesign {
             cta.setText(live?"▶   Watch live":"Explore Sports");
             cta.setOnClickListener(v->host.openFixture(e));
         }
-        private final String[] names={"Soccer","Hockey","Football","Motorsport"};
+        private final String[] names={"Movies","Series","Live TV"};
+        private void showScene(){
+            title.setText(names[scene]);sub.setText("Explore your library and live channels");
+            cta.setText("Open "+names[scene]);
+            cta.setOnClickListener(v->{if(scene==2)liveGrid.run();else host.browseLibrary(scene==0);});
+        }
         private final TextView title=label(names[0],44,WHITE,true);
         Banner(){
             super(host);
@@ -134,7 +162,7 @@ final class PreviewHome extends TvDesign {
         }
         void postpone(){
             removeCallbacks(this);
-            if(featured==null&&animate&&isAttachedToWindow()&&hasWindowFocus()&&isShown())postDelayed(this,12000);
+            if(featured==null&&unfinished.isEmpty()&&animate&&isAttachedToWindow()&&hasWindowFocus()&&isShown())postDelayed(this,12000);
         }
         @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);postpone();}
         @Override protected void onDetachedFromWindow(){
@@ -143,17 +171,17 @@ final class PreviewHome extends TvDesign {
         }
         @Override public void run(){
             if(!isShown()||!hasWindowFocus()||!host.inForeground())return;
-            scene=(scene+1)%SCENES.length;title.setText(names[scene]);Glass.entrance(title);
-            ImageView next=art[scene%2];
+            scene=(scene+1)%SCENES.length;showScene();Glass.entrance(title);
+            layerIndex=1-layerIndex;ImageView next=art[layerIndex];
             next.setImageResource(SCENES[scene]);
-            if(scene%2==1)next.setAlpha(0f);
-            art[1].animate().alpha(scene%2).setDuration(560).start();
+            if(layerIndex==1)next.setAlpha(0f);
+            art[1].animate().alpha(layerIndex).setDuration(560).start();
             indicate();postpone();
         }
     }
     View build(List<Models.Channel> favourites,List<Models.Channel> recent,GuideRepository guide,
                Runnable grid,Runnable choose,Runnable sports,ShelfWatch watch){
-        hero=new Banner();this.sports=sports;
+        liveGrid=grid;hero=new Banner();this.sports=sports;
         LinearLayout page=new LinearLayout(context){
             @Override public boolean dispatchKeyEvent(KeyEvent e){
                 if(e.getAction()==KeyEvent.ACTION_DOWN)hero.postpone();
@@ -197,7 +225,7 @@ final class PreviewHome extends TvDesign {
         tag=label("SPORTS   /   SPOTLIGHT",11,ICE,true);tag.setLetterSpacing(.18f);
         copy.addView(tag,-2,dp(22));
         hero.title.setSingleLine();hero.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        copy.addView(hero.title,dp(context.getResources().getConfiguration().screenWidthDp*.70f),dp(56));
+        copy.addView(hero.title,dp(context.getResources().getConfiguration().screenWidthDp*.55f),dp(56));
         sub=label("Find broadcasts and upcoming games",15,MIST,false);
         sub.setGravity(Gravity.TOP);copy.addView(sub,-1,dp(37));
         LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
@@ -208,6 +236,8 @@ final class PreviewHome extends TvDesign {
         cta.setBackground(play);
         cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{INK,WHITE}));cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
         TextView search=action("Search",host::openSearch);Glass.pill(search,false);item(buttons,search,96,38);
+        more=action("›",()->{if(!slides.isEmpty()){position=(position+1)%slides.size();hero.feature(slides.get(position));}});
+        more.setContentDescription("Next spotlight");Glass.pill(more,false);item(buttons,more,46,38);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });

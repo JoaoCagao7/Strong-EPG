@@ -11,6 +11,9 @@ public class VenueCheck {
             for(String l:VenueMap.teams.keySet())if(VenueMap.teams.get(l).containsValue(a))league=l;
             if(VenueMap.find(team+" vs Visitors",league)!=a)throw new AssertionError(team);
         }
+        if(!VenueMap.clubs("Arsenal vs Man Utd","Premier League").equals(java.util.Arrays.asList("Arsenal","Manchester United")))throw new AssertionError("away alias");
+        if(!VenueMap.clubs("Man Utd v Barcelona","Champions League").contains("Barcelona"))throw new AssertionError("European fixture");
+        if(!VenueMap.clubs("Jets @ Giants","NFL").contains("New York Jets"))throw new AssertionError("NFL");
         expect("Man Utd v Chelsea","Premier League","manchester-united");
         expect("Arsenal v Chelsea","Champions League","champions-league");
         expect("Grand Prix","F1","formula-one");

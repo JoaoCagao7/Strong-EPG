@@ -7,7 +7,7 @@ import java.util.regex.*;
 /** Match only catalogue entries. Never send guide text or channel identifiers to the image host. */
 final class VenueMap {
     static final class Art {
-        final String path,hash,credit;
+        String team; final String path,hash,credit;
         Art(String path,String hash,String credit){this.path=path;this.hash=hash;this.credit=credit;}
     }
     static final Map<String,Map<String,Art>> teams=new LinkedHashMap<>();
@@ -20,7 +20,7 @@ final class VenueMap {
     }
     static void add(String league,String path,String hash,String credit,String... names){
         Art a=new Art(path,hash,credit);
-        all.add(a);
+        a.team=names[0];all.add(a);
         if(!teams.containsKey(league))teams.put(league,new HashMap<>());
         for(String name:names)teams.get(league).put(norm(name),a);
     }
@@ -34,6 +34,29 @@ final class VenueMap {
             if(a!=null)return a;
         }
         return null;
+    }
+    static List<String> clubs(String title,String league){
+        if(title==null||title.length()>240||"F1".equals(league))return Collections.emptyList();
+        boolean soccer=Arrays.asList("Soccer","Champions League","UEFA","Portuguese Sports","Europa League","Conference League").contains(league);
+        boolean known=teams.containsKey(league)&&!soccer;
+        if(!known&&!soccer&&!Arrays.asList("Sports","All sports").contains(league))return Collections.emptyList();
+        Matcher vs=VS.matcher(title);
+        List<String> result=new ArrayList<>(2);
+        while(vs.find()){
+            String one=title.substring(0,vs.start()),two=title.substring(vs.end());
+            Set<String> first=new HashSet<>(),second=new HashSet<>();
+            for(String key:teams.keySet()){
+                if(known&&!league.equals(key)||teams.get(key).containsKey("shared"))continue;
+                if(soccer&&Arrays.asList("NFL","NHL","NBA").contains(key))continue;
+                Art a=side(teams.get(key),one),b=side(teams.get(key),two);
+                if(!soccer&&!known&&(a==null||b==null))continue;
+                if(a!=null)first.add(a.team);
+                if(b!=null)second.add(b.team);
+            }
+            if(first.size()==1&&second.size()==1&&!first.equals(second))return Arrays.asList(first.iterator().next(),second.iterator().next());
+            if(known&&result.isEmpty()&&first.size()+second.size()==1){result.addAll(first);result.addAll(second);}
+        }
+        return result;
     }
     static Art find(String title,String league){
         if("Champions League".equals(league)||"F1".equals(league))return teams.get(league).get("shared");

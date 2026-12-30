@@ -468,7 +468,7 @@ public final class MainActivity extends Activity {
     private final java.util.concurrent.ExecutorService sportsWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private java.util.concurrent.Future<?> sportsTask;
     private long sportsGeneration,openStarted;
-    private SportPage.Index sportsIndex;
+    SportPage.Index sportsIndex;
     private Models.Channel pendingMatch;
     private boolean rebuildRequested;
     private void invalidateSports(){
@@ -1137,14 +1137,16 @@ public final class MainActivity extends Activity {
         }
         guide.preload(this,rows);
     }
+    private TeamAlerts teamAlerts;
     @Override protected void onResume(){
-        super.onResume();foreground=true;if(house!=null)house.resume();warmGuide();
+        super.onResume();if(teamAlerts==null)teamAlerts=new TeamAlerts(this);teamAlerts.start();foreground=true;if(house!=null)house.resume();warmGuide();
         if(lineup!=null)GuideReminders.activate(this,watchAccount());
         if(library!=null)library.returnFromPlayback();
         refreshTimer.removeCallbacks(refreshTick);
         refreshTimer.post(refreshTick);
     }
     @Override protected void onPause(){
+        if(teamAlerts!=null)teamAlerts.stop();
         if(grid!=null&&!launchingLive)grid.savePosition();launchingLive=false;foreground=false;guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);
         GuideReminders.pause();

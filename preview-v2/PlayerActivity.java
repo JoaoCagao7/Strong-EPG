@@ -947,12 +947,14 @@ public final class PlayerActivity extends Activity {
         }
         return super.dispatchKeyEvent(event);
     }
+    private TeamAlerts teamAlerts;
     @Override protected void onResume(){
-        super.onResume();startSession();
+        super.onResume();if(teamAlerts==null)teamAlerts=new TeamAlerts(this);teamAlerts.start();startSession();
         GuideReminders.resume();
         if(nextPrompt!=null&&runCountdown)countdown.run();
     }
     @Override protected void onPause(){
+        if(teamAlerts!=null)teamAlerts.stop();
         cancelBack();
         if(miniGuide!=null)miniGuide.savePosition();
         mainHandler.removeCallbacks(countdown);

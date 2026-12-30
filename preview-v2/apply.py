@@ -11,14 +11,14 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20003")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.3'")
+change(gradle,"versionCode 53","versionCode 20004")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.4'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20003","2.0.0-preview.3","The new StreamNova","Try 16 new portraits, floating live and on-demand playback controls, and faster movie browsing."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20004","2.0.0-preview.4","The new StreamNova","Follow your teams in Sports, set optional match reminders and try the Royal Lion portrait."},')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
 change(gradle,'debug {',"""debug {
             buildConfigField 'String', 'DEFAULT_SERVER', '"http://127.0.0.1:18888"'
@@ -39,8 +39,11 @@ for variant in ['debug','release']:
         SportPage.Event game=new SportPage.Event("Man United vs Chelsea",now-1800000,now+5400000);
         game.leagues.add("Premier League");game.sports.add(SportPage.Sport.SOCCER);
         game.feeds.add(source.channels.get(0));index.events.add(game);
+        SportPage.Event soon=new SportPage.Event("Arsenal vs Man Utd",now+780000,now+7800000);
+        soon.leagues.add("Premier League");soon.sports.add(SportPage.Sport.SOCCER);
+        soon.feeds.add(source.channels.get(0));index.events.add(soon);
     }""" if variant=='debug' else ''
-    watched="""String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
+    watched="""host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).apply();String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
     int[] progress={55,25,81};
     android.content.SharedPreferences.Editor edit=h.store.edit();
     for(int i=0;i<3;i++){
@@ -51,7 +54,7 @@ for variant in ['debug','release']:
             .putString("art/"+id,"http://127.0.0.1:18888/demo/"+(i+1));
     }
     edit.apply();""" if variant=='debug' else ''
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h){'+watched+'}}')
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     test=Path(directory)/'VenueCheck.java'
@@ -65,6 +68,19 @@ assert house.read_text().count("avatar>=6")==2
 house.write_text(house.read_text().replace("avatar>=6","avatar>=Avatar.names.length"))
 change(house,'.put("avatar",avatars().optInt(id,0))','.put("avatar",avatars().optInt(id,0)%6).put("portrait",avatars().optInt(id,0))')
 change(house,'group.optInt("avatar",0)','group.optInt("portrait",group.optInt("avatar",0))')
+change(house,'group.put("stars",new JSONArray(stars));',"""
+            group.put("stars",new JSONArray(stars));
+            group.put("teams",new JSONArray(new TreeSet<>(tv.getStringSet("teams/"+scope,Collections.emptySet()))));
+            group.put("lead",tv.getInt("lead/"+scope,0));""")
+change(house,'config.putStringSet("favourites/"+target,ids);',"""
+                config.putStringSet("favourites/"+target,ids);
+                JSONArray teams=group.optJSONArray("teams");
+                if(teams!=null){
+                    Set<String> picks=new HashSet<>();
+                    for(int j=0;j<teams.length();j++)picks.add(teams.getString(j));
+                    int lead=group.optInt("lead",0);
+                    config.putStringSet("teams/"+target,picks).putInt("lead/"+target,lead==5||lead==15||lead==30?lead:0);
+                }""")
 # Controller checks run only on the local emulator source set.
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
@@ -82,6 +98,8 @@ for variant in ['debug','release']:
             }catch(Exception e){throw new RuntimeException(e);}
         }
         if(key!=android.view.KeyEvent.KEYCODE_F7&&key!=android.view.KeyEvent.KEYCODE_F8)return false;
+        if(key==android.view.KeyEvent.KEYCODE_F7)
+            host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).putInt("lead/"+host.watchAccount(),15).apply();
         MainActivity.playerHost=new java.lang.ref.WeakReference<>(host);
         android.content.Intent launch=new android.content.Intent(host,PlayerActivity.class);
         launch.putExtra("url","http://127.0.0.1:18888/demo.mp4");

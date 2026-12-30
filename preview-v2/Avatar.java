@@ -7,7 +7,7 @@ import android.content.Context;
 /** A single shared atlas. Only the selected 200 px cell is painted. */
 final class Avatar extends Drawable {
     static final String[] names={"Leo","Aria","Miles","Ruby","Fox","Snow leopard","Red panda","Panther",
-        "Orbit","Vega","Pixel","Shadow","Red Devil","Polar Bear","Eagle","Gorilla"};
+        "Orbit","Vega","Pixel","Shadow","Royal Lion","Polar Bear","Eagle","Gorilla"};
     private static java.lang.ref.WeakReference<Bitmap> sheet=new java.lang.ref.WeakReference<>(null);
     private final Bitmap bitmap;
     private final Rect src=new Rect();

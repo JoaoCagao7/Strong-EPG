@@ -78,10 +78,10 @@ final class SportPage extends TvDesign {
             java.util.regex.Matcher match=ROUND.matcher(title);
             round=match.find()?"Matchweek "+match.group(1):"";
         }
-        VenueMap.Art artwork;
+        List<String> clubs=Collections.emptyList();
         void resolve(){
             String league=leagues.contains("Champions League")?"Champions League":caption();
-            artwork=VenueMap.find(name,league);
+            clubs=VenueMap.clubs(name,league);
         }
         boolean matchesLeague(String filter){
             if("All soccer".equals(filter)||leagues.contains(filter))return true;
@@ -187,6 +187,8 @@ final class SportPage extends TvDesign {
     private final ScrollView scroll;
     private final Map<Sport,TextView> buttons=new EnumMap<>(Sport.class);
     Sport selected=Sport.ALL;
+    boolean mine;
+    private final TextView myTeams;
     // Every visible content row participates exactly once in vertical D-pad travel.
     private final List<View> levels=new ArrayList<>();
     private final Map<View,View> last=new IdentityHashMap<>();
@@ -198,7 +200,7 @@ final class SportPage extends TvDesign {
         if(i<0||i>=levels.size())return false;
         View target=levels.get(i),prior=last.get(target);
         if(prior!=null&&prior.getParent()==target&&prior.requestFocus())return true;
-        if(target==filters)return buttons.get(selected).requestFocus();
+        if(target==filters)return (mine?myTeams:buttons.get(selected)).requestFocus();
         if(target==soccerBar){
             for(int j=0;j<soccerBar.getChildCount();j++){
                 TextView league=(TextView)soccerBar.getChildAt(j);
@@ -238,9 +240,12 @@ final class SportPage extends TvDesign {
         root.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
         strip.setBackground(Glass.surface(context,0xdd29232a,0xd7101013,0x30ffffff,17));filters=new LinearLayout(owner);filters.setPadding(dp(16),dp(3),dp(8),dp(3));strip.addView(filters);root.addView(strip,-1,dp(37));
+        mine="My Teams".equals(initialLeague);
+        myTeams=action("My Teams",()->{mine=true;selected=Sport.ALL;subleague="My Teams";scrollTop();render();});
+        myTeams.setSingleLine();myTeams.setPadding(dp(11),0,dp(11),0);filters.addView(myTeams,-2,-1);
         for(Sport sport:Sport.values()){
             if(sport==Sport.PT)continue;
-            TextView btn=action(sport.title,()->{selected=sport;subleague="All soccer";scrollTop();render();});
+            TextView btn=action(sport.title,()->{mine=false;selected=sport;subleague="All soccer";scrollTop();render();});
             btn.setSingleLine();btn.setPadding(dp(11),0,dp(11),0);buttons.put(sport,btn);filters.addView(btn,-2,-1);
         }
         soccerBar=new LinearLayout(owner);soccerBar.setPadding(dp(16),0,0,0);leaguesStrip=new HorizontalScrollView(owner);leaguesStrip.setHorizontalScrollBarEnabled(false);
@@ -260,7 +265,7 @@ final class SportPage extends TvDesign {
                 render();
                 v.post(()->{
                     if(!v.isAttachedToWindow())return;
-                    TextView current=buttons.get(selected);
+                    TextView current=mine?myTeams:buttons.get(selected);
                     current.setFocusableInTouchMode(true);current.requestFocus();
                 });
             }
@@ -277,7 +282,13 @@ final class SportPage extends TvDesign {
         root.removeCallbacks(tick);body.removeAllViews();
         levels.clear();last.clear();levels.add(filters);
         if(selected==Sport.SOCCER)levels.add(soccerBar);
-        for(Sport s:buttons.keySet())focus(buttons.get(s),s==selected?0xffaa1530:INK);
+        TeamPrefs pref=new TeamPrefs(owner);
+        focus(myTeams,mine?0xffaa1530:INK);
+        if(mine){
+            TextView manage=action("Manage teams   ·   "+pref.picks.size()+" followed   ·   Reminders "+pref.lead(),()->pref.edit(owner,this::render));
+            body.addView(manage,-1,dp(39));levels.add(manage);
+        }
+        for(Sport s:buttons.keySet())focus(buttons.get(s),!mine&&s==selected?0xffaa1530:INK);
         leaguesStrip.setVisibility(selected==Sport.SOCCER?View.VISIBLE:View.GONE);
         for(int i=0;i<soccerBar.getChildCount();i++){
             TextView button=(TextView)soccerBar.getChildAt(i);focus(button,subleague.contentEquals(button.getText())?0xff9b1528:INK);
@@ -287,6 +298,7 @@ final class SportPage extends TvDesign {
         Calendar boundary=Calendar.getInstance();boundary.add(Calendar.DATE,1);boundary.set(Calendar.HOUR_OF_DAY,0);boundary.set(Calendar.MINUTE,0);boundary.set(Calendar.SECOND,0);boundary.set(Calendar.MILLISECOND,0);
         long tomorrowStarts=boundary.getTimeInMillis();
         for(Event e:events){
+            if(mine&&!pref.follows(e)&&!pref.league(e))continue;
             if(e.end<=now||(selected!=Sport.ALL&&!e.sports.contains(selected)))continue;
             if(selected==Sport.SOCCER&&!e.matchesLeague(subleague))continue;
             if(e.start==Long.MAX_VALUE){unscheduled.add(e);continue;}
@@ -315,15 +327,14 @@ final class SportPage extends TvDesign {
     }
     private void hero(Event e,boolean live){
         FrameLayout frame=new FrameLayout(owner);body.addView(frame,-1,dp(192));
-        ImageView photo=photo(frame,e==null?selected.art:e.primary().art);
-        VenueImages.bind(photo,e==null?null:e.artwork);
+        frame.setBackground(new MatchArt(e));
         shade(frame,GradientDrawable.Orientation.LEFT_RIGHT,INK,0xc009090c,0x0809090c);
         LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);copy.setPadding(dp(25),0,dp(20),0);
         frame.addView(copy,dp(owner.getResources().getConfiguration().screenWidthDp*2/3),-1);
         if(e==null){
-            copy.addView(label(selected.title,15,ICE,true));
+            copy.addView(label(mine?"My Teams":selected.title,15,ICE,true));
             copy.addView(label("No scheduled events",31,WHITE,true));
-            String hint=selected==Sport.SOCCER&&subleague.equals("Liga Portugal")&&!index.portugueseChannels.isEmpty()
+            String hint=mine?"Choose teams or competitions above to follow their broadcasts.":selected==Sport.SOCCER&&subleague.equals("Liga Portugal")&&!index.portugueseChannels.isEmpty()
                 ?"Choose a Portuguese channel below.":"Choose another sport or explore the TV guide.";
             copy.addView(label(hint,16,MIST,false));return;
         }
@@ -410,7 +421,7 @@ final class SportPage extends TvDesign {
             String[] labels=new String[e.feeds.size()];for(int i=0;i<labels.length;i++)labels[i]=feedName(e.feeds.get(i));
             new AlertDialog.Builder(owner).setTitle(e.raw).setItems(labels,(d,i)->watch.play(e.feeds.get(i))).setNegativeButton("Back",null).show();return;
         }
-        DetailSheet sheet=new DetailSheet(owner,e.caption(),e.name,info,"",e.primary().art);
+        DetailSheet sheet=new DetailSheet(owner,e.caption(),e.name,info,"",0);
         if(selectable)for(Models.Channel ch:e.feeds)sheet.option(feedName(ch),()->watch.play(ch));
         sheet.show();
     }
