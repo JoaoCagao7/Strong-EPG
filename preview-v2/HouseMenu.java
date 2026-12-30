@@ -233,7 +233,12 @@ final class HouseMenu {
             for(String id:ids){
                 int icon=avatars.optInt(id,0);
                 TextView b=ui.action(profiles.getString(id),()->{
-                    try{home.confirm(id);enter();}catch(Exception e){toast("Could not select profile.");}
+                    try{home.confirm(id);enter();if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Profile confirmed");}catch(Exception e){toast("Could not select profile.");}
+                });
+                b.setOnKeyListener((v,key,event)->{
+                    if(key!=KeyEvent.KEYCODE_DPAD_CENTER&&key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_NUMPAD_ENTER)return false;
+                    if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())v.performClick();
+                    return true;
                 });
                 b.setGravity(Gravity.CENTER);b.setMaxLines(1);b.setTextSize(18);b.setPadding(0,dp(6),0,dp(6));
                 Avatar face=new Avatar(host,icon,side);b.setCompoundDrawables(null,face,null,null);

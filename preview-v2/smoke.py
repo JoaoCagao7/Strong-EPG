@@ -5,6 +5,8 @@ from urllib.parse import urlsplit,parse_qs
 tv.PACKAGE="net.streamnova.tv.design.dev"
 screen=Path(os.environ["RUNNER_TEMP"])/"screens"
 class Demo(tv.Fixture):
+    # Keep the socket open until the emulator has drained the ADB reverse tunnel.
+    protocol_version="HTTP/1.1"
     def do_GET(self):
         url=urlsplit(self.path)
         if url.path=="/demo.mp4":
@@ -29,7 +31,17 @@ class Demo(tv.Fixture):
         else:data={}
         body=json.dumps(data,separators=(',',':')).encode()
         if name=="get_vod_streams":print("Serving",len(data),"titles",len(body),"bytes")
-        self.send_response(200);self.send_header("Content-type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
+        self.send_response(200)
+        if name=="get_vod_streams" and "gzip" in self.headers.get("Accept-Encoding",""):
+            import gzip
+            body=gzip.compress(body,compresslevel=3)
+            self.send_header("Content-Encoding","gzip")
+        self.send_header("Content-type","application/json")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        for start in range(0,len(body),32768):
+            self.wfile.write(body[start:start+32768])
+            if len(body)>65536:time.sleep(.012)
 server=tv.ThreadingHTTPServer(("127.0.0.1",18888),Demo)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 def key(*names):
@@ -80,12 +92,18 @@ try:
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports")
     key("BACK");see("Man United vs Chelsea")
     print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1100:])
-    key("F9");time.sleep(1);photo("profiles")
-    key("DPAD_CENTER");see("Man United vs Chelsea")
     key("F7");time.sleep(4);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
     key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     print("remote checks",populated,movieShown,liveShown)
+    key("BACK")
+    tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
+    time.sleep(1)
+    key("F9");time.sleep(1);photo("profiles")
+    key("DPAD_RIGHT","DPAD_CENTER");time.sleep(2);photo("switched")
+    signals=tv.adb("logcat","-d","-s","NovaRender:I")
+    print(signals[-800:])
+    assert "Profile confirmed" in signals
     assert populated and movieShown and liveShown
     print("Design preview smoke passed")
 except Exception:
