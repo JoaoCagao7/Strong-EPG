@@ -51,5 +51,15 @@ final class DetailSheet extends TvDesign {
     }
     boolean showing(){return dialog.isShowing();}
     void dismiss(){dialog.dismiss();}
-    void show(){dialog.show();if(actions.getChildCount()>1)actions.getChildAt(1).requestFocus();}
+    void show(){
+        dialog.show();
+        if(actions.getChildCount()>1)actions.getChildAt(1).requestFocus();
+        if(BuildConfig.DEBUG&&"Choose broadcast".contentEquals(details.getText())){
+            actions.postDelayed(()->{
+                if(dialog.isShowing()&&details.isShown()&&actions.getChildCount()>1&&actions.getChildAt(1).isShown()
+                        &&actions.getChildAt(1).hasFocus()&&actions.getChildAt(1).isClickable())
+                    android.util.Log.i("NovaRender","Broadcast picker focused");
+            },350);
+        }
+    }
 }
