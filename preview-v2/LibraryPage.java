@@ -417,7 +417,7 @@ final class LibraryPage extends TvDesign {
             CountDownLatch done=new CountDownLatch(1);
             loaders.execute(()->{
                 try{source.load(api,d->{ready.offer(d);done.countDown();});}
-                catch(Exception unavailable){/* Report a failed load on the browser worker. */}
+                catch(Exception unavailable){if(BuildConfig.DEBUG)android.util.Log.e("StreamNovaMovies","Load failed",unavailable);}
                 finally{done.countDown();}
             });
             done.await();
@@ -692,7 +692,7 @@ final class LibraryPage extends TvDesign {
                     if(!prefs.get(type).hidden(entry.category)&&(group.isEmpty()||prefs.get(type).contains(group,entry.category))
                             &&(term.isEmpty()||Discovery.matches(entry.name,key)))found.add(entry);
                 }}
-                catch(Exception e){missing.add(type);}
+                catch(Exception e){if(BuildConfig.DEBUG)android.util.Log.e("StreamNovaMovies","Read failed",e);missing.add(type);}
             }
             if(prefs.get(section.equals("Movies")?"Movie":"Series").isMerged(group)){
                 Set<String> seen=new HashSet<>();

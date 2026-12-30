@@ -52,6 +52,7 @@ final class PlaybackDock extends TvDesign {
         void triangle(Canvas c,float x,float w){
             path.reset();path.moveTo(x,-7);path.lineTo(x+w,0);path.lineTo(x,7);path.close();c.drawPath(path,p);
         }
+        private boolean checked;
         @Override protected void onDraw(Canvas c){
             String key=getText().toString(),caption=key;
             float d=getResources().getDisplayMetrics().density,w=getWidth()/d;
@@ -95,6 +96,11 @@ final class PlaybackDock extends TvDesign {
             p.setStyle(Paint.Style.FILL);p.setColor(tint);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(11);
             if(p.measureText(caption)>w-8)p.setTextSize(11*(w-8)/p.measureText(caption));
             c.drawText(caption,0,23,p);c.restore();
+            if(BuildConfig.DEBUG&&!checked&&isShown()&&getWidth()>0){
+                if("TV guide".equals(key))android.util.Log.i("NovaRender","Live dock visible");
+                if("Speed".equals(key))android.util.Log.i("NovaRender","Movie dock visible");
+                checked=true;
+            }
         }
     }
 }

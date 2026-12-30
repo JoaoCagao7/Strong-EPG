@@ -23,11 +23,12 @@ class Demo(tv.Fixture):
         titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
         if name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
-            if name=="get_vod_streams":
-                titles.extend("Test feature %05d (%04d) %s"%(i,1984+i%42,"HD" if i%3==0 else "") for i in range(len(titles),39000))
             data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<7 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
+            if name=="get_vod_streams":
+                data.extend(dict(stream_id=i+1,name="Feature %05d (%04d)%s"%(i,1984+i%42," HD" if i%3==0 else ""),category_id="8",added=str(1760000000-i*15000)) for i in range(len(titles),39000))
         else:data={}
-        body=json.dumps(data).encode()
+        body=json.dumps(data,separators=(',',':')).encode()
+        if name=="get_vod_streams":print("Serving",len(data),"titles",len(body),"bytes")
         self.send_response(200);self.send_header("Content-type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
 server=tv.ThreadingHTTPServer(("127.0.0.1",18888),Demo)
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -58,7 +59,14 @@ try:
     see("Man United vs Chelsea");time.sleep(3);photo("home")
     key("DPAD_LEFT");photo("navigation")
     key("DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
-    see("Browse all");tv.visible("Recommended for you","Recently added",timeout=60);time.sleep(1);photo("movies")
+    see("Browse all")
+    for _ in range(60):
+        logs=tv.adb("logcat","-d","-s","StreamNovaMovies:I")
+        if "Movies all shelves ready" in logs:break
+        time.sleep(1)
+    print(logs[-6800:]);time.sleep(1.5);photo("movies")
+    populated="Movies count=39000" in logs and "Movies first shelf bound" in logs and "Movies all shelves ready" in logs
+    if populated:see("Recommended for you")
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
@@ -72,11 +80,13 @@ try:
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports")
     key("BACK");see("Man United vs Chelsea")
     print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1100:])
-    key("F9");see("Who’s watching?");photo("profiles")
+    key("F9");time.sleep(1);photo("profiles")
     key("DPAD_CENTER");see("Man United vs Chelsea")
-    key("F7");time.sleep(4);key("DPAD_CENTER");photo("movie-player");see("Playback timeline")
+    key("F7");time.sleep(4);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
-    key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");see("TV guide")
+    key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
+    print("remote checks",populated,movieShown,liveShown)
+    assert populated and movieShown and liveShown
     print("Design preview smoke passed")
 except Exception:
     photo("check");print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1400:])

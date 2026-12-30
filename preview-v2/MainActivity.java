@@ -347,7 +347,7 @@ public final class MainActivity extends Activity {
                 Catalogue.Data data=source.saved();
                 if(data==null)source.load(provider,d->android.util.Log.i("StreamNovaMovies","Background catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began)));
                 else android.util.Log.i("StreamNovaMovies","Disk catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began));
-            }catch(Exception unavailable){/* Normal Movies entry can retry. */}
+            }catch(Exception unavailable){if(BuildConfig.DEBUG)android.util.Log.e("StreamNovaMovies","Preload failed",unavailable);}
         });
     }
     private void clearCatalogues(){

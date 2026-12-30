@@ -75,7 +75,7 @@ for variant in ['debug','release']:
                 if(menu.home.profiles().length()==1){
                     menu.home.saveProfile(null,"Jordan",1);
                     menu.home.saveProfile(null,"Sam",5);
-                    menu.home.saveProfile(null,"Chris",12);
+                    menu.home.saveProfile(null,"Chris",13);
                     menu.home.confirm(previous);
                 }
                 menu.picker();return true;
