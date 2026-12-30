@@ -235,11 +235,6 @@ final class HouseMenu {
                 TextView b=ui.action(profiles.getString(id),()->{
                     try{home.confirm(id);enter();if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Profile confirmed");}catch(Exception e){toast("Could not select profile.");}
                 });
-                b.setOnKeyListener((v,key,event)->{
-                    if(key!=KeyEvent.KEYCODE_DPAD_CENTER&&key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_NUMPAD_ENTER)return false;
-                    if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())v.performClick();
-                    return true;
-                });
                 b.setGravity(Gravity.CENTER);b.setMaxLines(1);b.setTextSize(18);b.setPadding(0,dp(6),0,dp(6));
                 Avatar face=new Avatar(host,icon,side);b.setCompoundDrawables(null,face,null,null);
                 b.setCompoundDrawablePadding(dp(11));b.setBackground(null);
@@ -251,12 +246,40 @@ final class HouseMenu {
                 cell.setMargins(dp(4),0,dp(4),0);people.addView(b,cell);
                 if(first==null||id.equals(home.selected()))first=b;
             }
+            LinearLayout manage=new LinearLayout(host);
             if(!home.mirror()){
-                LinearLayout manage=new LinearLayout(host);manage.setGravity(Gravity.CENTER);panel.addView(manage,-1,dp(52));
+                manage.setGravity(Gravity.CENTER);panel.addView(manage,-1,dp(52));
                 if(ids.size()<TvHouse.MAX)ui.item(manage,ui.action("+   Add profile",()->edit(null,false,false)),161,39);
                 ui.item(manage,ui.action("Edit my profile",()->edit(home.selected(),false,false)),161,39);
                 for(int i=0;i<manage.getChildCount();i++)Glass.pill((TextView)manage.getChildAt(i),false);
             }
+            // Route keys at the window boundary so the enclosing ScrollView
+            // cannot consume OK or move focus away from a profile.
+            final View initial=first;
+            dialog.setOnKeyListener((d,key,e)->{
+                if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Picker input "+key+" "+e.getAction());
+                if(key==KeyEvent.KEYCODE_BACK){
+                    if(e.getAction()==KeyEvent.ACTION_UP){if(opening)host.finish();else show();}
+                    return true;
+                }
+                View current=panel.findFocus();
+                if(current==null||current.getParent()!=people&&current.getParent()!=manage)current=initial;
+                if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_NUMPAD_ENTER){
+                    if(e.getAction()==KeyEvent.ACTION_UP&&!e.isCanceled())current.performClick();
+                    return true;
+                }
+                if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT&&
+                        key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return false;
+                if(e.getAction()!=KeyEvent.ACTION_DOWN)return true;
+                LinearLayout row=current.getParent()==people?people:manage;
+                int index=row.indexOfChild(current);
+                if(key==KeyEvent.KEYCODE_DPAD_RIGHT)index++;
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT)index--;
+                if(key==KeyEvent.KEYCODE_DPAD_DOWN&&manage.getChildCount()>0)row=manage;
+                if(key==KeyEvent.KEYCODE_DPAD_UP)row=people;
+                row.getChildAt(Math.min(row.getChildCount()-1,Math.max(0,index))).requestFocusFromTouch();
+                return true;
+            });
             present(first);
         }catch(Exception e){failed("Could not read profiles.");}
     }

@@ -78,7 +78,7 @@ for variant in ['debug','release']:
                     menu.home.saveProfile(null,"Chris",13);
                     menu.home.confirm(previous);
                 }
-                menu.picker();return true;
+                return true;
             }catch(Exception e){throw new RuntimeException(e);}
         }
         if(key!=android.view.KeyEvent.KEYCODE_F7&&key!=android.view.KeyEvent.KEYCODE_F8)return false;
