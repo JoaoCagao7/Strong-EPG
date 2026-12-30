@@ -7,6 +7,9 @@ screen=Path(os.environ["RUNNER_TEMP"])/"screens"
 class Demo(tv.Fixture):
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path=="/art/EPL/manchester-united.webp":
+            body=(Path(__file__).parent/"art/EPL/manchester-united.webp").read_bytes()
+            self.send_response(200);self.send_header("Content-Type","image/webp");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         name=parse_qs(url.query).get("action",[""])[0]
         if url.path!="/player_api.php" or not name or name.startswith("get_live"):
             return super().do_GET()
@@ -43,21 +46,21 @@ try:
     if "mInputShown=true" in tv.adb("shell","dumpsys","input_method"):key("BACK")
     tv.visible("Diamond",click=True,timeout=10)
     tv.visible("Save profile",click=True,timeout=10)
-    see("Explore Sports");time.sleep(3);photo("home")
+    see("Man United vs Chelsea");time.sleep(3);photo("home")
     key("DPAD_LEFT");photo("navigation")
     key("DPAD_RIGHT","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(3);photo("movies")
-    key("BACK");see("Explore Sports")
+    key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
-    key("BACK");see("Explore Sports")
+    key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_CENTER")
     time.sleep(2);photo("guide")
     see("QA Channel","QA Channel, Schedule unavailable","All channels","All Channels","QA Sports")
     key("BACK");photo("guide-menu")
     key(*(["DPAD_DOWN"]*7+["DPAD_CENTER"]));see("Live TV categories");photo("settings")
-    key("BACK");see("Explore Sports");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
-    key("BACK");see("Explore Sports");key("DPAD_CENTER");time.sleep(2);photo("sports")
+    key("BACK");see("Man United vs Chelsea");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
+    key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports")
     print("Design preview smoke passed")
 except Exception:
     photo("check")

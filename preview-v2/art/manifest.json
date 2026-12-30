@@ -1,0 +1,3490 @@
+{
+  "season": "2026–27",
+  "size": [
+    1440,
+    600
+  ],
+  "format": "WebP",
+  "competitions": {
+    "EPL": "Premier League",
+    "LaLiga": "La Liga",
+    "SerieA": "Serie A",
+    "Ligue1": "Ligue 1",
+    "NBA": "NBA",
+    "NFL": "NFL",
+    "NHL": "NHL",
+    "UCL": "UEFA Champions League",
+    "F1": "Formula One"
+  },
+  "selection": "Use the single UCL or F1 background for those events. Otherwise match competition and home team. Do not infer the actual match venue from a photograph.",
+  "assets": [
+    {
+      "competition": "EPL",
+      "team": "Arsenal",
+      "venue": "Emirates Stadium",
+      "asset": "EPL/arsenal.webp",
+      "sha256": "c21bab0f03fa8371e5e8bcb35f6f41ea4cb608f848cd073cfed036563e38fce1",
+      "kind": "venue photograph",
+      "work": "London Emirates Stadium arsenal.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:London_Emirates_Stadium_arsenal.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/London_Emirates_Stadium_arsenal.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        4241,
+        3176
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Aston Villa",
+      "venue": "Villa Park",
+      "asset": "EPL/aston-villa.webp",
+      "sha256": "c7248369ae6502fb25d66c30d2d6e7b3f0db02e3e9274a52eea4aefbe4dd9920",
+      "kind": "venue photograph",
+      "work": "Birmingham aston villa park stadium.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:Birmingham_aston_villa_park_stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Birmingham_aston_villa_park_stadium.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        1280,
+        959
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Bournemouth",
+      "venue": "Dean Court",
+      "asset": "EPL/bournemouth.webp",
+      "sha256": "2d4f337745ae2a608ca4c0d300f336d3a98e47c7c55792b15be02bd8361fffcd",
+      "kind": "venue photograph",
+      "work": "Deancourt 14092013 vblackpool.jpg",
+      "creator": "Matthew Jackson",
+      "credit": "Matthew Jackson",
+      "source": "https://commons.wikimedia.org/wiki/File:Deancourt_14092013_vblackpool.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Deancourt_14092013_vblackpool.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        7915,
+        2456
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Brentford",
+      "venue": "Brentford Community Stadium",
+      "asset": "EPL/brentford.webp",
+      "sha256": "7599c6e0e38cdb400af957b8da01def368b0d1ee9a9beed98ae9f67e23ae3fe7",
+      "kind": "venue photograph",
+      "work": "Brentford Community Stadium 2020.jpg",
+      "creator": "AndyScott",
+      "credit": "AndyScott",
+      "source": "https://commons.wikimedia.org/wiki/File:Brentford_Community_Stadium_2020.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Brentford_Community_Stadium_2020.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        4000,
+        2660
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Brighton & Hove Albion",
+      "venue": "American Express Stadium",
+      "asset": "EPL/brighton-hove-albion.webp",
+      "sha256": "902f388918704a196c13722d61fecb63ebd14da92749630081bdd2c26b8b9fc8",
+      "kind": "venue photograph",
+      "work": "Amex Community Stadium.jpg",
+      "creator": "Barbara van Cleve",
+      "credit": "Barbara van Cleve",
+      "source": "https://commons.wikimedia.org/wiki/File:Amex_Community_Stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/43/Amex_Community_Stadium.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        3008,
+        2000
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Chelsea",
+      "venue": "Stamford Bridge",
+      "asset": "EPL/chelsea.webp",
+      "sha256": "d9d7acf3a39c0b416dd66cc06e43d49b3e430f4c04104166b54c6bd428258cbe",
+      "kind": "venue photograph",
+      "work": "London Stamford Bridge.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:London_Stamford_Bridge.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/London_Stamford_Bridge.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        4316,
+        3232
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Coventry City",
+      "venue": "Coventry Building Society Arena",
+      "asset": "EPL/coventry-city.webp",
+      "sha256": "8eaff6ade1da84d47b2d513fb03c126aa2a648fd3a1a1b71b7feb16231487fa5",
+      "kind": "venue photograph",
+      "work": "Coventry Derby October 2021 - 2.jpg",
+      "creator": "Amakuru",
+      "credit": "Amakuru",
+      "source": "https://commons.wikimedia.org/wiki/File:Coventry_Derby_October_2021_-_2.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Coventry_Derby_October_2021_-_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        4032,
+        1960
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Crystal Palace",
+      "venue": "Selhurst Park",
+      "asset": "EPL/crystal-palace.webp",
+      "sha256": "97c5da0b9bcf0009062ee98c5a3ec1ae37c7fc6c57315125302458b303482161",
+      "kind": "venue photograph",
+      "work": "2023 09 09 arne mueseler 17 18 07 00743-Verbessert-RR (53283239217).jpg",
+      "creator": "Arne Müseler from Salzburg, AT",
+      "credit": "Arne Müseler from Salzburg, AT / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:2023_09_09_arne_mueseler_17_18_07_00743-Verbessert-RR_%2853283239217%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/66/2023_09_09_arne_mueseler_17_18_07_00743-Verbessert-RR_%2853283239217%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        960,
+        719
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Everton",
+      "venue": "Hill Dickinson Stadium",
+      "asset": "EPL/everton.webp",
+      "sha256": "9a0dd7d0e6e301f06375eb55c923e932a248aee6e36fe313dd17873b08c96e08",
+      "kind": "venue photograph",
+      "work": "Hill Dickinson Stadium, Liverpool Waterfront - geograph.org.uk - 8170881.jpg",
+      "creator": "David Dixon",
+      "credit": "Hill Dickinson Stadium, Liverpool Waterfront by David Dixon",
+      "source": "https://commons.wikimedia.org/wiki/File:Hill_Dickinson_Stadium%2C_Liverpool_Waterfront_-_geograph.org.uk_-_8170881.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/95/Hill_Dickinson_Stadium%2C_Liverpool_Waterfront_-_geograph.org.uk_-_8170881.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        1024,
+        768
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Fulham",
+      "venue": "Craven Cottage",
+      "asset": "EPL/fulham.webp",
+      "sha256": "347446e9065fa3510c7688a3f09b0703825e82bf2784b8107496395986cdae2b",
+      "kind": "venue photograph",
+      "work": "Craven Cottage (Fulham).jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Craven_Cottage_%28Fulham%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Craven_Cottage_%28Fulham%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Hull City",
+      "venue": "MKM Stadium",
+      "asset": "EPL/hull-city.webp",
+      "sha256": "071b1e020280ebb2edada2a9c825b3c19bfcd27fd7ec231e985aa263d225b4fa",
+      "kind": "venue photograph",
+      "work": "Match day at the KC Stadium - geograph.org.uk - 1497910.jpg",
+      "creator": "David Brown",
+      "credit": "David Brown",
+      "source": "https://commons.wikimedia.org/wiki/File:Match_day_at_the_KC_Stadium_-_geograph.org.uk_-_1497910.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Match_day_at_the_KC_Stadium_-_geograph.org.uk_-_1497910.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        640,
+        480
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Ipswich Town",
+      "venue": "Portman Road",
+      "asset": "EPL/ipswich-town.webp",
+      "sha256": "6490750be45b0e10fa8dc9d2af4ac48960069929ba4569ff600ac39ddc803974",
+      "kind": "venue photograph",
+      "work": "Portman Road aerial (cropped).jpg",
+      "creator": "John Fielding from Norwich, UK",
+      "credit": "John Fielding from Norwich, UK",
+      "source": "https://commons.wikimedia.org/wiki/File:Portman_Road_aerial_%28cropped%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/27/Portman_Road_aerial_%28cropped%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        608
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Leeds United",
+      "venue": "Elland Road",
+      "asset": "EPL/leeds-united.webp",
+      "sha256": "b85c362e13615795c33c233a6df9c9a1174946a401a3dfcccfd33b8364663ce0",
+      "kind": "venue photograph",
+      "work": "Elland Road 2023 cropped.jpg",
+      "creator": "Arne Müseler, cropped by Blackcat",
+      "credit": "Arne Müseler, cropped by Blackcat / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:Elland_Road_2023_cropped.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Elland_Road_2023_cropped.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Liverpool",
+      "venue": "Anfield",
+      "asset": "EPL/liverpool.webp",
+      "sha256": "b18ae0df8fb9961223402e74edecc24f90c76fd3b68b6d887c0304d9521c98e4",
+      "kind": "venue photograph",
+      "work": "Liverpool anfield road stadium.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:Liverpool_anfield_road_stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Liverpool_anfield_road_stadium.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        719
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Manchester City",
+      "venue": "City of Manchester Stadium",
+      "asset": "EPL/manchester-city.webp",
+      "sha256": "1f0f37d2ccfd24ab1d18a1acdaa4dd672ea6b3ac4f4b3be22e5233a7e5170dfa",
+      "kind": "venue photograph",
+      "work": "City of Manchester Stadium 2023 cropped.jpg",
+      "creator": "Arne Müseler, cropped by Blackcat",
+      "credit": "Arne Müseler, cropped by Blackcat / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:City_of_Manchester_Stadium_2023_cropped.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/27/City_of_Manchester_Stadium_2023_cropped.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Manchester United",
+      "venue": "Old Trafford",
+      "asset": "EPL/manchester-united.webp",
+      "sha256": "ab27bb2bcd2437e8f209202b90ed1b68f7031689e12a9e7175aead73f0e7f082",
+      "kind": "venue photograph",
+      "work": "Old Trafford, view from Stretford End 4.jpg",
+      "creator": "Joris van Rooden",
+      "credit": "Joris van Rooden",
+      "source": "https://commons.wikimedia.org/wiki/File:Old_Trafford%2C_view_from_Stretford_End_4.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/23/Old_Trafford%2C_view_from_Stretford_End_4.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        4624,
+        2604
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Newcastle United",
+      "venue": "St James' Park",
+      "asset": "EPL/newcastle-united.webp",
+      "sha256": "744ba7bfc145820248fc32b3e691e35dd970be312bbcff29794134660cea1c43",
+      "kind": "venue photograph",
+      "work": "Newcastle st-james-park stadium.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:Newcastle_st-james-park_stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Newcastle_st-james-park_stadium.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        719
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Nottingham Forest",
+      "venue": "City Ground",
+      "asset": "EPL/nottingham-forest.webp",
+      "sha256": "46104c69144c48a77c57137532f088e4c08f37758ed773661c87c54f98fa80a8",
+      "kind": "venue photograph",
+      "work": "CityGroundFromAboveTrentBridgeCricketGround.jpg",
+      "creator": "Stadisimo",
+      "credit": "Stadisimo",
+      "source": "https://commons.wikimedia.org/wiki/File:CityGroundFromAboveTrentBridgeCricketGround.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ae/CityGroundFromAboveTrentBridgeCricketGround.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        524
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Sunderland",
+      "venue": "Stadium of Light",
+      "asset": "EPL/sunderland.webp",
+      "sha256": "d08f00c0982195347d0025efe4bccf37ec110276e600b8d0956f40b6e7b5985e",
+      "kind": "venue photograph",
+      "work": "Sunderland stadium of light.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunderland_stadium_of_light.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Sunderland_stadium_of_light.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        719
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "EPL",
+      "team": "Tottenham Hotspur",
+      "venue": "Tottenham Hotspur Stadium",
+      "asset": "EPL/tottenham-hotspur.webp",
+      "sha256": "ed90cdbed3f05547a98e8770ffe6a98476ef45cec431913ec5a6f046a9b19eba",
+      "kind": "venue photograph",
+      "work": "London Tottenham Hotspur Stadium.jpg",
+      "creator": "Arne Müseler",
+      "credit": "Arne Müseler / www.arne-mueseler.com",
+      "source": "https://commons.wikimedia.org/wiki/File:London_Tottenham_Hotspur_Stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/be/London_Tottenham_Hotspur_Stadium.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+      "sourcePixels": [
+        960,
+        719
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Alavés",
+      "venue": "Campo de Fútbol de Mendizorrotza",
+      "asset": "LaLiga/alaves.webp",
+      "sha256": "644c1902044f3772676f8ab5edce35b1808a895a76fb23380a11129e5979f117",
+      "kind": "venue photograph",
+      "work": "Mendizorrotza diciembre 2021.jpg",
+      "creator": "MarcosMarinM",
+      "credit": "MarcosMarinM",
+      "source": "https://commons.wikimedia.org/wiki/File:Mendizorrotza_diciembre_2021.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Mendizorrotza_diciembre_2021.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        353
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Athletic Bilbao",
+      "venue": "Estadio San Mamés",
+      "asset": "LaLiga/athletic-bilbao.webp",
+      "sha256": "f0b3f08deafc8f471c245b25a232ad30b2e11a4862f72d8ff4c948ea48182679",
+      "kind": "venue photograph",
+      "work": "Panorama im San Mamés Stadion.jpg",
+      "creator": "Marco Almbauer",
+      "credit": "Marco Almbauer",
+      "source": "https://commons.wikimedia.org/wiki/File:Panorama_im_San_Mam%C3%A9s_Stadion.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Panorama_im_San_Mam%C3%A9s_Stadion.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        611
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Atlético Madrid",
+      "venue": "Estadio Riyadh Air Metropolitano",
+      "asset": "LaLiga/atletico-madrid.webp",
+      "sha256": "02dc7701d3ecaf2f49e0bf21cbe74b27897fd246c4166814c3ccbe68fd0f4eec",
+      "kind": "venue photograph",
+      "work": "Atleti vs Villarreal - September 2025.jpg",
+      "creator": "Elwin594",
+      "credit": "Elwin594",
+      "source": "https://commons.wikimedia.org/wiki/File:Atleti_vs_Villarreal_-_September_2025.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Atleti_vs_Villarreal_-_September_2025.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        2048,
+        1407
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Barcelona",
+      "venue": "Spotify Camp Nou",
+      "asset": "LaLiga/barcelona.webp",
+      "sha256": "507587638f5848bfb72b1f6ba8266e7cf7032ddcab8fe5c15ad00a5e73952dd2",
+      "kind": "venue photograph",
+      "work": "Camp Nou aerial.jpg",
+      "creator": "Oh-Barcelona.com from Barcelona, Spain",
+      "credit": "Oh-Barcelona.com from Barcelona, Spain",
+      "source": "https://commons.wikimedia.org/wiki/File:Camp_Nou_aerial.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Camp_Nou_aerial.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        1280,
+        962
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Celta Vigo",
+      "venue": "Estadio ABANCA Balaídos",
+      "asset": "LaLiga/celta-vigo.webp",
+      "sha256": "6d56905732a26fd9fb3bd7bb31e5db13bfa78b0b363414d64bda082bb1ec3c01",
+      "kind": "venue photograph",
+      "work": "Balaidos hoy.jpg",
+      "creator": "BandidoBanderas",
+      "credit": "BandidoBanderas",
+      "source": "https://commons.wikimedia.org/wiki/File:Balaidos_hoy.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/58/Balaidos_hoy.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        454
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Deportivo A Coruña",
+      "venue": "Estadio ABANCA-Riazor",
+      "asset": "LaLiga/deportivo-a-coruna.webp",
+      "sha256": "3c4941ec51e2adb83914d4060fd0ec7fcd53bdef766a195f6260c01e8409085d",
+      "kind": "venue photograph",
+      "work": "Estadioriazor2023.jpg",
+      "creator": "Lisímaco de Egipto",
+      "credit": "Lisímaco de Egipto",
+      "source": "https://commons.wikimedia.org/wiki/File:Estadioriazor2023.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Estadioriazor2023.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        1280,
+        960
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Elche",
+      "venue": "Estadio Martínez Valero",
+      "asset": "LaLiga/elche.webp",
+      "sha256": "5b9d5106ac8ecc947f9f88d85513e907a300132ae5d100a3dcdf5d658988e433",
+      "kind": "venue photograph",
+      "work": "Panorámica del estadio Martínez Valero.jpg",
+      "creator": "Magicloren",
+      "credit": "Magicloren",
+      "source": "https://commons.wikimedia.org/wiki/File:Panor%C3%A1mica_del_estadio_Mart%C3%ADnez_Valero.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Panor%C3%A1mica_del_estadio_Mart%C3%ADnez_Valero.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1921,
+        713
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Espanyol",
+      "venue": "Estadi Cornellà-El Prat",
+      "asset": "LaLiga/espanyol.webp",
+      "sha256": "046f9ee880293c8c235f204840ce8e8ac3478ddffbd95a6b613b32f805b1051f",
+      "kind": "venue photograph",
+      "work": "Stage Front Stadium.jpg",
+      "creator": "RCD Espanyol de Barcelona",
+      "credit": "RCD Espanyol de Barcelona",
+      "source": "https://commons.wikimedia.org/wiki/File:Stage_Front_Stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Stage_Front_Stadium.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Getafe",
+      "venue": "Estadio Coliseum",
+      "asset": "LaLiga/getafe.webp",
+      "sha256": "a877c66704107317643871e86b7da865076b136a7d456be2e9d057141385e156",
+      "kind": "venue photograph",
+      "work": "Getafe0-0Lega2018.jpg",
+      "creator": "Miguelazo84",
+      "credit": "Miguelazo84",
+      "source": "https://commons.wikimedia.org/wiki/File:Getafe0-0Lega2018.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/83/Getafe0-0Lega2018.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Levante",
+      "venue": "Estadi Ciutat de València",
+      "asset": "LaLiga/levante.webp",
+      "sha256": "89769d31720b4e6aee650d79493b9185704b5e9ef2c42f3244a02b57920dc495",
+      "kind": "venue photograph",
+      "work": "Estadi Ciutat de València - nocturna.jpg",
+      "creator": "Francesc Fort",
+      "credit": "Francesc Fort",
+      "source": "https://commons.wikimedia.org/wiki/File:Estadi_Ciutat_de_Val%C3%A8ncia_-_nocturna.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Estadi_Ciutat_de_Val%C3%A8ncia_-_nocturna.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        721
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Málaga",
+      "venue": "Estadio La Rosaleda",
+      "asset": "LaLiga/malaga.webp",
+      "sha256": "b9140e4529d867d68133999083d99dae439318281e7575ae0508171db29670a0",
+      "kind": "venue photograph",
+      "work": "IMG-20220228-WA0055.jpg",
+      "creator": "Meloptido",
+      "credit": "Meloptido",
+      "source": "https://commons.wikimedia.org/wiki/File:IMG-20220228-WA0055.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ad/IMG-20220228-WA0055.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Osasuna",
+      "venue": "Estadio El Sadar",
+      "asset": "LaLiga/osasuna.webp",
+      "sha256": "b990d0fd9d52e3561d0e9d07b0e20eb1412a231d828c5adbb006c25d9c9b1473",
+      "kind": "venue photograph",
+      "work": "Estadio El Sadar.jpg",
+      "creator": "Visma17",
+      "credit": "Visma17",
+      "source": "https://commons.wikimedia.org/wiki/File:Estadio_El_Sadar.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Estadio_El_Sadar.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Racing Santander",
+      "venue": "Campos de Sport de El Sardinero",
+      "asset": "LaLiga/racing-santander.webp",
+      "sha256": "edb404273ae0f727d2a41398ee5e5b05bc0f9442a95131593a5700bacfc3b7e6",
+      "kind": "venue photograph",
+      "work": "Fotografía Eduardo Bermúdez para los Campos de Sport de El Sardinero.jpg",
+      "creator": "Edubermu99",
+      "credit": "Edubermu99",
+      "source": "https://commons.wikimedia.org/wiki/File:Fotograf%C3%ADa_Eduardo_Berm%C3%BAdez_para_los_Campos_de_Sport_de_El_Sardinero.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Fotograf%C3%ADa_Eduardo_Berm%C3%BAdez_para_los_Campos_de_Sport_de_El_Sardinero.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        638
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Rayo Vallecano",
+      "venue": "Campo de Fútbol de Vallecas",
+      "asset": "LaLiga/rayo-vallecano.webp",
+      "sha256": "9a272a0091b28a985d059559cc85e8d4fdc0cb371bfcb729b12dab5df1969262",
+      "kind": "venue photograph",
+      "work": "Rayo0-1LegaCopa2018.jpg",
+      "creator": "Miguelazo84",
+      "credit": "Miguelazo84",
+      "source": "https://commons.wikimedia.org/wiki/File:Rayo0-1LegaCopa2018.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Rayo0-1LegaCopa2018.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Real Betis",
+      "venue": "Estadio La Cartuja de Sevilla",
+      "asset": "LaLiga/real-betis.webp",
+      "sha256": "1a5a25bcdd11f29cbd75525da85848636193d37ec5aeb7c879e54ec5b79103c8",
+      "kind": "venue photograph",
+      "work": "Betis Girona 23 nov 2025 003.jpg",
+      "creator": "Anual",
+      "credit": "Anual",
+      "source": "https://commons.wikimedia.org/wiki/File:Betis_Girona_23_nov_2025_003.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Betis_Girona_23_nov_2025_003.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Real Madrid",
+      "venue": "Bernabéu",
+      "asset": "LaLiga/real-madrid.webp",
+      "sha256": "2b3e4ee21ed8f4445e754e0efe552f40e32413528a671add443c03fb4b984c19",
+      "kind": "venue photograph",
+      "work": "Estadio Santiago Bernabéu - Real Madrid-Real Sociedad.jpg",
+      "creator": "Badefa",
+      "credit": "Badefa",
+      "source": "https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernab%C3%A9u_-_Real_Madrid-Real_Sociedad.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Estadio_Santiago_Bernab%C3%A9u_-_Real_Madrid-Real_Sociedad.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Real Sociedad",
+      "venue": "Reale Arena",
+      "asset": "LaLiga/real-sociedad.webp",
+      "sha256": "40e8302c75ea58140f26ce3a5b15cc69045d592f35846780ec02bc51370cd2a4",
+      "kind": "venue photograph",
+      "work": "Anoeta estadioa 31, Donostia, Gipuzkoa, Euskal Herria.jpg",
+      "creator": "Bhgh543bgf",
+      "credit": "Bhgh543bgf",
+      "source": "https://commons.wikimedia.org/wiki/File:Anoeta_estadioa_31%2C_Donostia%2C_Gipuzkoa%2C_Euskal_Herria.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/59/Anoeta_estadioa_31%2C_Donostia%2C_Gipuzkoa%2C_Euskal_Herria.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Sevilla",
+      "venue": "Estadio Ramón Sánchez-Pizjuán",
+      "asset": "LaLiga/sevilla.webp",
+      "sha256": "d2af40cb77d273679b7ab1d1945181351af73e7eaf04b0cbf8f431a3d13d567f",
+      "kind": "venue photograph",
+      "work": "2022-10-25 1 Estadio Ramón Sánchez Pizjuán (Sevilla FC).jpg",
+      "creator": "Niels98",
+      "credit": "Niels98",
+      "source": "https://commons.wikimedia.org/wiki/File:2022-10-25_1_Estadio_Ram%C3%B3n_S%C3%A1nchez_Pizju%C3%A1n_%28Sevilla_FC%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fe/2022-10-25_1_Estadio_Ram%C3%B3n_S%C3%A1nchez_Pizju%C3%A1n_%28Sevilla_FC%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Valencia",
+      "venue": "Camp de Mestalla",
+      "asset": "LaLiga/valencia.webp",
+      "sha256": "4f9319f0b12171d634bfa755c09aa9c3e34ab7128b438d521d2149292686b24e",
+      "kind": "venue photograph",
+      "work": "Mestalla Stadium Valencia vs Villarreal 2026.7.jpg",
+      "creator": "Byxelized",
+      "credit": "Byxelized",
+      "source": "https://commons.wikimedia.org/wiki/File:Mestalla_Stadium_Valencia_vs_Villarreal_2026.7.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/15/Mestalla_Stadium_Valencia_vs_Villarreal_2026.7.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "LaLiga",
+      "team": "Villarreal",
+      "venue": "Estadio de la Cerámica",
+      "asset": "LaLiga/villarreal.webp",
+      "sha256": "40f7c9483b65be512f3410e5baa0e45ba156912dd7256a216cf5d06eb0e04991",
+      "kind": "venue photograph",
+      "work": "ESTADIO3.jpg",
+      "creator": "Frank94Rock",
+      "credit": "Frank94Rock",
+      "source": "https://commons.wikimedia.org/wiki/File:ESTADIO3.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/13/ESTADIO3.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Atalanta",
+      "venue": "New Balance Arena",
+      "asset": "SerieA/atalanta.webp",
+      "sha256": "a5092ed59a727cbf96776610d435af205ad1675466650da71c37342727bf6486",
+      "kind": "venue photograph",
+      "work": "The outside of the Gewiss Stadium in 2020.jpg",
+      "creator": "Vincenzo.togni",
+      "credit": "Vincenzo.togni",
+      "source": "https://commons.wikimedia.org/wiki/File:The_outside_of_the_Gewiss_Stadium_in_2020.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/5f/The_outside_of_the_Gewiss_Stadium_in_2020.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Bologna",
+      "venue": "Stadio Renato Dall'Ara",
+      "asset": "SerieA/bologna.webp",
+      "sha256": "b6b5673d6ca6b982f03319ff4097e8085470ca91fdf9ce5275dba3655962b5b9",
+      "kind": "venue photograph",
+      "work": "Stadio Dall'Ara 01-02-2020.jpg",
+      "creator": "Beric Dondarrion",
+      "credit": "Beric Dondarrion",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Dall%27Ara_01-02-2020.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Stadio_Dall%27Ara_01-02-2020.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Cagliari",
+      "venue": "Unipol Domus",
+      "asset": "SerieA/cagliari.webp",
+      "sha256": "16fbd4c3a9384bffbddb79b96182f1ef53bceed823f7c093e07f85aa30c1e456",
+      "kind": "venue photograph",
+      "work": "Unipol Domus from Distinti 2026.jpg",
+      "creator": "Sandrino 14",
+      "credit": "Sandrino 14",
+      "source": "https://commons.wikimedia.org/wiki/File:Unipol_Domus_from_Distinti_2026.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Unipol_Domus_from_Distinti_2026.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        541
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Como",
+      "venue": "Stadio Giuseppe Sinigaglia",
+      "asset": "SerieA/como.webp",
+      "sha256": "a2bdca9058749778ce440855573e452ecff4797d5731899f9e9764d7e3f0c0b5",
+      "kind": "venue photograph",
+      "work": "Stadio Sinigaglia Como 16-07-2025.jpg",
+      "creator": "Vale93b",
+      "credit": "Vale93b",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Sinigaglia_Como_16-07-2025.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Stadio_Sinigaglia_Como_16-07-2025.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        386
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Fiorentina",
+      "venue": "Stadio Artemio Franchi",
+      "asset": "SerieA/fiorentina.webp",
+      "sha256": "fca6605ac52cdbcd5c56fbfb3b16a2e06a67057211b392bf5ff4c1b517d13628",
+      "kind": "venue photograph",
+      "work": "Firenze, stadio artemio franchi, campo da gioco, 10,0.jpg",
+      "creator": "Sailko",
+      "credit": "Sailko",
+      "source": "https://commons.wikimedia.org/wiki/File:Firenze%2C_stadio_artemio_franchi%2C_campo_da_gioco%2C_10%2C0.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Firenze%2C_stadio_artemio_franchi%2C_campo_da_gioco%2C_10%2C0.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        960,
+        518
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Frosinone",
+      "venue": "Stadio Benito Stirpe",
+      "asset": "SerieA/frosinone.webp",
+      "sha256": "40047be167705c845358eacefdb679dd8dd88b7b0fb07185f7795405fe49405d",
+      "kind": "venue photograph",
+      "work": "Benito stirpe stadium night np.jpg",
+      "creator": "Norman Polselli",
+      "credit": "Norman Polselli",
+      "source": "https://commons.wikimedia.org/wiki/File:Benito_stirpe_stadium_night_np.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/54/Benito_stirpe_stadium_night_np.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1130
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Genoa",
+      "venue": "Stadio Luigi Ferraris",
+      "asset": "SerieA/genoa.webp",
+      "sha256": "e43a91c816810546f8e4030387573bd160cf12024daca8fb5bde1125106077af",
+      "kind": "venue photograph",
+      "work": "Stadio Luigi Ferraris di Genova con il quartiere Marassi (cropped).jpg",
+      "creator": "Gabriel Rinaldi",
+      "credit": "Gabriel Rinaldi",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Luigi_Ferraris_di_Genova_con_il_quartiere_Marassi_%28cropped%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/52/Stadio_Luigi_Ferraris_di_Genova_con_il_quartiere_Marassi_%28cropped%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        452
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Inter Milan",
+      "venue": "Stadio Giuseppe Meazza",
+      "asset": "SerieA/inter-milan.webp",
+      "sha256": "0fb9940e2a1d287b354c4fa10c80065a78dfd89513993972dc0996c6da3d6095",
+      "kind": "venue photograph",
+      "work": "Stadio Meazza 2021 3.jpg",
+      "creator": "Prelvini",
+      "credit": "Prelvini",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Meazza_2021_3.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/17/Stadio_Meazza_2021_3.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Juventus",
+      "venue": "Allianz Stadium",
+      "asset": "SerieA/juventus.webp",
+      "sha256": "d12f300f9946ea3ed823c562c37da93dc4e5505feccbfe2c402affd3f771dbda",
+      "kind": "venue photograph",
+      "work": "2021–22 UEFA Women's Champions League Final in Turin, Italy 1.jpg",
+      "creator": "Sebleouf",
+      "credit": "Sebleouf",
+      "source": "https://commons.wikimedia.org/wiki/File:2021%E2%80%9322_UEFA_Women%27s_Champions_League_Final_in_Turin%2C_Italy_1.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f2/2021%E2%80%9322_UEFA_Women%27s_Champions_League_Final_in_Turin%2C_Italy_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Lazio",
+      "venue": "Stadio Olimpico",
+      "asset": "SerieA/lazio.webp",
+      "sha256": "e688413d79acdf20e0b9b97350095152b82f429512945d240e989bbf7a13a817",
+      "kind": "venue photograph",
+      "work": "Stadio Olimpico 2024.jpg",
+      "creator": "Messapi, cropped by Blackcat",
+      "credit": "Messapi, cropped by Blackcat",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Olimpico_2024.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Stadio_Olimpico_2024.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        486
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Lecce",
+      "venue": "Stadio Via del Mare-Ettore Giardiniero",
+      "asset": "SerieA/lecce.webp",
+      "sha256": "5550478317da21098268c82d9b4d906dad2790bd91390581dbaacdd9b3bdc7ce",
+      "kind": "venue photograph",
+      "work": "The Via Del Mare stadium in Lecce during a Serie A match between Lecce and SPAL Ferrara in February 2020.jpg",
+      "creator": "Vincenzo.togni",
+      "credit": "Vincenzo.togni",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Via_Del_Mare_stadium_in_Lecce_during_a_Serie_A_match_between_Lecce_and_SPAL_Ferrara_in_February_2020.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/The_Via_Del_Mare_stadium_in_Lecce_during_a_Serie_A_match_between_Lecce_and_SPAL_Ferrara_in_February_2020.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "AC Milan",
+      "venue": "San Siro",
+      "asset": "SerieA/ac-milan.webp",
+      "sha256": "6d6b8b2330d3442d12d6286df8b2a3f5d200bea1280525e8cc945b4cf3227d97",
+      "kind": "venue photograph",
+      "work": "2009-08 Derby- AC Milan vs Inter at San Siro.jpg",
+      "creator": "nobbiwan",
+      "credit": "nobbiwan",
+      "source": "https://commons.wikimedia.org/wiki/File:2009-08_Derby-_AC_Milan_vs_Inter_at_San_Siro.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/83/2009-08_Derby-_AC_Milan_vs_Inter_at_San_Siro.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Monza",
+      "venue": "Stadio Brianteo",
+      "asset": "SerieA/monza.webp",
+      "sha256": "44ac73ef09e2efaf530396358378d6ac9bb396e92919349100664ec5ee57650f",
+      "kind": "venue photograph",
+      "work": "Stadio Brianteo 2024 (cropped).jpg",
+      "creator": "Simonemb",
+      "credit": "Simonemb",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Brianteo_2024_%28cropped%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/81/Stadio_Brianteo_2024_%28cropped%29.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Napoli",
+      "venue": "Stadio Diego Armando Maradona",
+      "asset": "SerieA/napoli.webp",
+      "sha256": "e03c77396020af69d01eb09ccfcefed912ea43bc21d2e7d3eca4d3955c13ad7b",
+      "kind": "venue photograph",
+      "work": "Stadio Maradona Serie A.jpg",
+      "creator": "Gaetano Capaldo",
+      "credit": "Gaetano Capaldo",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Maradona_Serie_A.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/71/Stadio_Maradona_Serie_A.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        466
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Parma",
+      "venue": "Stadio Ennio Tardini",
+      "asset": "SerieA/parma.webp",
+      "sha256": "c6d1acd68ff3d2604e510bc734ef34a3c9346715dae1a203106392e60bbe4f84",
+      "kind": "venue photograph",
+      "work": "Stadio Ennio Tardini 2026.jpg",
+      "creator": "Brodolò1",
+      "credit": "Brodolò1",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Ennio_Tardini_2026.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/00/Stadio_Ennio_Tardini_2026.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Roma",
+      "venue": "Stadio Olimpico",
+      "asset": "SerieA/roma.webp",
+      "sha256": "df05786a98dc822ac26c72eb82821e394ed7e35f61ea4eac17846a282daee9ae",
+      "kind": "venue photograph",
+      "work": "UEFA Euro 2021 ITA v CHE Roma.jpg",
+      "creator": "Original: Vincenzo.togni Derivative work: Blackcat",
+      "credit": "Original: Vincenzo.togni Derivative work: Blackcat",
+      "source": "https://commons.wikimedia.org/wiki/File:UEFA_Euro_2021_ITA_v_CHE_Roma.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9c/UEFA_Euro_2021_ITA_v_CHE_Roma.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Sassuolo",
+      "venue": "Mapei Stadium – Città del Tricolore",
+      "asset": "SerieA/sassuolo.webp",
+      "sha256": "2a2ea1c7265a3bcdffea7dd232888930b27c0dd11ebe765f18404d7bbcaf29ac",
+      "kind": "venue photograph",
+      "work": "Das Mapei Stadium von Reggio nell`Emilia (2026).jpg",
+      "creator": "Vincenzo.togni",
+      "credit": "Vincenzo.togni",
+      "source": "https://commons.wikimedia.org/wiki/File:Das_Mapei_Stadium_von_Reggio_nell%60Emilia_%282026%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Das_Mapei_Stadium_von_Reggio_nell%60Emilia_%282026%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Torino",
+      "venue": "Stadio Olimpico Grande Torino",
+      "asset": "SerieA/torino.webp",
+      "sha256": "25c35c1e052109f91ddc39236e1ee15d0c3ecb60d9a5d02d53aea187ee77f577",
+      "kind": "venue photograph",
+      "work": "Stadio Olimpico Torino 2017 cropped.jpg",
+      "creator": "Original photo by Asgaw, cropped by Blackcat",
+      "credit": "Original photo by Asgaw, cropped by Blackcat",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Olimpico_Torino_2017_cropped.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/42/Stadio_Olimpico_Torino_2017_cropped.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Udinese",
+      "venue": "Bluenergy Stadium",
+      "asset": "SerieA/udinese.webp",
+      "sha256": "ff75038ce989967a28311f30e47ef1c419afd6a3c48df422446c0aee5602c4a5",
+      "kind": "venue photograph",
+      "work": "DaciArena.jpg",
+      "creator": "Matteo.favi",
+      "credit": "Matteo.favi",
+      "source": "https://commons.wikimedia.org/wiki/File:DaciArena.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/69/DaciArena.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        600
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "SerieA",
+      "team": "Venezia",
+      "venue": "Stadio Pier Luigi Penzo",
+      "asset": "SerieA/venezia.webp",
+      "sha256": "cd6828536f1a24a101d929a533b44ba4d7bc4db2fe4fcf05972b7d36369d19bf",
+      "kind": "venue photograph",
+      "work": "Stadio Pierluigi Penzo.jpg",
+      "creator": "kallerna",
+      "credit": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadio_Pierluigi_Penzo.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Stadio_Pierluigi_Penzo.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Angers",
+      "venue": "Stade Raymond Kopa",
+      "asset": "Ligue1/angers.webp",
+      "sha256": "1d32213b772b228b90f35e3d52f14dcb9832b337c7b4819fffbae1b94c080ae1",
+      "kind": "venue photograph",
+      "work": "Stade Jean Bouin Angers 2.JPG",
+      "creator": "M. Mouchoir",
+      "credit": "M. Mouchoir",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_Jean_Bouin_Angers_2.JPG",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Stade_Jean_Bouin_Angers_2.JPG",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Auxerre",
+      "venue": "Stade Abbé Deschamps",
+      "asset": "Ligue1/auxerre.webp",
+      "sha256": "8fc4afefa42e6da7ede6ecaba157ab98d7c7ba9f38381a733e4f7ee44634587f",
+      "kind": "venue photograph",
+      "work": "Auxerre - Stade Abbé-Deschamps (41).jpg",
+      "creator": "Vicente Auxerre",
+      "credit": "Vicente Auxerre",
+      "source": "https://commons.wikimedia.org/wiki/File:Auxerre_-_Stade_Abb%C3%A9-Deschamps_%2841%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/05/Auxerre_-_Stade_Abb%C3%A9-Deschamps_%2841%29.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Brest",
+      "venue": "Stade Francis-Le Blé",
+      "asset": "Ligue1/brest.webp",
+      "sha256": "0c2fd47c3dde46e874287f60df8b1bba0f68448773350e80f6ca8df3549c26c7",
+      "kind": "venue photograph",
+      "work": "Vue panoramique du stade depuis tribune Eurodif.jpg",
+      "creator": "Romscape",
+      "credit": "Romscape",
+      "source": "https://commons.wikimedia.org/wiki/File:Vue_panoramique_du_stade_depuis_tribune_Eurodif.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Vue_panoramique_du_stade_depuis_tribune_Eurodif.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        1920,
+        448
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Le Havre",
+      "venue": "Stade CMA CGM Océane",
+      "asset": "Ligue1/le-havre.webp",
+      "sha256": "c57da85c4cf14437ccee1524c76c52a798a1ea921e7b64c11a74c872755b4046",
+      "kind": "venue photograph",
+      "work": "Brésil Ghana au Havre.jpg",
+      "creator": "AxelCFC",
+      "credit": "AxelCFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Br%C3%A9sil_Ghana_au_Havre.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Br%C3%A9sil_Ghana_au_Havre.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1871,
+        945
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Le Mans",
+      "venue": "Stade Marie-Marvingt",
+      "asset": "Ligue1/le-mans.webp",
+      "sha256": "47990a746f60ecc55be1690507d1c53c46406a87a491280ce91709091795834b",
+      "kind": "venue photograph",
+      "work": "Le mans fc laval.jpg",
+      "creator": "Broken72",
+      "credit": "Broken72",
+      "source": "https://commons.wikimedia.org/wiki/File:Le_mans_fc_laval.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Le_mans_fc_laval.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Lens",
+      "venue": "Stade Bollaert-Delelis",
+      "asset": "Ligue1/lens.webp",
+      "sha256": "198409ad7761bd51ba99b1fe2e65145507ce0b9b379362b821ba913796a23d66",
+      "kind": "venue photograph",
+      "work": "Stade Bollaert Delelis.JPG",
+      "creator": "Liondartois",
+      "credit": "Liondartois",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_Bollaert_Delelis.JPG",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Stade_Bollaert_Delelis.JPG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Lille",
+      "venue": "Decathlon Arena – Stade Pierre-Mauroy",
+      "asset": "Ligue1/lille.webp",
+      "sha256": "a71d8dfefa8045b4e1a50baa5712f3677fcd20363033b2c5161f8b806edee955",
+      "kind": "venue photograph",
+      "work": "Lille vs PSG 2019 - Stade Pierre Mauroy.jpg",
+      "creator": "Liondartois",
+      "credit": "Liondartois",
+      "source": "https://commons.wikimedia.org/wiki/File:Lille_vs_PSG_2019_-_Stade_Pierre_Mauroy.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Lille_vs_PSG_2019_-_Stade_Pierre_Mauroy.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Lorient",
+      "venue": "Stade du Moustoir",
+      "asset": "Ligue1/lorient.webp",
+      "sha256": "57acf96ec44bb9c0a08b02dfaf022070b0b9086d9148808ee8972b394b714621",
+      "kind": "venue photograph",
+      "work": "Stade du Moustoir.jpg",
+      "creator": "NORMOTE",
+      "credit": "NORMOTE",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_du_Moustoir.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Stade_du_Moustoir.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Lyon",
+      "venue": "Groupama Stadium",
+      "asset": "Ligue1/lyon.webp",
+      "sha256": "df7aba64390547a6fe1ae01c8dc4635607426a9e59dad77a7f4d4403ed4a152a",
+      "kind": "venue photograph",
+      "work": "Olympique lyonnais - Stade rennais, demi-finale de Coupe de France 2019.jpg",
+      "creator": "Sebleouf",
+      "credit": "Sebleouf",
+      "source": "https://commons.wikimedia.org/wiki/File:Olympique_lyonnais_-_Stade_rennais%2C_demi-finale_de_Coupe_de_France_2019.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/20/Olympique_lyonnais_-_Stade_rennais%2C_demi-finale_de_Coupe_de_France_2019.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        718
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Marseille",
+      "venue": "CEPAC Vélodrome",
+      "asset": "Ligue1/marseille.webp",
+      "sha256": "987e8e6f28c907e05778fe9b9cfb15df489684e8c46bdc94ab2d62b155fe7d41",
+      "kind": "venue photograph",
+      "work": "Stade Vélodrome en novembre 2021 (1).jpg",
+      "creator": "Sophie P.",
+      "credit": "Sophie P.",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_V%C3%A9lodrome_en_novembre_2021_%281%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Stade_V%C3%A9lodrome_en_novembre_2021_%281%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Monaco",
+      "venue": "Stade Louis II",
+      "asset": "Ligue1/monaco.webp",
+      "sha256": "069812cfa20ab4c1e102347c89112644dcddf1cdb9fea5a85c22ee4ba914bafb",
+      "kind": "venue photograph",
+      "work": "Panoramio - V&A Dudush - stade Louis II.jpg",
+      "creator": "V&A Dudush",
+      "credit": "V&A Dudush",
+      "source": "https://commons.wikimedia.org/wiki/File:Panoramio_-_V%26A_Dudush_-_stade_Louis_II.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/78/Panoramio_-_V%26A_Dudush_-_stade_Louis_II.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        960,
+        639
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Nice",
+      "venue": "Allianz Riviera",
+      "asset": "Ligue1/nice.webp",
+      "sha256": "13bed9f3377a0699e8af717c174068dcd8394d4f82f9332d99d88c73568f42af",
+      "kind": "venue photograph",
+      "work": "Allianzcoupdenvoi.jpg",
+      "creator": "Mirasol",
+      "credit": "Mirasol",
+      "source": "https://commons.wikimedia.org/wiki/File:Allianzcoupdenvoi.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Allianzcoupdenvoi.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        717
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Paris FC",
+      "venue": "Stade Jean-Bouin",
+      "asset": "Ligue1/paris-fc.webp",
+      "sha256": "92f522ee595def09e6c6b726be0c36d99c7472d01e5ee9b0699312ff7b2704b7",
+      "kind": "venue photograph",
+      "work": "Stade Jean Bouin Paris FC 26.jpg",
+      "creator": "Zakarie Faibis",
+      "credit": "Zakarie Faibis",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_Jean_Bouin_Paris_FC_26.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Stade_Jean_Bouin_Paris_FC_26.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1080
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Paris Saint-Germain",
+      "venue": "Parc des Princes",
+      "asset": "Ligue1/paris-saint-germain.webp",
+      "sha256": "8b3c46117b0ff0fb83f9ed50cafa3315ded005dbf6c525d730045876f011e7e4",
+      "kind": "venue photograph",
+      "work": "Paris Parc des Princes 1.jpg",
+      "creator": "Валерий Дед",
+      "credit": "Валерий Дед",
+      "source": "https://commons.wikimedia.org/wiki/File:Paris_Parc_des_Princes_1.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Paris_Parc_des_Princes_1.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        1920,
+        1013
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Rennes",
+      "venue": "Roazhon Park",
+      "asset": "Ligue1/rennes.webp",
+      "sha256": "4c3d71745ca0de076d10be60c6ee2fb294e9edb53df5e58d6f0927a7daa2dd13",
+      "kind": "venue photograph",
+      "work": "Roazhon Park 20190814.jpg",
+      "creator": "EL Loko Foto",
+      "credit": "EL Loko Foto",
+      "source": "https://commons.wikimedia.org/wiki/File:Roazhon_Park_20190814.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Roazhon_Park_20190814.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Strasbourg",
+      "venue": "Stade de la Meinau",
+      "asset": "Ligue1/strasbourg.webp",
+      "sha256": "498eb32217f837302b57900cd9e13bbb9667f15188f4f7a8ace809714bb777c6",
+      "kind": "venue photograph",
+      "work": "La Meinau en National.jpg",
+      "creator": "Xaviyeah",
+      "credit": "Xaviyeah",
+      "source": "https://commons.wikimedia.org/wiki/File:La_Meinau_en_National.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/La_Meinau_en_National.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        411
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Toulouse",
+      "venue": "Stadium de Toulouse",
+      "asset": "Ligue1/toulouse.webp",
+      "sha256": "2cb5e3d010f33be5c3cc2d1454d7d86d719ab4f782842541f8ca54b15cdab948",
+      "kind": "venue photograph",
+      "work": "Stadium-Lory.jpg",
+      "creator": "Laurie Laberinto",
+      "credit": "Laurie Laberinto",
+      "source": "https://commons.wikimedia.org/wiki/File:Stadium-Lory.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Stadium-Lory.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        361
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "Ligue1",
+      "team": "Troyes",
+      "venue": "Stade de l'Aube",
+      "asset": "Ligue1/troyes.webp",
+      "sha256": "0410fd0b8a9ca3fb0524583c3a9b409e4064dd54954a9ca70e485bc3a98dd120",
+      "kind": "venue photograph",
+      "work": "Stade de l'Aube.jpg",
+      "creator": "TaraO",
+      "credit": "TaraO",
+      "source": "https://commons.wikimedia.org/wiki/File:Stade_de_l%27Aube.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Stade_de_l%27Aube.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        1920,
+        544
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Boston Celtics",
+      "venue": "TD Garden",
+      "asset": "NBA/boston-celtics.webp",
+      "sha256": "58fe5f007d0478e3b9982de04b9537fae76cbe90e51b89332d144d0f330a488a",
+      "kind": "venue photograph",
+      "work": "Celtics game versus the Timberwolves, February, 1 2009.jpg",
+      "creator": "Ktr101",
+      "credit": "Ktr101",
+      "source": "https://commons.wikimedia.org/wiki/File:Celtics_game_versus_the_Timberwolves%2C_February%2C_1_2009.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/55/Celtics_game_versus_the_Timberwolves%2C_February%2C_1_2009.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Brooklyn Nets",
+      "venue": "Barclays Center",
+      "asset": "NBA/brooklyn-nets.webp",
+      "sha256": "bc3a095db19c299486d2e8bf918362497e5a7d07fec676d0892dc80affff6c12",
+      "kind": "venue photograph",
+      "work": "Barclays Center - 2026 (55268559424).jpg",
+      "creator": "Ajay Suresh",
+      "credit": "Ajay Suresh",
+      "source": "https://commons.wikimedia.org/wiki/File:Barclays_Center_-_2026_%2855268559424%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Barclays_Center_-_2026_%2855268559424%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "New York Knicks",
+      "venue": "Madison Square Garden",
+      "asset": "NBA/new-york-knicks.webp",
+      "sha256": "f64e2dc65bb35f0eb022dfa7f7e4ba83f4fd7c290bdb080f30012d02b32da56e",
+      "kind": "venue photograph",
+      "work": "Madison Square Garden (MSG) - Full (48124330357).jpg",
+      "creator": "Ajay Suresh from New York, NY, USA",
+      "credit": "Ajay Suresh from New York, NY, USA",
+      "source": "https://commons.wikimedia.org/wiki/File:Madison_Square_Garden_%28MSG%29_-_Full_%2848124330357%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Madison_Square_Garden_%28MSG%29_-_Full_%2848124330357%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        1280,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Philadelphia 76ers",
+      "venue": "Xfinity Mobile Arena",
+      "asset": "NBA/philadelphia-76ers.webp",
+      "sha256": "4d60a66e22378572f0b650055328b58b2d09ade85ceee2a6655bfddf89f4af35",
+      "kind": "venue photograph",
+      "work": "76ers WFC 2016.jpg",
+      "creator": "Peetlesnumber1",
+      "credit": "Peetlesnumber1",
+      "source": "https://commons.wikimedia.org/wiki/File:76ers_WFC_2016.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/4c/76ers_WFC_2016.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Toronto Raptors",
+      "venue": "Scotiabank Arena",
+      "asset": "NBA/toronto-raptors.webp",
+      "sha256": "88e75be43759abc2d447fc0ed69ff63ff7c55e82710b4ecf6d41a166e6666c01",
+      "kind": "venue photograph",
+      "work": "Raptors vs Bucks 2.jpg",
+      "creator": "Luke",
+      "credit": "Luke",
+      "source": "https://commons.wikimedia.org/wiki/File:Raptors_vs_Bucks_2.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/df/Raptors_vs_Bucks_2.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        717
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Chicago Bulls",
+      "venue": "United Center",
+      "asset": "NBA/chicago-bulls.webp",
+      "sha256": "fca3f0fcb0a4a272803645f0f8dc9f8767888a392d95a35ec4f6ebddecb7edd7",
+      "kind": "venue photograph",
+      "work": "United Center 1.jpg",
+      "creator": "Alacoolwiki",
+      "credit": "Alacoolwiki",
+      "source": "https://commons.wikimedia.org/wiki/File:United_Center_1.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/22/United_Center_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Cleveland Cavaliers",
+      "venue": "Rocket Arena",
+      "asset": "NBA/cleveland-cavaliers.webp",
+      "sha256": "b62e98a7aaed9b8719a651cb6bca594622cc1e8def6dcc9fc2d8f47c3d0b76b0",
+      "kind": "venue photograph",
+      "work": "NBA All-Star 2022 Saturday Night (51915127256).jpg",
+      "creator": "Erik Drost",
+      "credit": "Erik Drost",
+      "source": "https://commons.wikimedia.org/wiki/File:NBA_All-Star_2022_Saturday_Night_%2851915127256%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/32/NBA_All-Star_2022_Saturday_Night_%2851915127256%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Detroit Pistons",
+      "venue": "Little Caesars Arena",
+      "asset": "NBA/detroit-pistons.webp",
+      "sha256": "3f46054deab790d73bc504326ccbd1adcd6df2dc69fe7d0e67429cfc327352a0",
+      "kind": "venue photograph",
+      "work": "New York Knicks vs. Detroit Pistons December 2021 06 (opening tip).jpg",
+      "creator": "Michael Barera",
+      "credit": "Michael Barera",
+      "source": "https://commons.wikimedia.org/wiki/File:New_York_Knicks_vs._Detroit_Pistons_December_2021_06_%28opening_tip%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f7/New_York_Knicks_vs._Detroit_Pistons_December_2021_06_%28opening_tip%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Indiana Pacers",
+      "venue": "Gainbridge Fieldhouse",
+      "asset": "NBA/indiana-pacers.webp",
+      "sha256": "92a697de54c88316d65edcf2c220b5b1f0dc698c75b0e6a6c9f59dc6bfedabfc",
+      "kind": "venue photograph",
+      "work": "Bankers Life Fieldhouse, Indianápolis, Estados Unidos, 2012-10-22, DD 02.jpg",
+      "creator": "Diego Delso",
+      "credit": "Diego Delso / delso.photo",
+      "source": "https://commons.wikimedia.org/wiki/File:Bankers_Life_Fieldhouse%2C_Indian%C3%A1polis%2C_Estados_Unidos%2C_2012-10-22%2C_DD_02.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/67/Bankers_Life_Fieldhouse%2C_Indian%C3%A1polis%2C_Estados_Unidos%2C_2012-10-22%2C_DD_02.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        499
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Milwaukee Bucks",
+      "venue": "Fiserv Forum",
+      "asset": "NBA/milwaukee-bucks.webp",
+      "sha256": "7e0eb2d6d596da3fc9712b757fd3a6c69999ad529fbd0a02a05baf3dec53fe2c",
+      "kind": "venue photograph",
+      "work": "Milwaukee Fiserv Forum.jpg",
+      "creator": "Fleyzk",
+      "credit": "Fleyzk",
+      "source": "https://commons.wikimedia.org/wiki/File:Milwaukee_Fiserv_Forum.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/57/Milwaukee_Fiserv_Forum.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        557
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Atlanta Hawks",
+      "venue": "State Farm Arena",
+      "asset": "NBA/atlanta-hawks.webp",
+      "sha256": "ce741209cc6c53fbc1d83b4184eebc4572945a31a144df1775edda8d2a901593",
+      "kind": "venue photograph",
+      "work": "State Farm (Philips) Arena, Atlanta, GA (46558861525) - 2019.jpg",
+      "creator": "Warren LeMay from Cincinnati, OH, United States",
+      "credit": "Warren LeMay from Cincinnati, OH, United States",
+      "source": "https://commons.wikimedia.org/wiki/File:State_Farm_%28Philips%29_Arena%2C_Atlanta%2C_GA_%2846558861525%29_-_2019.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6a/State_Farm_%28Philips%29_Arena%2C_Atlanta%2C_GA_%2846558861525%29_-_2019.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        684
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Charlotte Hornets",
+      "venue": "Spectrum Center",
+      "asset": "NBA/charlotte-hornets.webp",
+      "sha256": "e8d11558398cc457149d9434a88d17dc718a70a07acd8b5926d30a0af56ec6bc",
+      "kind": "venue photograph",
+      "work": "Spectrum Center 2018.jpg",
+      "creator": "Matthew D. Britt from Ballston Lake, NY, U.S.A.",
+      "credit": "Matthew D. Britt from Ballston Lake, NY, U.S.A.",
+      "source": "https://commons.wikimedia.org/wiki/File:Spectrum_Center_2018.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Spectrum_Center_2018.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Miami Heat",
+      "venue": "Kaseya Center",
+      "asset": "NBA/miami-heat.webp",
+      "sha256": "ab225cc7ab04694720d782d7dff8d1322bf474138c22c92ee60adfe9e647b047",
+      "kind": "venue photograph",
+      "work": "Kaseya Center Downtown Miami FL, 5 April 2024.jpg",
+      "creator": "Phillip Pessar",
+      "credit": "Phillip Pessar",
+      "source": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL%2C_5_April_2024.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/50/Kaseya_Center_Downtown_Miami_FL%2C_5_April_2024.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Orlando Magic",
+      "venue": "Kia Center",
+      "asset": "NBA/orlando-magic.webp",
+      "sha256": "a61cdbbd27e0ee781ef151228c6b5e7feacca1a80a9dee136687d4f439920293",
+      "kind": "venue photograph",
+      "work": "Kia Center 12-22-24.jpg",
+      "creator": "Csab6482",
+      "credit": "Csab6482",
+      "source": "https://commons.wikimedia.org/wiki/File:Kia_Center_12-22-24.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/83/Kia_Center_12-22-24.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        723
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Washington Wizards",
+      "venue": "Capital One Arena",
+      "asset": "NBA/washington-wizards.webp",
+      "sha256": "15fb149a86404d914c645920beb68efde2dc490289cf39f631fe11615c537cf0",
+      "kind": "venue photograph",
+      "work": "Capital One Arena at night.jpg",
+      "creator": "Pachiscool11",
+      "credit": "Pachiscool11",
+      "source": "https://commons.wikimedia.org/wiki/File:Capital_One_Arena_at_night.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/37/Capital_One_Arena_at_night.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Denver Nuggets",
+      "venue": "Ball Arena",
+      "asset": "NBA/denver-nuggets.webp",
+      "sha256": "d28a6c8000bc7fb051602204cc2aec97c3a169b2459ed04283e44026ed68cde8",
+      "kind": "venue photograph",
+      "work": "Ball Arena exterior 2022.jpg",
+      "creator": "Troutfarm27",
+      "credit": "Troutfarm27",
+      "source": "https://commons.wikimedia.org/wiki/File:Ball_Arena_exterior_2022.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Ball_Arena_exterior_2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        564
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Minnesota Timberwolves",
+      "venue": "Target Center",
+      "asset": "NBA/minnesota-timberwolves.webp",
+      "sha256": "756569bd25865d2cc5d363d610dc8eb4d58da54a84ce4746936fae8c15d632df",
+      "kind": "venue photograph",
+      "work": "012308-TC-Twolves001.jpg",
+      "creator": "Bobak Ha'Eri",
+      "credit": "Bobak Ha'Eri",
+      "source": "https://commons.wikimedia.org/wiki/File:012308-TC-Twolves001.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fe/012308-TC-Twolves001.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Oklahoma City Thunder",
+      "venue": "Paycom Center",
+      "asset": "NBA/oklahoma-city-thunder.webp",
+      "sha256": "adb7e5a936fcb843a56b5a4e1e4ab6de057a397cabf4beefb736961046f3d6a4",
+      "kind": "venue photograph",
+      "work": "Paycom Center exterior aerial view.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Paycom_Center_exterior_aerial_view.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/49/Paycom_Center_exterior_aerial_view.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        681
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Portland Trail Blazers",
+      "venue": "Moda Center",
+      "asset": "NBA/portland-trail-blazers.webp",
+      "sha256": "fa6bc2ce0de1760788f46919eeca385261614cf420a58897d8db6b14954137c1",
+      "kind": "venue photograph",
+      "work": "Moda Center, Portland, March 2026 - 01.jpg",
+      "creator": "Another Believer",
+      "credit": "Another Believer",
+      "source": "https://commons.wikimedia.org/wiki/File:Moda_Center%2C_Portland%2C_March_2026_-_01.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/23/Moda_Center%2C_Portland%2C_March_2026_-_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        744
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Utah Jazz",
+      "venue": "Delta Center",
+      "asset": "NBA/utah-jazz.webp",
+      "sha256": "2e3af75a524df206d72171162260846f22b3720c0dfa51e96d7a01dee354eaaa",
+      "kind": "venue photograph",
+      "work": "Delta Center 2023.jpg",
+      "creator": "Lomrjyo",
+      "credit": "Lomrjyo",
+      "source": "https://commons.wikimedia.org/wiki/File:Delta_Center_2023.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Delta_Center_2023.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Golden State Warriors",
+      "venue": "Chase Center",
+      "asset": "NBA/golden-state-warriors.webp",
+      "sha256": "5ab6a96587da589cdc46e2a167b4ab6ccc28a435480b632548584a548538ca2c",
+      "kind": "venue photograph",
+      "work": "Chase Center.jpg",
+      "creator": "dtstuff9",
+      "credit": "dtstuff9",
+      "source": "https://commons.wikimedia.org/wiki/File:Chase_Center.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/07/Chase_Center.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Los Angeles Clippers",
+      "venue": "Intuit Dome",
+      "asset": "NBA/los-angeles-clippers.webp",
+      "sha256": "57a018a17f2575120eab079ccee6386c2f65a83d2c0cc88e7572910c51801b56",
+      "kind": "venue photograph",
+      "work": "Intuit Dome Façade.jpg",
+      "creator": "Haruhi8",
+      "credit": "Haruhi8",
+      "source": "https://commons.wikimedia.org/wiki/File:Intuit_Dome_Fa%C3%A7ade.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Intuit_Dome_Fa%C3%A7ade.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Los Angeles Lakers",
+      "venue": "Crypto.com Arena",
+      "asset": "NBA/los-angeles-lakers.webp",
+      "sha256": "b79cd69d76bc1156542fc74ea3b037a1ad9b3e0d84846303ecf6d59748fb09b4",
+      "kind": "venue photograph",
+      "work": "Crypto.com Arena exterior 2023.jpg",
+      "creator": "Troutfarm27",
+      "credit": "Troutfarm27",
+      "source": "https://commons.wikimedia.org/wiki/File:Crypto.com_Arena_exterior_2023.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Crypto.com_Arena_exterior_2023.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        567
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Phoenix Suns",
+      "venue": "Mortgage Matchup Center",
+      "asset": "NBA/phoenix-suns.webp",
+      "sha256": "7400a38dfddb571ef3f263a6cddb134975005f2147ce744527f7bbaca53a6e70",
+      "kind": "venue photograph",
+      "work": "NBA basketball, Raptors in Phoenix.jpg",
+      "creator": "Cltjames",
+      "credit": "Cltjames",
+      "source": "https://commons.wikimedia.org/wiki/File:NBA_basketball%2C_Raptors_in_Phoenix.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/71/NBA_basketball%2C_Raptors_in_Phoenix.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Sacramento Kings",
+      "venue": "Golden 1 Center",
+      "asset": "NBA/sacramento-kings.webp",
+      "sha256": "1ac00919b80c8e2fd55a1c7398f33027d761f3492658461d1ffe7de9d65eab5d",
+      "kind": "venue photograph",
+      "work": "Golden 1 Center aerial view.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Golden_1_Center_aerial_view.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/32/Golden_1_Center_aerial_view.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        686
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Dallas Mavericks",
+      "venue": "American Airlines Center",
+      "asset": "NBA/dallas-mavericks.webp",
+      "sha256": "ab263797c466ab39d4cd3b9efac73095ef88e5f5490af560f2a1d2475b209436",
+      "kind": "venue photograph",
+      "work": "Nov2025 Dallas Mavericks game panorama.jpg",
+      "creator": "Noah3500",
+      "credit": "Noah3500",
+      "source": "https://commons.wikimedia.org/wiki/File:Nov2025_Dallas_Mavericks_game_panorama.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Nov2025_Dallas_Mavericks_game_panorama.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        723
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Houston Rockets",
+      "venue": "Toyota Center",
+      "asset": "NBA/houston-rockets.webp",
+      "sha256": "0f1260646a3306f66e819ce805fea6cb81c8bccacd6efce36f5a8d8dc5d0cf55",
+      "kind": "venue photograph",
+      "work": "Toyota Center Game 7 2018 playoffs.jpg",
+      "creator": "Hhk1989",
+      "credit": "Hhk1989",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_Center_Game_7_2018_playoffs.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/30/Toyota_Center_Game_7_2018_playoffs.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "Memphis Grizzlies",
+      "venue": "FedExForum",
+      "asset": "NBA/memphis-grizzlies.webp",
+      "sha256": "b8c9b49a5086411772b4a7ab53378ae965209668297446fcaf23cc29b10df2a0",
+      "kind": "venue photograph",
+      "work": "FedExForum at night.jpg",
+      "creator": "Marco Espino-Ovalle",
+      "credit": "Marco Espino-Ovalle",
+      "source": "https://commons.wikimedia.org/wiki/File:FedExForum_at_night.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/ba/FedExForum_at_night.jpg",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "New Orleans Pelicans",
+      "venue": "Smoothie King Center",
+      "asset": "NBA/new-orleans-pelicans.webp",
+      "sha256": "1491510c5299af6417ada7d12f9798fe9082c0b420cdfa0b73df7bd9d8688014",
+      "kind": "venue photograph",
+      "work": "New Orleans Arena, exterior view, 10 January 2022 (cropped).jpg",
+      "creator": "Infrogmation of New Orleans",
+      "credit": "Infrogmation of New Orleans",
+      "source": "https://commons.wikimedia.org/wiki/File:New_Orleans_Arena%2C_exterior_view%2C_10_January_2022_%28cropped%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d6/New_Orleans_Arena%2C_exterior_view%2C_10_January_2022_%28cropped%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        549
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NBA",
+      "team": "San Antonio Spurs",
+      "venue": "Frost Bank Center",
+      "asset": "NBA/san-antonio-spurs.webp",
+      "sha256": "e0964006f3466fffe91668ee2a4376e1dad23b2c46fa8b63a61c6e6cd11598b6",
+      "kind": "venue photograph",
+      "work": "ATTCenter.jpg",
+      "creator": "Dknights411 at English Wikipedia",
+      "credit": "Dknights411",
+      "source": "https://commons.wikimedia.org/wiki/File:ATTCenter.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/ATTCenter.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Buffalo Bills",
+      "venue": "Highmark Stadium",
+      "asset": "NFL/buffalo-bills.webp",
+      "sha256": "407f1467fd874a8e5934ae1cb213360471f46cff3c029c6ee8f137bbca174b6b",
+      "kind": "venue photograph",
+      "work": "HighmarkDay.jpg",
+      "creator": "Dekema",
+      "credit": "Dekema",
+      "source": "https://commons.wikimedia.org/wiki/File:HighmarkDay.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c2/HighmarkDay.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Miami Dolphins",
+      "venue": "Hard Rock Stadium",
+      "asset": "NFL/miami-dolphins.webp",
+      "sha256": "9d0af1a72d416b2e8cbb45550cdb382bdbdabc365911e63185f3598acd53f931",
+      "kind": "venue photograph",
+      "work": "NFL Jets at Dolphins-Sun Life Stadium-2012-09-24.JPG",
+      "creator": "ChaChaFut",
+      "credit": "ChaChaFut",
+      "source": "https://commons.wikimedia.org/wiki/File:NFL_Jets_at_Dolphins-Sun_Life_Stadium-2012-09-24.JPG",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8b/NFL_Jets_at_Dolphins-Sun_Life_Stadium-2012-09-24.JPG",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "New England Patriots",
+      "venue": "Gillette Stadium",
+      "asset": "NFL/new-england-patriots.webp",
+      "sha256": "c6ae926935afdf39923967f8e7e010a91f0e51c36f53699817f062ebd23737f1",
+      "kind": "venue photograph",
+      "work": "Gillette Stadium (Top View).jpg",
+      "creator": "Art N.",
+      "credit": "Art N.",
+      "source": "https://commons.wikimedia.org/wiki/File:Gillette_Stadium_%28Top_View%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/db/Gillette_Stadium_%28Top_View%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "New York Jets",
+      "venue": "MetLife Stadium",
+      "asset": "NFL/new-york-jets.webp",
+      "sha256": "e6cc1586deb0462a2c7a0400b425f7d289904fd3e03646538956e81dfeae6285",
+      "kind": "venue photograph",
+      "work": "Jets-Cowboys Pregame.jpg",
+      "creator": "A. Smith",
+      "credit": "A. Smith",
+      "source": "https://commons.wikimedia.org/wiki/File:Jets-Cowboys_Pregame.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Jets-Cowboys_Pregame.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Baltimore Ravens",
+      "venue": "M&T Bank Stadium",
+      "asset": "NFL/baltimore-ravens.webp",
+      "sha256": "5a1169250f37d21b4c0a3ac1504593039356ccc16a0a7b44e26652104a7d2a5a",
+      "kind": "venue photograph",
+      "work": "M&T Bank Stadium in Baltimore.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:M%26T_Bank_Stadium_in_Baltimore.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6a/M%26T_Bank_Stadium_in_Baltimore.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Cincinnati Bengals",
+      "venue": "Paycor Stadium",
+      "asset": "NFL/cincinnati-bengals.webp",
+      "sha256": "640f30f1580f94fbf979bc757c77fc68c8ba6cae5918f8512d605a304ef4deff",
+      "kind": "venue photograph",
+      "work": "Paul Brown Stadium interior 2017.jpg",
+      "creator": "JonRidinger",
+      "credit": "JonRidinger",
+      "source": "https://commons.wikimedia.org/wiki/File:Paul_Brown_Stadium_interior_2017.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Paul_Brown_Stadium_interior_2017.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        558
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Cleveland Browns",
+      "venue": "Huntington Bank Field",
+      "asset": "NFL/cleveland-browns.webp",
+      "sha256": "82c0a23b63484da848248de52351f1d23384b6631cde496431f0caaaf3ba8af5",
+      "kind": "venue photograph",
+      "work": "FirstEnergy Stadium (51346308314).jpg",
+      "creator": "Erik Drost",
+      "credit": "Erik Drost",
+      "source": "https://commons.wikimedia.org/wiki/File:FirstEnergy_Stadium_%2851346308314%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/0c/FirstEnergy_Stadium_%2851346308314%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        639
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Pittsburgh Steelers",
+      "venue": "Acrisure Stadium",
+      "asset": "NFL/pittsburgh-steelers.webp",
+      "sha256": "43e8ecf620d6967bb9cb49dac293c5e6f38a72eb2bb520f655a103f8dcb5be88",
+      "kind": "venue photograph",
+      "work": "Heinz Field02.jpg",
+      "creator": "Bernard Gagnon",
+      "credit": "Bernard Gagnon",
+      "source": "https://commons.wikimedia.org/wiki/File:Heinz_Field02.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Heinz_Field02.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        1920,
+        1321
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Houston Texans",
+      "venue": "Reliant Stadium",
+      "asset": "NFL/houston-texans.webp",
+      "sha256": "e4f2344fa04834fffe829c71fd6c15964f0ea547ccd5be80c887305bd6715642",
+      "kind": "venue photograph",
+      "work": "Nrg stadium.jpg",
+      "creator": "Carlos.dkfi",
+      "credit": "Carlos.dkfi",
+      "source": "https://commons.wikimedia.org/wiki/File:Nrg_stadium.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Nrg_stadium.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Indianapolis Colts",
+      "venue": "Lucas Oil Stadium",
+      "asset": "NFL/indianapolis-colts.webp",
+      "sha256": "26f90db7c6819a7e170385aa0b285a82b13db504210fa07df0b2c3a77deea259",
+      "kind": "venue photograph",
+      "work": "Aerial view of Indianapolis, Indiana, with a focus on Lucas Oil Stadium, highsm.40934.jpg",
+      "creator": "Carol M. Highsmith",
+      "credit": "Carol M. Highsmith",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Indianapolis%2C_Indiana%2C_with_a_focus_on_Lucas_Oil_Stadium%2C_highsm.40934.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Aerial_view_of_Indianapolis%2C_Indiana%2C_with_a_focus_on_Lucas_Oil_Stadium%2C_highsm.40934.jpg",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Jacksonville Jaguars",
+      "venue": "EverBank Stadium",
+      "asset": "NFL/jacksonville-jaguars.webp",
+      "sha256": "3482e002387eb9d403dfd346f7782ed4f3f656d480e1b8c95bd95f5b7c916f4d",
+      "kind": "venue photograph",
+      "work": "EverBank Stadium aerial view.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:EverBank_Stadium_aerial_view.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/da/EverBank_Stadium_aerial_view.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        648
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Tennessee Titans",
+      "venue": "Nissan Stadium",
+      "asset": "NFL/tennessee-titans.webp",
+      "sha256": "06372caa593e4ab50dbbea59f3d676261e52e56d8bc7280ff7d537e1b093c176",
+      "kind": "venue photograph",
+      "work": "Aerial view of Nissan Stadium (Tennessee Titans).jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Nissan_Stadium_%28Tennessee_Titans%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/90/Aerial_view_of_Nissan_Stadium_%28Tennessee_Titans%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Denver Broncos",
+      "venue": "Empower Field at Mile High",
+      "asset": "NFL/denver-broncos.webp",
+      "sha256": "d3797f1e867449da3c8d51e85bd08d6ff69934d64cd1bf6d12cab04ed97046e1",
+      "kind": "venue photograph",
+      "work": "Empower Field at Mile High 20241001.jpg",
+      "creator": "Pdubs.94",
+      "credit": "Pdubs.94",
+      "source": "https://commons.wikimedia.org/wiki/File:Empower_Field_at_Mile_High_20241001.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Empower_Field_at_Mile_High_20241001.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        642
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Kansas City Chiefs",
+      "venue": "Arrowhead Stadium",
+      "asset": "NFL/kansas-city-chiefs.webp",
+      "sha256": "3075c896af11e51b43db770c268fd0cc9d163280cac63482ccdade581ff823ef",
+      "kind": "venue photograph",
+      "work": "Arrowhead Stadium (Kansas City).jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Arrowhead_Stadium_%28Kansas_City%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Arrowhead_Stadium_%28Kansas_City%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Las Vegas Raiders",
+      "venue": "Allegiant Stadium",
+      "asset": "NFL/las-vegas-raiders.webp",
+      "sha256": "6d594b05c04511a30ba322f333e05d19e3b71d7912ca3ed557b027fca856aa3f",
+      "kind": "venue photograph",
+      "work": "Allegiant Stadium Street View on Super Bowl LVIII.jpg",
+      "creator": "U.S. Customs and Border Protection",
+      "credit": "U.S. Customs and Border Protection",
+      "source": "https://commons.wikimedia.org/wiki/File:Allegiant_Stadium_Street_View_on_Super_Bowl_LVIII.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/87/Allegiant_Stadium_Street_View_on_Super_Bowl_LVIII.jpg",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Los Angeles Chargers",
+      "venue": "SoFi Stadium",
+      "asset": "NFL/los-angeles-chargers.webp",
+      "sha256": "704e775825f10a1a158447355f031361c0bbdc5502c58b0df9ee7e0095243960",
+      "kind": "venue photograph",
+      "work": "SoFi Stadium 2023.jpg",
+      "creator": "Troutfarm27",
+      "credit": "Troutfarm27",
+      "source": "https://commons.wikimedia.org/wiki/File:SoFi_Stadium_2023.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/SoFi_Stadium_2023.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1280,
+        583
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Dallas Cowboys",
+      "venue": "AT&T Stadium",
+      "asset": "NFL/dallas-cowboys.webp",
+      "sha256": "ec77c0fd4d68d15b0119ea27281d923570aad9e50caae09a49c9df8ec4e1f646",
+      "kind": "venue photograph",
+      "work": "Arlington June 2020 4 (AT&T Stadium).jpg",
+      "creator": "Michael Barera",
+      "credit": "Michael Barera",
+      "source": "https://commons.wikimedia.org/wiki/File:Arlington_June_2020_4_%28AT%26T_Stadium%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/11/Arlington_June_2020_4_%28AT%26T_Stadium%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1280,
+        853
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "New York Giants",
+      "venue": "MetLife Stadium",
+      "asset": "NFL/new-york-giants.webp",
+      "sha256": "92fa6c822613d187c4e2f95c45caf61293ca833bbb1d6da5cddb03733ab362d2",
+      "kind": "venue photograph",
+      "work": "Metlife stadium (Aerial view).jpg",
+      "creator": "Anthony Quintano from Hillsborough, NJ, United States",
+      "credit": "Anthony Quintano from Hillsborough, NJ, United States",
+      "source": "https://commons.wikimedia.org/wiki/File:Metlife_stadium_%28Aerial_view%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/Metlife_stadium_%28Aerial_view%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        1280,
+        785
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Philadelphia Eagles",
+      "venue": "Lincoln Financial Field",
+      "asset": "NFL/philadelphia-eagles.webp",
+      "sha256": "db294d299d9b8d2ced9d5236dba0c6b1cf1ee2a902c190422efd719edeb83b87",
+      "kind": "venue photograph",
+      "work": "Lincoln Financial Field, Philadelphia, Pennsylvania, United States.jpg",
+      "creator": "Dough4872",
+      "credit": "Dough4872",
+      "source": "https://commons.wikimedia.org/wiki/File:Lincoln_Financial_Field%2C_Philadelphia%2C_Pennsylvania%2C_United_States.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Lincoln_Financial_Field%2C_Philadelphia%2C_Pennsylvania%2C_United_States.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Washington Commanders",
+      "venue": "Northwest Stadium",
+      "asset": "NFL/washington-commanders.webp",
+      "sha256": "5df3cd9f862e8c0dae07b7722f255d3648a30f4f708053f968f64b8e90bb0936",
+      "kind": "venue photograph",
+      "work": "Commanders vs Giants (53345178211).jpg",
+      "creator": "Maryland GovPics",
+      "credit": "Maryland GovPics",
+      "source": "https://commons.wikimedia.org/wiki/File:Commanders_vs_Giants_%2853345178211%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/40/Commanders_vs_Giants_%2853345178211%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        641
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Chicago Bears",
+      "venue": "Soldier Field",
+      "asset": "NFL/chicago-bears.webp",
+      "sha256": "16951090c9aa1d824169ff1308db6a2c51bf69a93778e40894f2ad6ef2a43ec7",
+      "kind": "venue photograph",
+      "work": "Soldier Field S.jpg",
+      "creator": "Sea Cow",
+      "credit": "Sea Cow",
+      "source": "https://commons.wikimedia.org/wiki/File:Soldier_Field_S.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Soldier_Field_S.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        4000,
+        2250
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Detroit Lions",
+      "venue": "Ford Field",
+      "asset": "NFL/detroit-lions.webp",
+      "sha256": "0b02940618c0e528dec712e97b24ebc5264507bad546946d32c1ce5edb7a062b",
+      "kind": "venue photograph",
+      "work": "Detroit December 2015 09 (Ford Field).jpg",
+      "creator": "Michael Barera",
+      "credit": "Michael Barera",
+      "source": "https://commons.wikimedia.org/wiki/File:Detroit_December_2015_09_%28Ford_Field%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/05/Detroit_December_2015_09_%28Ford_Field%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Green Bay Packers",
+      "venue": "Lambeau Field",
+      "asset": "NFL/green-bay-packers.webp",
+      "sha256": "30e4dfb4921af0e7fba019d43ec839b373f8cf72702e614f8ca91e1e30664eba",
+      "kind": "venue photograph",
+      "work": "Lambeau Field - Green Bay Packers Football Stadium - Wisconsin.jpg",
+      "creator": "Tony Webster",
+      "credit": "Tony Webster",
+      "source": "https://commons.wikimedia.org/wiki/File:Lambeau_Field_-_Green_Bay_Packers_Football_Stadium_-_Wisconsin.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/Lambeau_Field_-_Green_Bay_Packers_Football_Stadium_-_Wisconsin.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        646
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Minnesota Vikings",
+      "venue": "U.S. Bank Stadium",
+      "asset": "NFL/minnesota-vikings.webp",
+      "sha256": "abaa3c991132fb2c336ec574965a8c53b4ede316afa95d5839db4d0cbfea281b",
+      "kind": "venue photograph",
+      "work": "US Bank Stadium interior - Minnesota Vikings orientation.jpg",
+      "creator": "Darb02",
+      "credit": "Darb02",
+      "source": "https://commons.wikimedia.org/wiki/File:US_Bank_Stadium_interior_-_Minnesota_Vikings_orientation.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/70/US_Bank_Stadium_interior_-_Minnesota_Vikings_orientation.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1280,
+        1514
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Atlanta Falcons",
+      "venue": "Mercedes-Benz Stadium",
+      "asset": "NFL/atlanta-falcons.webp",
+      "sha256": "8a843c114ee8fc6e8af4e3da0f37a5b9c4444bfb814b2e243449bfd3dadf8202",
+      "kind": "venue photograph",
+      "work": "Mercedes Benz Stadium time lapse capture 2017-08-13.jpg",
+      "creator": "Atlanta Falcons",
+      "credit": "Atlanta Falcons",
+      "source": "https://commons.wikimedia.org/wiki/File:Mercedes_Benz_Stadium_time_lapse_capture_2017-08-13.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/10/Mercedes_Benz_Stadium_time_lapse_capture_2017-08-13.jpg",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Carolina Panthers",
+      "venue": "Bank of America Stadium",
+      "asset": "NFL/carolina-panthers.webp",
+      "sha256": "3e6e8fc7d3d07e840eec6f3a49d68423cd5f892dcbfe9768c6f442d91db5d16b",
+      "kind": "venue photograph",
+      "work": "Aerial view of Bank of America Stadium in Charlotte.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Bank_of_America_Stadium_in_Charlotte.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Aerial_view_of_Bank_of_America_Stadium_in_Charlotte.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "New Orleans Saints",
+      "venue": "Caesars Superdome",
+      "asset": "NFL/new-orleans-saints.webp",
+      "sha256": "3b4d9b9d24e7188ae463a5ec239f43f09918b841ac42bc70b96b9f95a420c4f7",
+      "kind": "venue photograph",
+      "work": "DHS Agencies Support Super Bowl LIX Security February 2025 - 108.jpg",
+      "creator": "DHSgov",
+      "credit": "DHSgov",
+      "source": "https://commons.wikimedia.org/wiki/File:DHS_Agencies_Support_Super_Bowl_LIX_Security_February_2025_-_108.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8b/DHS_Agencies_Support_Super_Bowl_LIX_Security_February_2025_-_108.jpg",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Tampa Bay Buccaneers",
+      "venue": "Raymond James Stadium",
+      "asset": "NFL/tampa-bay-buccaneers.webp",
+      "sha256": "296d6e487254dac1976d359b671d255873c2259e06d2c819705b4bc7cec970d6",
+      "kind": "venue photograph",
+      "work": "RaymondJamesStadium2022.jpg",
+      "creator": "350z33",
+      "credit": "350z33",
+      "source": "https://commons.wikimedia.org/wiki/File:RaymondJamesStadium2022.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/RaymondJamesStadium2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1446
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Arizona Cardinals",
+      "venue": "State Farm Stadium",
+      "asset": "NFL/arizona-cardinals.webp",
+      "sha256": "dcef32cf619d2f6ad0860f86ed455a338f0e161989e8791b6edda3ffb58a6f88",
+      "kind": "venue photograph",
+      "work": "State Farm Stadium 2022.jpg",
+      "creator": "Troutfarm27",
+      "credit": "Troutfarm27",
+      "source": "https://commons.wikimedia.org/wiki/File:State_Farm_Stadium_2022.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d1/State_Farm_Stadium_2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        495
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Los Angeles Rams",
+      "venue": "SoFi Stadium",
+      "asset": "NFL/los-angeles-rams.webp",
+      "sha256": "783c3394c65e8ad702d2f7ebb028cfeeea92bf9be39487ca45ec04d0a75645f9",
+      "kind": "venue photograph",
+      "work": "LASBLVI2022.jpg",
+      "creator": "Redspork02",
+      "credit": "Redspork02",
+      "source": "https://commons.wikimedia.org/wiki/File:LASBLVI2022.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/50/LASBLVI2022.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "San Francisco 49ers",
+      "venue": "Levi's Stadium",
+      "asset": "NFL/san-francisco-49ers.webp",
+      "sha256": "9ce5a086a075aeb8b81b0e5f3e2d299ea0d3bb477fc12e42a2603452a715f27b",
+      "kind": "venue photograph",
+      "work": "Levis Stadium interior 03 dllu.jpg",
+      "creator": "Daniel Lu ( User:dllu )",
+      "credit": "Daniel Lu ( User:dllu )",
+      "source": "https://commons.wikimedia.org/wiki/File:Levis_Stadium_interior_03_dllu.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Levis_Stadium_interior_03_dllu.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NFL",
+      "team": "Seattle Seahawks",
+      "venue": "Lumen Field",
+      "asset": "NFL/seattle-seahawks.webp",
+      "sha256": "197462d94ef8505804d8ad18bd2b69648e403ba4353bb8d0cf1e8091699a150a",
+      "kind": "venue photograph",
+      "work": "Aerial CenturyLink Field November 2011.jpg",
+      "creator": "Jelson25",
+      "credit": "Jelson25",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_CenturyLink_Field_November_2011.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/be/Aerial_CenturyLink_Field_November_2011.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Boston Bruins",
+      "venue": "TD Garden",
+      "asset": "NHL/boston-bruins.webp",
+      "sha256": "48e9c2a0a67683404e0f93f09a8b0926f34cfd797adb28748f99f6a2546380fa",
+      "kind": "venue photograph",
+      "work": "TDBanknorthGardenBeforeGame.jpg",
+      "creator": "AEJ",
+      "credit": "AEJ",
+      "source": "https://commons.wikimedia.org/wiki/File:TDBanknorthGardenBeforeGame.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/90/TDBanknorthGardenBeforeGame.jpg",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Buffalo Sabres",
+      "venue": "KeyBank Center",
+      "asset": "NHL/buffalo-sabres.webp",
+      "sha256": "f81431696967d4841f3991b6f747183f12ce3709e992a7ed885be553ae1cf4ba",
+      "kind": "venue photograph",
+      "work": "KeyBank Center side view from Main Street at Prime Street, Buffalo, New York - 20210725.jpg",
+      "creator": "Andre Carrotflower",
+      "credit": "Andre Carrotflower",
+      "source": "https://commons.wikimedia.org/wiki/File:KeyBank_Center_side_view_from_Main_Street_at_Prime_Street%2C_Buffalo%2C_New_York_-_20210725.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c5/KeyBank_Center_side_view_from_Main_Street_at_Prime_Street%2C_Buffalo%2C_New_York_-_20210725.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        576
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Detroit Red Wings",
+      "venue": "Little Caesars Arena",
+      "asset": "NHL/detroit-red-wings.webp",
+      "sha256": "1634680973d118f11ef329c715e8e9097b5729c4a40c455144818626f31a3fe5",
+      "kind": "venue photograph",
+      "work": "Interior of little Caesars arena panorama.jpg",
+      "creator": "Coreyfein01",
+      "credit": "Coreyfein01",
+      "source": "https://commons.wikimedia.org/wiki/File:Interior_of_little_Caesars_arena_panorama.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Interior_of_little_Caesars_arena_panorama.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        907
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Florida Panthers",
+      "venue": "Amerant Bank Arena",
+      "asset": "NHL/florida-panthers.webp",
+      "sha256": "49e18adc23dc37f33b53c01bfb438603038b7ebe3aaa5cfbc6d98db3a9ab4e35",
+      "kind": "venue photograph",
+      "work": "View of Amerant Bank Arena from Publix Plaza before a Florida Panthers game during the 2023-24 season..jpg",
+      "creator": "Gatorfan252525",
+      "credit": "Gatorfan252525",
+      "source": "https://commons.wikimedia.org/wiki/File:View_of_Amerant_Bank_Arena_from_Publix_Plaza_before_a_Florida_Panthers_game_during_the_2023-24_season..jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/3c/View_of_Amerant_Bank_Arena_from_Publix_Plaza_before_a_Florida_Panthers_game_during_the_2023-24_season..jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Montreal Canadiens",
+      "venue": "Bell Centre",
+      "asset": "NHL/montreal-canadiens.webp",
+      "sha256": "5b55445079a0f2e8490403127cfba56da21b425f221ef31ad84b53078c598dc1",
+      "kind": "venue photograph",
+      "work": "Intérieur du Centre Bell Center Inside.JPG",
+      "creator": "Fleurdelisé",
+      "credit": "Fleurdelisé",
+      "source": "https://commons.wikimedia.org/wiki/File:Int%C3%A9rieur_du_Centre_Bell_Center_Inside.JPG",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Int%C3%A9rieur_du_Centre_Bell_Center_Inside.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Ottawa Senators",
+      "venue": "Canadian Tire Centre",
+      "asset": "NHL/ottawa-senators.webp",
+      "sha256": "433050a71b2f51837fe729b528dd13a652c7e2551519ad842039a8c997c8f01f",
+      "kind": "venue photograph",
+      "work": "Canadian Tire Centre exterior before a match in 2022.jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Canadian_Tire_Centre_exterior_before_a_match_in_2022.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/99/Canadian_Tire_Centre_exterior_before_a_match_in_2022.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        678
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Tampa Bay Lightning",
+      "venue": "Benchmark International Arena",
+      "asset": "NHL/tampa-bay-lightning.webp",
+      "sha256": "a52e2c392f7eefe96d550fafdd36c7fb07cdf23e47e4c518d7b9d0ae38e0782a",
+      "kind": "venue photograph",
+      "work": "Amalie Arena.jpg",
+      "creator": "Miosotis Jade",
+      "credit": "Miosotis Jade",
+      "source": "https://commons.wikimedia.org/wiki/File:Amalie_Arena.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Amalie_Arena.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Toronto Maple Leafs",
+      "venue": "Scotiabank Arena",
+      "asset": "NHL/toronto-maple-leafs.webp",
+      "sha256": "b3a807a71d0db544e8503e8eea858c9701ffb0082310d36c276dc95c7fcf1e54",
+      "kind": "venue photograph",
+      "work": "Scotiabank Arena Toronto Carolina March 20 2026.jpg",
+      "creator": "Adam Bishop",
+      "credit": "Adam Bishop",
+      "source": "https://commons.wikimedia.org/wiki/File:Scotiabank_Arena_Toronto_Carolina_March_20_2026.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/93/Scotiabank_Arena_Toronto_Carolina_March_20_2026.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1239
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Carolina Hurricanes",
+      "venue": "Lenovo Center",
+      "asset": "NHL/carolina-hurricanes.webp",
+      "sha256": "f1367b6db4b6cfa5cf682722ebfc3752a72f2f6a34963426f5de3a577df09f5f",
+      "kind": "venue photograph",
+      "work": "Lenovo Center Side.jpg",
+      "creator": "CavsFan45",
+      "credit": "CavsFan45",
+      "source": "https://commons.wikimedia.org/wiki/File:Lenovo_Center_Side.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Lenovo_Center_Side.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Columbus Blue Jackets",
+      "venue": "Nationwide Arena",
+      "asset": "NHL/columbus-blue-jackets.webp",
+      "sha256": "97ce4c69efaa64e42dc47d46f462fb80cce5f4247db61bda549bf4e560c40772",
+      "kind": "venue photograph",
+      "work": "Nationwide Arena exterior.jpg",
+      "creator": "Eric",
+      "credit": "Eric",
+      "source": "https://commons.wikimedia.org/wiki/File:Nationwide_Arena_exterior.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/01/Nationwide_Arena_exterior.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "New Jersey Devils",
+      "venue": "Prudential Center",
+      "asset": "NHL/new-jersey-devils.webp",
+      "sha256": "5bf891bdc8c405ef19619989d8ad5f67b9cd40f41296cc4cc96e6e7a6f3e2c03",
+      "kind": "venue photograph",
+      "work": "Prudential Center (55183935068).jpg",
+      "creator": "ajay_suresh",
+      "credit": "ajay_suresh",
+      "source": "https://commons.wikimedia.org/wiki/File:Prudential_Center_%2855183935068%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/51/Prudential_Center_%2855183935068%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "New York Islanders",
+      "venue": "UBS Arena",
+      "asset": "NHL/new-york-islanders.webp",
+      "sha256": "35fca262d681f1a7aa0cb97df690c9287320e94a82f81e3fe2049f7d293be4f5",
+      "kind": "venue photograph",
+      "work": "Belmont Park td (2021-12-19) 017 - UBS Arena.jpg",
+      "creator": "Tdorante10",
+      "credit": "Tdorante10",
+      "source": "https://commons.wikimedia.org/wiki/File:Belmont_Park_td_%282021-12-19%29_017_-_UBS_Arena.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Belmont_Park_td_%282021-12-19%29_017_-_UBS_Arena.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1280,
+        853
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "New York Rangers",
+      "venue": "Madison Square Garden",
+      "asset": "NHL/new-york-rangers.webp",
+      "sha256": "0572759165c7336ad72edff05727ad21af7e27fe2f5707010c8c7e952956262c",
+      "kind": "venue photograph",
+      "work": "MSG Henrik Lundqvist Retirement Night 003.jpg",
+      "creator": "Andrew nyr",
+      "credit": "Andrew nyr",
+      "source": "https://commons.wikimedia.org/wiki/File:MSG_Henrik_Lundqvist_Retirement_Night_003.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f0/MSG_Henrik_Lundqvist_Retirement_Night_003.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1107
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Philadelphia Flyers",
+      "venue": "Xfinity Mobile Arena",
+      "asset": "NHL/philadelphia-flyers.webp",
+      "sha256": "38588fa619353466064e0e9eece8adb177ab81ab2a300f4049a58506a5bc0844",
+      "kind": "venue photograph",
+      "work": "Wells Fargo Center (Philadelphia) Rinkside Shot.jpg",
+      "creator": "SamHolt6",
+      "credit": "SamHolt6",
+      "source": "https://commons.wikimedia.org/wiki/File:Wells_Fargo_Center_%28Philadelphia%29_Rinkside_Shot.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Wells_Fargo_Center_%28Philadelphia%29_Rinkside_Shot.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Pittsburgh Penguins",
+      "venue": "PPG Paints Arena",
+      "asset": "NHL/pittsburgh-penguins.webp",
+      "sha256": "81d0fa170599d3df827e323762263a46088b265ad18a1e49f5ae125162fd4260",
+      "kind": "venue photograph",
+      "work": "PPG Paints Arena - March 2017.jpg",
+      "creator": "Jleedev",
+      "credit": "Jleedev",
+      "source": "https://commons.wikimedia.org/wiki/File:PPG_Paints_Arena_-_March_2017.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a5/PPG_Paints_Arena_-_March_2017.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Washington Capitals",
+      "venue": "Capital One Arena",
+      "asset": "NHL/washington-capitals.webp",
+      "sha256": "33d84b3468b221fcd259be82278dd13803f274d3cb18e1afef61b547ab792c2f",
+      "kind": "venue photograph",
+      "work": "Pittsburgh Penguins, Washington Capitals, Bryan Rust (33744033514).jpg",
+      "creator": "Keith Allison from Hanover, MD, USA",
+      "credit": "Keith Allison from Hanover, MD, USA",
+      "source": "https://commons.wikimedia.org/wiki/File:Pittsburgh_Penguins%2C_Washington_Capitals%2C_Bryan_Rust_%2833744033514%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/39/Pittsburgh_Penguins%2C_Washington_Capitals%2C_Bryan_Rust_%2833744033514%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        960,
+        695
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Chicago Blackhawks",
+      "venue": "United Center",
+      "asset": "NHL/chicago-blackhawks.webp",
+      "sha256": "0f68825c224a50729fb16cd687371cd633af752b110e601b874adca3e5fdc585",
+      "kind": "venue photograph",
+      "work": "20231227 09 Hawks win! (53707615097).jpg",
+      "creator": "David Wilson from Oak Park, Illinois, USA",
+      "credit": "David Wilson from Oak Park, Illinois, USA",
+      "source": "https://commons.wikimedia.org/wiki/File:20231227_09_Hawks_win%21_%2853707615097%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/20231227_09_Hawks_win%21_%2853707615097%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        1920,
+        1440
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Colorado Avalanche",
+      "venue": "Ball Arena",
+      "asset": "NHL/colorado-avalanche.webp",
+      "sha256": "d8ddc9b9bd9093eb23c7550308762cca0f5fc9e995f23e4d4ec55fd47be68ff2",
+      "kind": "venue photograph",
+      "work": "Ball Arena Avs.jpg",
+      "creator": "Murphpics",
+      "credit": "Murphpics",
+      "source": "https://commons.wikimedia.org/wiki/File:Ball_Arena_Avs.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/77/Ball_Arena_Avs.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1280,
+        1396
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Dallas Stars",
+      "venue": "American Airlines Center",
+      "asset": "NHL/dallas-stars.webp",
+      "sha256": "6d018024fda93c2ab7dbd885924d9827bcc8a18c0727e0d993c5a37547a6acf0",
+      "kind": "venue photograph",
+      "work": "Detroit Red Wings vs. Dallas Stars January 2020 02 (in-game action).jpg",
+      "creator": "Michael Barera",
+      "credit": "Michael Barera",
+      "source": "https://commons.wikimedia.org/wiki/File:Detroit_Red_Wings_vs._Dallas_Stars_January_2020_02_%28in-game_action%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Detroit_Red_Wings_vs._Dallas_Stars_January_2020_02_%28in-game_action%29.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Minnesota Wild",
+      "venue": "Grand Casino Arena",
+      "asset": "NHL/minnesota-wild.webp",
+      "sha256": "8daf486ebb0ece59bebf46b8224705e7e40580282f09d301924b56f8abb2361c",
+      "kind": "venue photograph",
+      "work": "Xcel Energy Center - March 2020.jpg",
+      "creator": "Ltp1220",
+      "credit": "Ltp1220",
+      "source": "https://commons.wikimedia.org/wiki/File:Xcel_Energy_Center_-_March_2020.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Xcel_Energy_Center_-_March_2020.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        960
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Nashville Predators",
+      "venue": "Bridgestone Arena",
+      "asset": "NHL/nashville-predators.webp",
+      "sha256": "322032869d8f046d40d5e8fff0308ad943e26be56037bafeb7a5d32bb32aa8ed",
+      "kind": "venue photograph",
+      "work": "Bridgestone Arena (Northeast corner).JPG",
+      "creator": "Michael Rivera",
+      "credit": "Michael Rivera",
+      "source": "https://commons.wikimedia.org/wiki/File:Bridgestone_Arena_%28Northeast_corner%29.JPG",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Bridgestone_Arena_%28Northeast_corner%29.JPG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "St. Louis Blues",
+      "venue": "Enterprise Center",
+      "asset": "NHL/st-louis-blues.webp",
+      "sha256": "17898a2a7e57f2fc26380ae5c4ee32fc415160d6c9688486b18792ca16f6ec9e",
+      "kind": "venue photograph",
+      "work": "Scottrade 2015.jpg",
+      "creator": "Lightmetro",
+      "credit": "Lightmetro",
+      "source": "https://commons.wikimedia.org/wiki/File:Scottrade_2015.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/74/Scottrade_2015.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        451
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Utah Mammoth",
+      "venue": "Delta Center",
+      "asset": "NHL/utah-mammoth.webp",
+      "sha256": "57c6358829699d41841919b088a1ee4f339f68b451d053df231032f9c272d272",
+      "kind": "venue photograph",
+      "work": "Delta Center with Arena Station.jpg",
+      "creator": "Eyezak mad",
+      "credit": "Eyezak mad",
+      "source": "https://commons.wikimedia.org/wiki/File:Delta_Center_with_Arena_Station.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Delta_Center_with_Arena_Station.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        720
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Winnipeg Jets",
+      "venue": "Canada Life Centre",
+      "asset": "NHL/winnipeg-jets.webp",
+      "sha256": "4ba66787eda89904c27467f73fb11777ab954c857e02f9f1a8ad80888f28823d",
+      "kind": "venue photograph",
+      "work": "MTS CENTRE b.jpg",
+      "creator": "Wpg guy",
+      "credit": "Wpg guy",
+      "source": "https://commons.wikimedia.org/wiki/File:MTS_CENTRE_b.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/0a/MTS_CENTRE_b.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePixels": [
+        960,
+        506
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Anaheim Ducks",
+      "venue": "Honda Center",
+      "asset": "NHL/anaheim-ducks.webp",
+      "sha256": "c1896ce092d871469a729e086465edccfc7225997ce231c27d02f3342177fec0",
+      "kind": "venue photograph",
+      "work": "Honda Center interior 2021.jpg",
+      "creator": "Troutfarm27",
+      "credit": "Troutfarm27",
+      "source": "https://commons.wikimedia.org/wiki/File:Honda_Center_interior_2021.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/48/Honda_Center_interior_2021.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        1920,
+        1163
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Calgary Flames",
+      "venue": "Scotiabank Saddledome",
+      "asset": "NHL/calgary-flames.webp",
+      "sha256": "483e6b47cf892d7b4a87159148d15f8856d5b094bf6cbf20406c9c66a625d43e",
+      "kind": "venue photograph",
+      "work": "Scotiabank Saddledome (Calgary, AB).jpg",
+      "creator": "Quintin Soloviev",
+      "credit": "Quintin Soloviev",
+      "source": "https://commons.wikimedia.org/wiki/File:Scotiabank_Saddledome_%28Calgary%2C_AB%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/77/Scotiabank_Saddledome_%28Calgary%2C_AB%29.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Edmonton Oilers",
+      "venue": "Rogers Place",
+      "asset": "NHL/edmonton-oilers.webp",
+      "sha256": "e928e1d29b1bb2b6cd4d2130c9e55203e9f699e454b0b02d160c6451f46245a0",
+      "kind": "venue photograph",
+      "work": "Rogers Place, Edmonton, Alberta, 2026-09-27 01.jpg",
+      "creator": "Chris Woodrich",
+      "credit": "Chris Woodrich",
+      "source": "https://commons.wikimedia.org/wiki/File:Rogers_Place%2C_Edmonton%2C_Alberta%2C_2026-09-27_01.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Rogers_Place%2C_Edmonton%2C_Alberta%2C_2026-09-27_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        640
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Los Angeles Kings",
+      "venue": "Crypto.com Arena",
+      "asset": "NHL/los-angeles-kings.webp",
+      "sha256": "ec394a6ee38d878a6193b86f35f3792d28c1e259ee254d09a6a8710284752fb8",
+      "kind": "venue photograph",
+      "work": "Penguins @ Kings (30737094236).jpg",
+      "creator": "mark6mauno",
+      "credit": "mark6mauno",
+      "source": "https://commons.wikimedia.org/wiki/File:Penguins_%40_Kings_%2830737094236%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Penguins_%40_Kings_%2830737094236%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        1920,
+        1280
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "San Jose Sharks",
+      "venue": "SAP Center",
+      "asset": "NHL/san-jose-sharks.webp",
+      "sha256": "608a38e591222b6f1e71b7e85b54bb66df70a9fa3fa1b790b5b87610db4c9af9",
+      "kind": "venue photograph",
+      "work": "SAP Center (16609288898).jpg",
+      "creator": "Travis Wise from Bay Area, California, United States",
+      "credit": "Travis Wise from Bay Area, California, United States",
+      "source": "https://commons.wikimedia.org/wiki/File:SAP_Center_%2816609288898%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/54/SAP_Center_%2816609288898%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sourcePixels": [
+        960,
+        680
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Seattle Kraken",
+      "venue": "Climate Pledge Arena",
+      "asset": "NHL/seattle-kraken.webp",
+      "sha256": "e4183ee10f78e6b68f045ec5d366d787b073d3f16ba1da2484095d91f256aa53",
+      "kind": "venue photograph",
+      "work": "Climate Pledge Arena N.jpg",
+      "creator": "Sea Cow",
+      "credit": "Sea Cow",
+      "source": "https://commons.wikimedia.org/wiki/File:Climate_Pledge_Arena_N.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/52/Climate_Pledge_Arena_N.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourcePixels": [
+        960,
+        540
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Vancouver Canucks",
+      "venue": "Rogers Arena",
+      "asset": "NHL/vancouver-canucks.webp",
+      "sha256": "584ae7348f7b7fe5d56023ba6533fecb41f2e6db8b6ca35e4bfd000c716dcb90",
+      "kind": "venue photograph",
+      "work": "Rogers arena vancouver 2016.jpg",
+      "creator": "kallerna",
+      "credit": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Rogers_arena_vancouver_2016.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Rogers_arena_vancouver_2016.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sourcePixels": [
+        1920,
+        1214
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "NHL",
+      "team": "Vegas Golden Knights",
+      "venue": "T-Mobile Arena",
+      "asset": "NHL/vegas-golden-knights.webp",
+      "sha256": "65040f6f416174c64b9568bca14c7460fc11bb1ebd19a8e057b50c5b93935a54",
+      "kind": "venue photograph",
+      "work": "T Mobile Arena The Strip Las Vegas (29798246202).jpg",
+      "creator": "Tomás Del Coro from Las Vegas, Nevada, USA",
+      "credit": "Tomás Del Coro from Las Vegas, Nevada, USA",
+      "source": "https://commons.wikimedia.org/wiki/File:T_Mobile_Arena_The_Strip_Las_Vegas_%2829798246202%29.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/T_Mobile_Arena_The_Strip_Las_Vegas_%2829798246202%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sourcePixels": [
+        960,
+        526
+      ],
+      "changes": "Reframed and scaled with colour, contrast and gradient overlays. Converted to WebP."
+    },
+    {
+      "competition": "UCL",
+      "team": null,
+      "venue": null,
+      "asset": "UCL/champions-league.webp",
+      "sha256": "7fb76690f893bda3d952e43d7e6cedffb7cd8c3a0112a81083d7f33d55e5d00a",
+      "kind": "original AI illustration",
+      "work": "Champions League shared background",
+      "creator": "StreamNova using OpenAI image generation",
+      "credit": "Original AI illustration",
+      "source": null,
+      "license": null,
+      "licenseUrl": null
+    },
+    {
+      "competition": "F1",
+      "team": null,
+      "venue": null,
+      "asset": "F1/formula-one.webp",
+      "sha256": "e5e100e3e29583e8356562307a46eef14586f57db05e1f84996232a614a40424",
+      "kind": "original AI illustration",
+      "work": "Formula One shared background",
+      "creator": "StreamNova using OpenAI image generation",
+      "credit": "Original AI illustration",
+      "source": null,
+      "license": null,
+      "licenseUrl": null
+    }
+  ]
+}

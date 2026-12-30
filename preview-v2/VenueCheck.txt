@@ -1,0 +1,24 @@
+package net.streamnova.tv;
+public class VenueCheck {
+    static void expect(String s,String l,String suffix){
+        VenueMap.Art a=VenueMap.find(s,l);
+        if(suffix==null?a!=null:a==null||!a.path.endsWith(suffix+".webp"))throw new AssertionError(s+" "+l);
+    }
+    public static void main(String[] args){
+        for(VenueMap.Art a:VenueMap.all){
+            String team=a.credit.split("  •  ")[0];
+            String league=null;
+            for(String l:VenueMap.teams.keySet())if(VenueMap.teams.get(l).containsValue(a))league=l;
+            if(VenueMap.find(team+" vs Visitors",league)!=a)throw new AssertionError(team);
+        }
+        expect("Man Utd v Chelsea","Premier League","manchester-united");
+        expect("Arsenal v Chelsea","Champions League","champions-league");
+        expect("Grand Prix","F1","formula-one");
+        expect("Knicks @ Toronto Raptors","NBA","toronto-raptors");
+        expect("Canadiens at Leafs","NHL","toronto-maple-leafs");
+        expect("PSG vs Lyon","Ligue 1","paris-saint-germain");
+        expect("Real Madrid vs Barcelona","Soccer","real-madrid");
+        expect("Unknown vs Chelsea","Premier League",null);
+        expect("Unknown vs Barcelona","Sports",null);
+    }
+}

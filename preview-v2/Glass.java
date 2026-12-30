@@ -20,7 +20,7 @@ final class Glass {
     static GradientDrawable night(){
         return new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{0xff2d0b14,0xff100d12,DARK,DARK});
     }
-    static GradientDrawable pane(Context c){return surface(c,0xe42b282e,0xef101014,0x39ffffff,19);}
+    static GradientDrawable pane(Context c){return surface(c,0xc12b282e,0xe0111016,0x50ffffff,27);}
     static void accent(View v){
         Context c=v.getContext();
         StateListDrawable bg=new StateListDrawable();
@@ -37,7 +37,7 @@ final class Glass {
     static void insetRail(FrameLayout shell,NavigationRail rail,int dp){
         Context c=rail.getContext();
         FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(px(c,dp),-1);
-        pos.setMargins(px(c,8),px(c,13),0,px(c,13));
+        pos.setMargins(px(c,10),px(c,30),0,px(c,30));
         shell.addView(rail,pos);
     }
     static FrameLayout backdrop(Context c){

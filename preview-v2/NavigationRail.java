@@ -79,9 +79,9 @@ final class NavigationRail extends LinearLayout {
             float d=getResources().getDisplayMetrics().density;
             c.save();c.translate(0,getHeight()/2f);c.scale(d,d);
             pen.setStyle(Paint.Style.FILL);
-            if(hasFocus()){pen.setColor(0xffcd1232);c.drawRoundRect(6,-18,getWidth()/d-6,18,12,12,pen);}
-            if(current&&!hasFocus()){pen.setColor(0x45ff2848);c.drawRoundRect(6,-18,getWidth()/d-6,18,12,12,pen);}
-            pen.setColor(hasFocus()?Color.WHITE:current?0xffff6277:0xffd1ced6);
+            if(hasFocus()){pen.setColor(0xffcd1232);c.drawRoundRect(8,-18,getWidth()/d-8,18,18,18,pen);}
+            if(current&&!hasFocus()){pen.setColor(0xfffafafd);c.drawRoundRect(8,-18,getWidth()/d-8,18,18,18,pen);}
+            pen.setColor(hasFocus()?Color.WHITE:current?0xff09090c:0xffd1ced6);
             if(expanded)c.drawText(name,51,5,pen);
             c.translate(27,0);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(current?2f:1.5f);path.reset();
             switch(kind){

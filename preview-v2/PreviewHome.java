@@ -23,8 +23,8 @@ final class PreviewHome extends TvDesign {
     PreviewHome(MainActivity activity){
         super(activity);host=activity;history=new WatchHistory(host,host.watchAccount());
         android.content.res.Configuration screen=context.getResources().getConfiguration();
-        cardWidth=(screen.screenWidthDp-117)/5-8;
-        cardHeight=Math.min(cardWidth*9/16,screen.screenHeightDp*17/100);
+        cardWidth=(screen.screenWidthDp-117)/3-6;
+        cardHeight=Math.min(cardWidth*9/16,screen.screenHeightDp*29/100);
         CategorySettings movies=host.mediaPrefs(true),shows=host.mediaPrefs(false);
         Catalogue.Data films=host.catalogue(true).peek(),series=host.catalogue(false).peek();
         for(String key:history.store.getAll().keySet()){
@@ -46,11 +46,63 @@ final class PreviewHome extends TvDesign {
     private String media(String k){return k.startsWith("Movie/")?k:history.lastEpisode(k);}
     private String name(String k){return Entry.cleanTitle(history.store.getString("name/"+k,""));}
     private String art(String k){return cached.containsKey(k)?cached.get(k).image():history.store.getString("art/"+k,"");}
+    private Banner hero;
+    private TextView tag,sub,cta;
+    private Runnable sports;
+    private SportPage.Index index;
+    private final Runnable refresh=()->present(index);
+    void present(SportPage.Index fresh){
+        index=fresh;
+        hero.removeCallbacks(refresh);
+        long now=System.currentTimeMillis(),next=Long.MAX_VALUE;
+        SportPage.Event pick=null;
+        if(index!=null)for(SportPage.Event e:index.events){
+            if(e.start==Long.MAX_VALUE||e.end<=now||e.feeds.isEmpty()||e.artwork==null)continue;
+            if(e.start>now)next=Math.min(next,e.start);
+            if(pick==null)pick=e;
+            if(e.start<=now){pick=e;break;}
+        }
+        hero.feature(pick);
+        if(pick!=null){
+            next=Math.min(next,pick.end);
+            hero.postDelayed(refresh,Math.max(1000,next-now+100));
+        }
+    }
     private final class Banner extends FrameLayout implements Runnable {
         private final ImageView[] art={new ImageView(host),new ImageView(host)};
         private final LinearLayout indicators=new LinearLayout(host);
         private final boolean animate=!TvPerformance.reduceMotion(host);
         private int scene;
+        private SportPage.Event featured;
+        void feature(SportPage.Event e){
+            if(e==null&&featured==null)return;
+            boolean changed=featured!=e;
+            featured=e;
+            removeCallbacks(this);
+            if(changed){
+                scene=0;
+                for(ImageView layer:art)layer.animate().cancel();
+                art[1].setAlpha(0f);art[1].setImageDrawable(null);
+                art[0].setImageResource(e==null?SCENES[0]:e.primary().art);
+                VenueImages.bind(art[0],e==null?null:e.artwork);
+            }
+            indicators.setVisibility(e==null?VISIBLE:INVISIBLE);
+            if(e==null){
+                tag.setBackground(null);tag.setText("SPORTS   /   SPOTLIGHT");tag.setTextColor(ICE);
+                title.setText(names[0]);sub.setText("Find broadcasts and upcoming games");
+                cta.setText("Explore Sports");cta.setOnClickListener(v->sports.run());postpone();return;
+            }
+            boolean live=e.start<=System.currentTimeMillis();
+            tag.setBackground(Glass.surface(host,0xfffa2545,0xffcc0023,0,13));
+            tag.setTextColor(WHITE);tag.setText(live?"   LIVE   ":"   UP NEXT   ");
+            title.setTextSize(Math.min(42,Math.max(23,Math.round(context.getResources().getConfiguration().screenWidthDp*1.03f/Math.max(1,e.name.length())))));
+            title.setText(e.name);
+            java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(host);
+            String day=android.text.format.DateUtils.isToday(e.start)?"Today":"Tomorrow";
+            sub.setText(e.caption()+"   •   "+day+"   "+clock.format(new Date(e.start))+" – "+clock.format(new Date(e.end)));
+            cta.setText(live?"▶   Watch live":"Explore Sports");
+            cta.setOnClickListener(v->host.openFixture(e));
+        }
         private final String[] names={"Soccer","Hockey","Football","Motorsport"};
         private final TextView title=label(names[0],44,WHITE,true);
         Banner(){
@@ -81,11 +133,11 @@ final class PreviewHome extends TvDesign {
         }
         void postpone(){
             removeCallbacks(this);
-            if(animate&&isAttachedToWindow()&&hasWindowFocus()&&isShown())postDelayed(this,12000);
+            if(featured==null&&animate&&isAttachedToWindow()&&hasWindowFocus()&&isShown())postDelayed(this,12000);
         }
         @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);postpone();}
         @Override protected void onDetachedFromWindow(){
-            removeCallbacks(this);for(ImageView layer:art)layer.animate().cancel();
+            removeCallbacks(refresh);removeCallbacks(this);for(ImageView layer:art)layer.animate().cancel();
             super.onDetachedFromWindow();
         }
         @Override public void run(){
@@ -100,7 +152,7 @@ final class PreviewHome extends TvDesign {
     }
     View build(List<Models.Channel> favourites,List<Models.Channel> recent,GuideRepository guide,
                Runnable grid,Runnable choose,Runnable sports,ShelfWatch watch){
-        Banner hero=new Banner();
+        hero=new Banner();this.sports=sports;
         LinearLayout page=new LinearLayout(context){
             @Override public boolean dispatchKeyEvent(KeyEvent e){
                 if(e.getAction()==KeyEvent.ACTION_DOWN)hero.postpone();
@@ -122,7 +174,7 @@ final class PreviewHome extends TvDesign {
         };
         page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(INK);
         int height=context.getResources().getConfiguration().screenHeightDp;
-        page.addView(hero,-1,dp(Math.max(247,Math.round(height*.57f))));
+        page.addView(hero,-1,dp(Math.max(247,Math.round(height*.55f))));
         ScrollView viewport=new ScrollView(context);
         viewport.setFillViewport(true);viewport.setVerticalScrollBarEnabled(false);
         viewport.addView(page);
@@ -132,32 +184,39 @@ final class PreviewHome extends TvDesign {
         FrameLayout.LayoutParams logo=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.START);
         logo.leftMargin=dp(24);logo.topMargin=dp(7);hero.addView(brand,logo);
         progress=label("",12,MIST,true);progress.setPadding(dp(10),0,dp(10),0);
-        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,dp(32),Gravity.TOP|Gravity.END);badge.rightMargin=dp(114);badge.topMargin=dp(7);hero.addView(progress,badge);
-        TextView tag=label("SPORTS   /   SPOTLIGHT",11,ICE,true);tag.setLetterSpacing(.18f);
+        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,dp(32),Gravity.TOP|Gravity.END);badge.rightMargin=dp(294);badge.topMargin=dp(7);hero.addView(progress,badge);
+        LinearLayout user=new LinearLayout(context);user.setGravity(Gravity.CENTER_VERTICAL);host.profileBadge(user);
+        FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.END);
+        corner.topMargin=dp(6);corner.rightMargin=dp(119);hero.addView(user,corner);
+        tag=label("SPORTS   /   SPOTLIGHT",11,ICE,true);tag.setLetterSpacing(.18f);
         copy.addView(tag,-2,dp(22));
         hero.title.setSingleLine();hero.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        copy.addView(hero.title,-1,dp(56));
-        TextView sub=label("Find broadcasts and upcoming games",15,MIST,false);
+        copy.addView(hero.title,dp(context.getResources().getConfiguration().screenWidthDp*.70f),dp(56));
+        sub=label("Find broadcasts and upcoming games",15,MIST,false);
         sub.setGravity(Gravity.TOP);copy.addView(sub,-1,dp(37));
         LinearLayout buttons=new LinearLayout(context);copy.addView(buttons);lanes.add(buttons);
-        TextView cta=primary("Explore Sports",sports);
-        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(WHITE);cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
+        cta=primary("Explore Sports",sports);
+        android.graphics.drawable.StateListDrawable play=new android.graphics.drawable.StateListDrawable();
+        play.addState(new int[]{android.R.attr.state_focused},Glass.surface(context,WHITE,0xffe6e6e9,WHITE,24));
+        play.addState(new int[]{},Glass.surface(context,0xe92c262e,0xce17161b,0x63ffffff,24));
+        cta.setBackground(play);
+        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{INK,WHITE}));cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
         item(buttons,action("Search",host::openSearch),96,38);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });
         copy.addView(hero.indicators,-2,dp(35));
         LinearLayout rows=column();rows.setPadding(dp(22),0,0,dp(20));page.addView(rows);
+        if(!unfinished.isEmpty()){
+            LinearLayout continuing=row(rows,"Continue Watching");
+            for(String k:unfinished)mediaTile(continuing,k,true);
+        }
         LinearLayout gateways=new LinearLayout(context);lanes.add(gateways);
         gateways.setPadding(dp(2),dp(2),dp(14),dp(12));
         rows.addView(gateways,-1,dp(Math.max(99,Math.round(height*.205f))));
         portal(gateways,"Live TV",R.drawable.collection_0,grid);
         portal(gateways,"Movies",R.drawable.collection_1,()->host.browseLibrary(true));
         portal(gateways,"Series",R.drawable.collection_2,()->host.browseLibrary(false));
-        if(!unfinished.isEmpty()){
-            LinearLayout continuing=row(rows,"Continue Watching");
-            for(String k:unfinished)mediaTile(continuing,k,true);
-        }
         if(favourites.isEmpty()){
             LinearLayout empty=new LinearLayout(context);lanes.add(empty);
             empty.setGravity(Gravity.CENTER_VERTICAL);empty.setPadding(dp(4),0,0,0);rows.addView(empty,-1,dp(49));
@@ -235,7 +294,7 @@ final class PreviewHome extends TvDesign {
         box.addView(picture,-1,-1);
         LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(5),0,dp(5),dp(5));
         caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xe0060609,0x8709090c,0x0009090c}));
-        TextView heading=label(title,13,WHITE,true);heading.setGravity(Gravity.CENTER);heading.setSingleLine();caption.addView(heading);
+        TextView heading=label(title,channel?13:18,WHITE,true);heading.setGravity(channel?Gravity.CENTER:Gravity.START);heading.setPadding(channel?0:dp(9),0,0,0);heading.setSingleLine();caption.addView(heading);
         if(!sub.isEmpty()){TextView detail=label(sub,11,WHITE,false);detail.setGravity(Gravity.CENTER);detail.setSingleLine();caption.addView(detail);}
         box.addView(caption,new FrameLayout.LayoutParams(-1,dp(47),Gravity.BOTTOM));
         return box;

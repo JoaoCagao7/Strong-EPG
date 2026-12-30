@@ -17,7 +17,7 @@ final class SportPage extends TvDesign {
         NFL("NFL",R.drawable.sport_football,"nfl|american football|super bowl"),
         NHL("NHL",R.drawable.ice,"nhl|hockey|stanley cup"),
         F1("F1",R.drawable.sport_racing,"formula (?:one|1)|f1|grand prix"),
-        SOCCER("Soccer",R.drawable.stadium,"soccer|futebol|premier league|epl|la liga|laliga|serie a|primeira liga|liga portugal|uefa|benfica|porto"),
+        SOCCER("Soccer",R.drawable.stadium,"soccer|futebol|premier league|epl|la liga|laliga|serie a|ligue 1|primeira liga|liga portugal|uefa|benfica|porto"),
         PT("Portuguese Sports",R.drawable.stadium,""),
         NBA("NBA",R.drawable.sport_basketball,"nba|basketball"),
         MLB("MLB",R.drawable.sport_baseball,"mlb|baseball");
@@ -46,12 +46,12 @@ final class SportPage extends TvDesign {
         word("uefa"),word("premier league|epl"),word("la liga|laliga"),word("serie a"),
         word("primeira liga|liga portugal(?!\\s*(?:2|ii)\\b)|liga betclic|liga nos|liga bwin"),
         word("nfl|super bowl"),word("nhl|stanley cup"),word("mlb|major league baseball"),
-        word("nba"),word("f1|formula (?:one|1)")
+        word("nba"),word("f1|formula (?:one|1)"),word("ligue 1")
     };
-    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","Liga Portugal","NFL","NHL","MLB","NBA","F1"};
+    private static final String[] LABELS={"Conference League","Europa League","Champions League","UEFA","Premier League","La Liga","Serie A","Liga Portugal","NFL","NHL","MLB","NBA","F1","Ligue 1"};
     private static final int[] BADGES={R.drawable.badge_uecl,R.drawable.badge_uel,R.drawable.badge_ucl,R.drawable.badge_uefa,
         R.drawable.badge_epl,R.drawable.badge_laliga,R.drawable.badge_seriea,R.drawable.badge_portugal,R.drawable.badge_nfl,
-        R.drawable.badge_nhl,R.drawable.badge_mlb,R.drawable.badge_nba,R.drawable.badge_f1};
+        R.drawable.badge_nhl,R.drawable.badge_mlb,R.drawable.badge_nba,R.drawable.badge_f1,0};
     private static String competition(String text){
         if(CRICKET.matcher(text).find())return "";
         for(int i=0;i<COMPETITIONS.length;i++)if(COMPETITIONS[i].matcher(text).find())return LABELS[i];
@@ -77,6 +77,11 @@ final class SportPage extends TvDesign {
             raw=title;name=displayTitle(title);this.start=start;this.end=end;
             java.util.regex.Matcher match=ROUND.matcher(title);
             round=match.find()?"Matchweek "+match.group(1):"";
+        }
+        VenueMap.Art artwork;
+        void resolve(){
+            String league=leagues.contains("Champions League")?"Champions League":caption();
+            artwork=VenueMap.find(name,league);
         }
         boolean matchesLeague(String filter){
             if("All soccer".equals(filter)||leagues.contains(filter))return true;
@@ -146,7 +151,7 @@ final class SportPage extends TvDesign {
                     if(league.isEmpty()&&(tags.isEmpty()||base.containsAll(tags)||tags.equals(EnumSet.of(Sport.PT))))league=sourceCompetition;
                     if(!league.isEmpty()){
                         e.leagues.add(league);
-                        if(european(league)||league.equals("Premier League")||league.equals("La Liga")||league.equals("Serie A")||league.equals("Liga Portugal"))tags.add(Sport.SOCCER);
+                        if(european(league)||league.equals("Premier League")||league.equals("La Liga")||league.equals("Serie A")||league.equals("Ligue 1")||league.equals("Liga Portugal"))tags.add(Sport.SOCCER);
                     }
                     e.sports.addAll(tags);if(!e.feeds.contains(ch))e.feeds.add(ch);used=true;
                 }
@@ -240,7 +245,7 @@ final class SportPage extends TvDesign {
         }
         soccerBar=new LinearLayout(owner);soccerBar.setPadding(dp(16),0,0,0);leaguesStrip=new HorizontalScrollView(owner);leaguesStrip.setHorizontalScrollBarEnabled(false);
         leaguesStrip.addView(soccerBar);root.addView(leaguesStrip,-1,dp(39));
-        for(String name:new String[]{"All soccer","Premier League","La Liga","Serie A","Liga Portugal","UEFA"}){
+        for(String name:new String[]{"All soccer","Premier League","La Liga","Serie A","Ligue 1","Liga Portugal","UEFA","Champions League"}){
             TextView button=action(name,()->{subleague=name;scrollTop();render();});button.setSingleLine();button.setPadding(dp(15),0,dp(15),0);
             if(name.equals("Liga Portugal")){
                 android.graphics.drawable.Drawable logo=owner.getDrawable(R.drawable.badge_portugal).mutate();
@@ -310,7 +315,8 @@ final class SportPage extends TvDesign {
     }
     private void hero(Event e,boolean live){
         FrameLayout frame=new FrameLayout(owner);body.addView(frame,-1,dp(192));
-        photo(frame,e==null?selected.art:e.primary().art);
+        ImageView photo=photo(frame,e==null?selected.art:e.primary().art);
+        VenueImages.bind(photo,e==null?null:e.artwork);
         shade(frame,GradientDrawable.Orientation.LEFT_RIGHT,INK,0xc009090c,0x0809090c);
         LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);copy.setPadding(dp(25),0,dp(20),0);
         frame.addView(copy,dp(owner.getResources().getConfiguration().screenWidthDp*2/3),-1);

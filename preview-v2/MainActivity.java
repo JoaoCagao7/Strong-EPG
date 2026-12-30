@@ -306,8 +306,10 @@ public final class MainActivity extends Activity {
             for(String id:history)if(remembered.containsKey(id))recent.add(remembered.get(id));
         }
         PreviewHome home=new PreviewHome(this);
+        currentHome=home;
         mount(home.build(fav,recent,guide,()->navigate(Screen.LIVE),()->openGroup("ALL",""),()->navigate(Screen.SPORTS),
                 (ch,list)->{playbackCategory=list==fav?"FAV":RECENT_LIVE;tuneList=guideChannels(playbackCategory);play(ch);}));
+        home.present(sportsIndex);
         status=home.progress;setStatus(guideStatus);
         home.progress.post(TvPerformance::ready);
         home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
@@ -360,6 +362,26 @@ public final class MainActivity extends Activity {
             String key=restoreKey;restoreKey="";openMedia(key,restoreAuto);
         }else {showHome();}
     }
+    private PreviewHome currentHome;
+    void profileBadge(LinearLayout row){
+        try{
+            String key=house.home.selected();
+            String name=house.home.profiles().getString(key);
+            int i=house.home.avatars().optInt(key,0);
+            ImageView image=new ImageView(this);
+            image.setImageDrawable(new Avatar(this,i,HouseMenu.colors[i],HouseMenu.icons[i]));
+            row.addView(image,dp(29),dp(29));
+            TextView who=new TvDesign(this).label("  "+name,15,WHITE,true);
+            who.setSingleLine();who.setMaxWidth(dp(133));row.addView(who);
+        }catch(Exception unavailable){row.setVisibility(View.GONE);}
+    }
+    void openFixture(SportPage.Event e){
+        long now=System.currentTimeMillis();
+        if(e.start<=now&&e.end>now&&sportsIndex!=null&&sportsIndex.events.contains(e)&&!e.feeds.isEmpty()){
+            if(e.feeds.size()==1)playFrom(e.feeds.get(0),sportsIndex.channels);
+            else openSports(e.feeds.get(0));
+        }else showSports();
+    }
     private SportPage sportsPage;
     private List<Models.Channel> tuneList=java.util.Collections.emptyList();
     static final int LIVE_INDEX=Screen.LIVE.ordinal();
@@ -369,6 +391,7 @@ public final class MainActivity extends Activity {
     private NavigationRail rail;
     boolean inForeground(){return foreground;}
     private void mount(View body){
+        if(screen!=Screen.HOME)currentHome=null;
         FrameLayout shell=new FrameLayout(this){
             @Override public void requestChildFocus(View child,View focused){
                 super.requestChildFocus(child,focused);
@@ -471,11 +494,17 @@ public final class MainActivity extends Activity {
                 boolean guideReady=guide.hasSchedule();
                 SportPage.Index index=restored!=null?restored:new SportPage.Index(source,hidden,guide);
                 if(Thread.currentThread().isInterrupted())return;
+                GuideFixture.prepare(index,source);
+                for(SportPage.Event match:index.events){
+                    if(Thread.currentThread().isInterrupted())return;
+                    match.resolve();
+                }
                 String path=restored!=null?"restore":"build";
                 android.util.Log.i("StreamNovaSports",path+" ms="+(android.os.SystemClock.elapsedRealtime()-began));
                 runOnUiThread(()->{
                     if(isDestroyed()||generation!=sportsGeneration||lineup!=source)return;
                     sportsIndex=index;sportsTask=null;
+                    if(screen==Screen.HOME&&currentHome!=null)currentHome.present(index);
                     if(screen==Screen.SPORTS)displaySports(index,path);
                     if(rebuildRequested){rebuildRequested=false;prepareSports(true);}
                 });
@@ -721,6 +750,14 @@ public final class MainActivity extends Activity {
         }else if(tab==6){
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             toggleSetting(options,"Show clock","clock",true);
+            options.addView(ui.action("Sports artwork credits",()->{
+                CharSequence[] lines=new CharSequence[VenueMap.all.size()];
+                for(int i=0;i<lines.length;i++)lines[i]=VenueMap.all.get(i).credit.split("  [|]  ",2)[0];
+                new android.app.AlertDialog.Builder(this).setTitle("Sports artwork • Crops and gradients")
+                    .setItems(lines,(dialog,which)->new android.app.AlertDialog.Builder(this)
+                        .setTitle("Source and licence").setMessage(VenueMap.all.get(which).credit.replace("  |  ","\n\n"))
+                        .setPositiveButton("Done",null).show()).setNegativeButton("Back",null).show();
+            }),margins(-1,46,4));
         }else if(tab==8){
             choice(options,"Preferred audio",PlaybackTools.AUDIO,PlaybackTools.AUDIO_LABELS,null,0);
             choice(options,"Default subtitles",PlaybackTools.TEXT,PlaybackTools.TEXT_LABELS,null,0);
@@ -728,7 +765,7 @@ public final class MainActivity extends Activity {
             choice(options,"Subtitle size","caption_size",new String[]{"Small","Medium","Large","Extra large"},null,1);
             choice(options,"Subtitle appearance","caption_theme",new String[]{"White outline","White on black","Yellow outline"},null,0);
         }else if(tab==10){
-            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{ChannelArt.clear(this);settings(10);}),margins(-1,46,6));
+            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{VenueImages.clear(this);ChannelArt.clear(this);settings(10);}),margins(-1,46,6));
             options.addView(ui.action("Clear movie and series cache",()->new android.app.AlertDialog.Builder(this)
                 .setTitle("Clear catalogues?").setMessage("Movies and series will download again the next time you open them.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{clearCatalogues();Toast.makeText(this,"Catalogues cleared",Toast.LENGTH_SHORT).show();}).show()),margins(-1,46,6));
@@ -745,7 +782,7 @@ public final class MainActivity extends Activity {
             CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
             options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+                VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.
