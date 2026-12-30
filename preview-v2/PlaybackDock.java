@@ -8,11 +8,12 @@ import android.widget.*;
 
 /** One remote focus target per action. Vector icons do not depend on TV emoji fonts. */
 final class PlaybackDock extends TvDesign {
+    TextView hint;
     PlaybackDock(Context c){super(c);}
     void backdrop(LinearLayout box){
-        box.setPadding(dp(35),dp(46),dp(35),dp(24));
+        box.setPadding(dp(39),dp(68),dp(39),dp(21));
         box.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x00000000,0x90030509,0xd207080d,0xed040509}));
+            new int[]{0x00000000,0x51030407,0xb9040409,0xeb020205}));
     }
     LinearLayout flag(LinearLayout box,String kind,String subtitle){
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
@@ -21,28 +22,39 @@ final class PlaybackDock extends TvDesign {
         TextView detail=label(subtitle,14,WHITE,true);detail.setSingleLine();
         top.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
         TextClock clock=new TextClock(context);clock.setTextSize(15);clock.setTextColor(WHITE);
-        clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");top.addView(clock);
+        clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");clock.setGravity(Gravity.CENTER_VERTICAL);top.addView(clock);
         box.addView(top,-1,dp(30));return top;
     }
     LinearLayout tray(LinearLayout parent){
         HorizontalScrollView scroll=new HorizontalScrollView(context);scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout bar=new LinearLayout(context);bar.setGravity(Gravity.CENTER);
-        bar.setPadding(dp(6),dp(5),dp(6),dp(5));
-        bar.setBackground(Glass.surface(context,0xb6373844,0xce101116,0x60ffffff,35));
+        LinearLayout bar=new LinearLayout(context);bar.setGravity(Gravity.CENTER_VERTICAL);
         scroll.addView(bar);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.CENTER_HORIZONTAL;
-        lp.topMargin=dp(8);parent.addView(scroll,lp);return bar;
+        parent.addView(scroll,new LinearLayout.LayoutParams(-2,-2));return bar;
+    }
+    TextView pill(LinearLayout bar,String text,Runnable click){
+        TextView button=super.action(text,click);Glass.pill(button,false);
+        button.setTextSize(14);button.setSingleLine();
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(75),dp(38));lp.leftMargin=dp(7);
+        bar.addView(button,lp);return button;
+    }
+    LinearLayout split(LinearLayout panel,View title){
+        LinearLayout line=new LinearLayout(context);line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(title,new LinearLayout.LayoutParams(0,-2,1));panel.addView(line,-1,dp(56));return line;
     }
     @Override TextView action(String name,Runnable click){
         Key b=new Key(context);b.setText(name);b.setFocusable(true);
+        String caption=name.equals("◀◀")?"Rewind":name.equals("▶▶")?"Forward":name;
+        b.setContentDescription(caption);b.setOnFocusChangeListener((v,on)->{if(on&&hint!=null)hint.setText(caption);});
         b.setOnClickListener(v->click.run());
         if(android.os.Build.VERSION.SDK_INT>=26)b.setDefaultFocusHighlightEnabled(false);
         return b;
     }
     @Override void item(LinearLayout row,View v,int w,int h){
         if(!(v instanceof Key)){super.item(row,v,w,h);return;}
-        int width=Math.max(57,Math.min(79,(context.getResources().getConfiguration().screenWidthDp-94)/10));
-        row.addView(v,dp(width),dp(56));
+        boolean episode="Next episode".contentEquals(((TextView)v).getText())||"Skip recap".contentEquals(((TextView)v).getText());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(episode?102:48),dp(46));
+        lp.leftMargin=dp(6);row.addView(v,lp);
+        Glass.pill((TextView)v,false);
     }
     private static final class Key extends TextView {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -59,8 +71,11 @@ final class PlaybackDock extends TvDesign {
             c.save();c.scale(d,d);
             boolean on=isFocused()||isPressed();
             p.setStyle(Paint.Style.FILL);
-            if(on){p.setColor(Color.WHITE);c.drawRoundRect(1,1,w-1,55,26,26,p);}
-            c.translate(w/2,21);
+            if(w>80){
+                p.setTextSize(13);p.setTextAlign(Paint.Align.CENTER);p.setColor(on?0xff101116:Color.WHITE);
+                c.drawText(key,w/2,28,p);c.restore();return;
+            }
+            c.translate(w/2,23);
             int tint=on?0xff111118:0xfff5f5f7;
             p.setColor(tint);p.setStrokeWidth(1.9f);p.setStyle(Paint.Style.STROKE);
             switch(key){
@@ -93,9 +108,7 @@ final class PlaybackDock extends TvDesign {
                 case "Episodes":c.drawRoundRect(-9,-5,9,8,2,2,p);line(c,-6,-9,6,-9);break;
                 default:p.setStyle(Paint.Style.FILL);triangle(c,-7,11);p.setStrokeWidth(3);line(c,7,-6,7,6);
             }
-            p.setStyle(Paint.Style.FILL);p.setColor(tint);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(11);
-            if(p.measureText(caption)>w-8)p.setTextSize(11*(w-8)/p.measureText(caption));
-            c.drawText(caption,0,23,p);c.restore();
+            c.restore();
             if(BuildConfig.DEBUG&&!checked&&isShown()&&getWidth()>0){
                 if("TV guide".equals(key))android.util.Log.i("NovaRender","Live dock visible");
                 if("Speed".equals(key))android.util.Log.i("NovaRender","Movie dock visible");

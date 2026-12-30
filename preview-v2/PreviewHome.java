@@ -48,7 +48,7 @@ final class PreviewHome extends TvDesign {
     private String name(String k){return Entry.cleanTitle(history.store.getString("name/"+k,""));}
     private String art(String k){return cached.containsKey(k)?cached.get(k).image():history.store.getString("art/"+k,"");}
     private Banner hero;
-    private TextView tag,sub,cta;
+    private TextView tag,sub,cta,competition;
     private Runnable sports,liveGrid;
     private SportPage.Index index;
     private final Runnable refresh=()->present(index);
@@ -100,11 +100,11 @@ final class PreviewHome extends TvDesign {
                 art[1].setAlpha(0f);art[1].setImageDrawable(null);
                 if(e==null)art[0].setImageResource(SCENES[0]);
                 else if(e.special()!=0)art[0].setImageResource(e.special());
-                else art[0].setImageDrawable(new MatchArt(e));
+                else art[0].setImageDrawable(new MatchArt(context,e));
             }
             indicators.setVisibility(e==null?VISIBLE:INVISIBLE);
             if(e==null){
-                tag.setBackground(null);tag.setTextColor(ICE);
+                competition.setText("");tag.setBackground(null);tag.setTextColor(ICE);
                 title.setTextSize(36);
                 if(!unfinished.isEmpty()){
                     String k=unfinished.get(0);
@@ -120,11 +120,13 @@ final class PreviewHome extends TvDesign {
             boolean live=e.start<=System.currentTimeMillis();
             tag.setBackground(Glass.surface(host,0xfffa2545,0xffcc0023,0,13));
             tag.setTextColor(WHITE);tag.setText(live?"   LIVE   ":"   UP NEXT   ");
+            competition.setText(e.caption().toUpperCase(Locale.ROOT));
             title.setTextSize(Math.min(38,Math.max(21,Math.round(context.getResources().getConfiguration().screenWidthDp*.91f/Math.max(1,e.name.length())))));
             title.setText(e.name);
             java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(host);
             String day=android.text.format.DateUtils.isToday(e.start)?"Today":"Tomorrow";
-            sub.setText(e.caption()+"   •   "+day+"   "+clock.format(new Date(e.start))+" – "+clock.format(new Date(e.end)));
+            sub.setText(day+"    "+clock.format(new Date(e.start))+" – "+clock.format(new Date(e.end))+
+                (e.feeds.size()>1?"     •     "+e.feeds.size()+" broadcasts":""));
             cta.setText(live?"▶   Watch live":"Explore Sports");
             cta.setOnClickListener(v->host.openFixture(e));
         }
@@ -145,7 +147,7 @@ final class PreviewHome extends TvDesign {
             art[0].setImageResource(SCENES[0]);
             View fade=new View(host);
             fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{INK,0xdf060609,0x77060609,0x14060609,0x00060609}));
+                    new int[]{INK,0xdf060609,0x84060609,0x06060609,0x00060609}));
             addView(fade,new FrameLayout.LayoutParams(dp(width*.94f),-1,Gravity.END));
             View base=new View(host);
             base.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
@@ -224,7 +226,10 @@ final class PreviewHome extends TvDesign {
         FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.END);
         corner.topMargin=dp(6);corner.rightMargin=dp(119);hero.addView(user,corner);
         tag=label("SPORTS   /   SPOTLIGHT",11,ICE,true);tag.setLetterSpacing(.18f);
-        copy.addView(tag,-2,dp(22));
+        LinearLayout flags=new LinearLayout(context);flags.setGravity(Gravity.CENTER_VERTICAL);
+        flags.addView(tag,-2,dp(22));competition=label("",12,WHITE,true);competition.setLetterSpacing(.09f);
+        competition.setPadding(dp(12),0,0,0);flags.addView(competition);
+        copy.addView(flags,-2,dp(24));
         hero.title.setSingleLine();hero.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         copy.addView(hero.title,dp(context.getResources().getConfiguration().screenWidthDp*.55f),dp(56));
         sub=label("Find broadcasts and upcoming games",15,MIST,false);
@@ -235,10 +240,10 @@ final class PreviewHome extends TvDesign {
         play.addState(new int[]{android.R.attr.state_focused},Glass.surface(context,WHITE,0xffe6e6e9,WHITE,24));
         play.addState(new int[]{},Glass.surface(context,0xe92c262e,0xce17161b,0x63ffffff,24));
         cta.setBackground(play);
-        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{INK,WHITE}));cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
-        TextView search=action("Search",host::openSearch);Glass.pill(search,false);item(buttons,search,96,38);
+        cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{INK,WHITE}));cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,162,43);
+        TextView search=action("Search",host::openSearch);Glass.pill(search,false);item(buttons,search,98,43);
         more=action("Next",()->{if(!slides.isEmpty()){position=(position+1)%slides.size();hero.feature(slides.get(position));}});
-        more.setContentDescription("Next spotlight");Glass.pill(more,false);item(buttons,more,71,38);
+        more.setContentDescription("Next spotlight");Glass.pill(more,false);item(buttons,more,74,43);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });

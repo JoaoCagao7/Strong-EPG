@@ -9,6 +9,13 @@ class Demo(tv.Fixture):
     protocol_version="HTTP/1.1"
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path.startswith("/badge/"):
+            import struct,zlib
+            def chunk(k,d):return struct.pack(">I",len(d))+k+d+struct.pack(">I",zlib.crc32(k+d))
+            color=bytes.fromhex(["ed2048","1683eb","00b994","9168ef","e39330"][int(url.path[-1])])
+            pixels=b"".join(bytes([0])+b"".join(color+bytes([255]) if abs(x-16)+abs(y-16)<14 and abs(x-16)+abs(y-16)>5 else bytes(4) for x in range(32)) for y in range(32))
+            body=bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",struct.pack(">IIBBBBB",32,32,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
+            self.send_response(200);self.send_header("Content-Type","image/png");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         if url.path=="/demo.mp4":
             data=(Path(__file__).parent/"test-pattern.mp4").read_bytes()
             self.send_response(200);self.send_header("Content-Type","video/mp4");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
@@ -20,10 +27,12 @@ class Demo(tv.Fixture):
             body=(Path(__file__).parent/"art/EPL/manchester-united.webp").read_bytes()
             self.send_response(200);self.send_header("Content-Type","image/webp");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         name=parse_qs(url.query).get("action",[""])[0]
-        if url.path!="/player_api.php" or not name or name.startswith("get_live"):
+        if url.path!="/player_api.php" or not name or name=="get_live_categories":
             return super().do_GET()
         titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
-        if name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
+        if name=="get_live_streams":
+            data=[dict(stream_id=11+i,category_id="7",name=title,stream_icon="http://127.0.0.1:18888/badge/"+str(i) if i<5 else "") for i,title in enumerate(["Trackside HD","Sport 2","North","Cinema","Planet","Local Plus"])]
+        elif name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
             data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<7 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
             if name=="get_vod_streams":
@@ -85,7 +94,8 @@ try:
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN");photo("shortcuts");key("DPAD_CENTER")
     time.sleep(2);photo("guide")
-    see("QA Channel","QA Channel, Schedule unavailable","All channels","All Channels","QA Sports")
+    see("Trackside HD","Grand Prix qualifying")
+    key("DPAD_DOWN");see("Hockey tonight");photo("guide-focus");key("DPAD_UP")
     key("BACK");photo("guide-menu")
     key(*(["DPAD_DOWN"]*7+["DPAD_CENTER"]));see("Live TV categories");photo("settings")
     key("BACK");see("Man United vs Chelsea");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
@@ -95,8 +105,9 @@ try:
     key("F7");time.sleep(4);photo("reminder");assert "Team reminder displayed" in tv.adb("logcat","-d","-s","NovaRender:I");time.sleep(7);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
     key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
+    key("DPAD_CENTER");time.sleep(1);photo("guide-live")
     print("remote checks",populated,movieShown,liveShown)
-    key("BACK")
+    key("BACK","BACK")
     tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
     time.sleep(1)
     key("F9")

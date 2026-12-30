@@ -8,8 +8,21 @@ final class MatchArt extends Drawable {
     final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
     final String left,right;
     final boolean center;
-    MatchArt(SportPage.Event e){this(e,false);}
-    MatchArt(SportPage.Event e,boolean center){
+    private Bitmap duel;
+    private boolean flip;
+    private static java.lang.ref.WeakReference<Bitmap> cached=new java.lang.ref.WeakReference<>(null);
+    MatchArt(android.content.Context context,SportPage.Event e){this(context,e,false);}
+    MatchArt(android.content.Context context,SportPage.Event e,boolean center){
+        if(e!=null&&e.clubs.contains("Manchester United")&&e.clubs.contains("Chelsea")){
+            flip=e.clubs.get(0).equals("Chelsea");
+            duel=cached.get();
+            if(duel==null){
+                BitmapFactory.Options options=new BitmapFactory.Options();
+                if(TvPerformance.current()==PerformancePolicy.LIGHT)options.inSampleSize=2;
+                duel=BitmapFactory.decodeResource(context.getResources(),R.drawable.faceoff,options);
+                cached=new java.lang.ref.WeakReference<>(duel);
+            }
+        }
         this.center=center;
         left=e==null?"":e.clubs.isEmpty()?e.primary().title:shortName(e.clubs.get(0));
         right=e!=null&&e.clubs.size()>1?shortName(e.clubs.get(1)):"";
@@ -23,6 +36,27 @@ final class MatchArt extends Drawable {
     }
     public void draw(Canvas c){
         Rect b=getBounds();float w=b.width(),h=b.height(),r=Math.min(w*.074f,h*.31f),y=h*.53f;
+        if(duel!=null){
+            float width=center?w:Math.min(w*.64f,h*2.25f);
+            float height=width*duel.getHeight()/duel.getWidth(),top=(h-height)*.32f;
+            c.drawColor(Glass.DARK);
+            brush.setFilterBitmap(true);brush.setShader(null);
+            c.save();
+            if(flip)c.scale(-1,1,w-width/2,0);
+            c.drawBitmap(duel,null,new RectF(w-width,top,w,top+height),brush);
+            c.restore();
+            if(!center){
+                brush.setShader(new LinearGradient(w-width,0,w-width*.70f,0,Glass.DARK,0x00060609,Shader.TileMode.CLAMP));
+                c.drawRect(b,brush);
+            }
+            brush.setShader(new LinearGradient(0,top+height*.78f,0,top+height,0x00060609,Glass.DARK,Shader.TileMode.CLAMP));
+            c.drawRect(b,brush);
+            if(top>0){
+                brush.setShader(new LinearGradient(0,top,0,top+height*.15f,Glass.DARK,0x00060609,Shader.TileMode.CLAMP));
+                c.drawRect(b,brush);
+            }
+            brush.setShader(null);return;
+        }
         float x=w*.80f;
         if(center){x=w*.5f;y=h*.5f;r=Math.min(w*.19f,h*.32f);}
         brush.setShader(new RadialGradient(x,y,r*4,0xff831128,0xff09080d,Shader.TileMode.CLAMP));

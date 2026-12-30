@@ -558,7 +558,7 @@ public final class MainActivity extends Activity {
     String stream(Models.Channel ch,String ext){return client.liveUrl(ch,ext);}
     Models.Programme programmeAt(Models.Channel channel,long time){
         if(channel==null)return null;
-        List<Models.Programme> shows=guide.forChannel(channel);
+        List<Models.Programme> shows=GuideFixture.listings(channel,guide.forChannel(channel));
         if(shows!=null)for(Models.Programme p:shows)if(p.start<=time&&p.end>time)return p;
         return null;
     }

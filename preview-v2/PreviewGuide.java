@@ -38,6 +38,7 @@ final class PreviewGuide extends TvDesign {
         public void run() {
             if (!root.isAttachedToWindow()) return;
             progress();
+            for(Runnable update:cellClocks)update.run();
             root.postDelayed(this,15000);
         }
     };
@@ -104,20 +105,19 @@ final class PreviewGuide extends TvDesign {
                 (d,w)->GuideReminders.toggle(key,channel.display+" • "+programme.title));
         prompt.show();
     }
-    private static final java.util.regex.Pattern[] GENRE_PATTERNS={
-        java.util.regex.Pattern.compile("sport|soccer|football|hockey|nba|nhl|basketball|tennis"),
-        java.util.regex.Pattern.compile("news|journal|documentary"),
-        java.util.regex.Pattern.compile("movie|film|drama"),
-        java.util.regex.Pattern.compile("kids|children|cartoon")
-    };
-    private static final int[] GENRE_COLORS={0xffed3248,0xff40bd91,0xffbc83ee,0xffffbe55};
-    private int genre(Models.Programme show) {
-        if(show==null)return 0xff333338;
-        String value=(show.genre+" "+show.title).toLowerCase(Locale.ROOT);
-        for(int i=0;i<GENRE_PATTERNS.length;i++)if(GENRE_PATTERNS[i].matcher(value).find())return GENRE_COLORS[i];
-        return 0xff488acf;
+    private void schedule(long start,long end){
+        List<String> names=new ArrayList<>();
+        List<Runnable> open=new ArrayList<>();
+        names.add("Jump to date");open.add(this::dates);
+        if(start>System.currentTimeMillis()){names.add("Earlier");open.add(()->jump(start-SPAN));}
+        names.add("Later");open.add(()->jump(end));
+        if(page>0){names.add("Previous rows");open.add(()->{page--;channelFocus="";render();});}
+        if((page+1)*ROWS<channels.size()){names.add("Next rows");open.add(()->{page++;channelFocus="";render();});}
+        if(mini){names.add("Recent channels");open.add(()->((PlayerActivity)activity).recent());}
+        new AlertDialog.Builder(activity).setTitle("TV guide").setItems(names.toArray(new String[0]),(d,i)->open.get(i).run()).show();
     }
-
+    private final List<Runnable> cellClocks=new ArrayList<>();
+    private GuideTint palette;
     PreviewGuide(Activity activity,MainActivity host,GuideRepository guide,CategorySettings prefs,
                  String category,String channel,PreviewHome.Watch play,Runnable back){
         super(activity);this.activity=activity;this.host=host;this.guide=guide;this.prefs=prefs;
@@ -370,7 +370,7 @@ final class PreviewGuide extends TvDesign {
         root.postDelayed(pendingLookup,100);
     }
     private void draw(long start,long end,boolean loading){
-        root.removeAllViews();
+        cellClocks.clear();root.removeAllViews();
         LinearLayout top=new LinearLayout(context);
         root.addView(top,-1,dp(174));
         LinearLayout copy=column();
@@ -389,46 +389,46 @@ final class PreviewGuide extends TvDesign {
             stationText.setSingleLine();banner.addView(stationText,new FrameLayout.LayoutParams(-1,dp(34),Gravity.BOTTOM));
             top.addView(new Space(context),dp(19),-1);top.addView(banner,dp(288),dp(162));
         }
-        LinearLayout heading=new LinearLayout(context);
-        TextView category=label("LIVE TV    /    "+groups.get(groupIndex(filter)).name+"  ("+channels.size()+")",13,ICE,true);
+        LinearLayout heading=new LinearLayout(context);heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView category=label("Live TV",21,WHITE,true);
         category.setSingleLine();heading.addView(category,new LinearLayout.LayoutParams(0,dp(27),1));
         if(context.getSharedPreferences("tv_settings",0).getBoolean("clock",true)){
             TextClock now=new TextClock(context);now.setTextSize(14);now.setTextColor(WHITE);heading.addView(now);
         }
         copy.addView(heading);
+        timing=label("",13,ICE,true);timing.setSingleLine();copy.addView(timing,-1,dp(29));
         headline=label(loading?"Loading listings…":"TV guide",29,WHITE,true);
         headline.setSingleLine();
         copy.addView(headline);
-        timing=label("",14,ICE,true);timing.setSingleLine();copy.addView(timing);
-        detail=label("",15,MIST,false);detail.setMaxLines(mini?3:2);copy.addView(detail);
+
+        detail=label("",14,MIST,false);detail.setMaxLines(2);copy.addView(detail);
         elapsed=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
         elapsed.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffef2442));
-        elapsed.setMax(1000);copy.addView(elapsed,-1,dp(12));
-        LinearLayout bar=new LinearLayout(context);root.addView(bar);
-        tool(bar,mini?"Full screen":"Menu",mini?94:54,back,true);
-        tool(bar,"Categories",96,this::choose,true);
-        tool(bar,"Earlier",66,()->jump(start-SPAN),start>System.currentTimeMillis());
-        tool(bar,"Later",60,()->jump(end),true);
-        tool(bar,"Now",54,()->jump(0),true);
-        tool(bar,"Jump to date",112,this::dates,true);
-        tool(bar,"Prev rows",85,()->{page--;channelFocus="";render();},page>0);
-        tool(bar,"Next rows",85,()->{page++;channelFocus="";render();},(page+1)*ROWS<channels.size());
-        if(mini)tool(bar,"Recent",75,()->((PlayerActivity)activity).recent(),true);
+        elapsed.setMax(1000);copy.addView(elapsed,dp(346),dp(14));
+        LinearLayout bar=new LinearLayout(context);bar.setGravity(Gravity.CENTER_VERTICAL);root.addView(bar,-1,dp(43));
+        String group=groups.get(groupIndex(filter)).name;
+        TextView categories=action(group,this::choose);categories.setSingleLine();Glass.pill(categories,false);
+        categories.setContentDescription("Categories, "+group);item(bar,categories,149,34);
+        tool(bar,mini?"Full screen":"Menu",mini?108:78,back,true);
+        tool(bar,"Now",67,()->jump(0),true);
+        tool(bar,"Schedule",102,()->schedule(start,end),true);
+        TextView dateLabel=label(android.text.format.DateFormat.format("EEE, MMM d",start)+"     •     "+(page+1)+" / "+Math.max(1,(channels.size()+ROWS-1)/ROWS),14,MIST,true);
+        dateLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);bar.addView(dateLabel,new LinearLayout.LayoutParams(0,-1,1));
         if(loading)return;
         LinearLayout header=new LinearLayout(context);root.addView(header);
-        header.addView(label(android.text.format.DateFormat.format("EEE, MMM d",start)+"   •   "+(page+1)+"/"+Math.max(1,(channels.size()+ROWS-1)/ROWS),13,MIST,false),dp(155),dp(24));
-        for(int j=0;j<4;j++)header.addView(label(time(start+j*HALF),13,MIST,true),new LinearLayout.LayoutParams(0,dp(24),1));
+        header.addView(label("   "+channels.size()+" channels",12,MIST,true),dp(155),dp(26));
+        for(int j=0;j<4;j++)header.addView(label("  "+time(start+j*HALF),13,MIST,true),new LinearLayout.LayoutParams(0,dp(26),1));
         ScrollView scroll=new ScrollView(context){
             final android.graphics.Paint line=new android.graphics.Paint();
             @Override protected void dispatchDraw(android.graphics.Canvas canvas){
                 super.dispatchDraw(canvas);float progress=(System.currentTimeMillis()-start)/(float)SPAN;
-                if(progress>=0&&progress<=1){line.setColor(0xffff2747);line.setStrokeWidth(dp(2));
-                    float x=dp(155)+(getWidth()-dp(155))*progress;canvas.drawLine(x,getScrollY(),x,getScrollY()+getHeight(),line);postInvalidateDelayed(30000);}
+                if(progress>=0&&progress<=1){line.setColor(0xffff2747);line.setStrokeWidth(dp(1));
+                    float x=dp(155)+(getWidth()-dp(155))*progress;canvas.drawLine(x,getScrollY(),x,getScrollY()+getHeight(),line);canvas.drawCircle(x,getScrollY()+dp(4),dp(4),line);postInvalidateDelayed(15000);}
             }
         };LinearLayout rows=column();scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(channels.isEmpty()){
             rows.addView(label("No channels in this category. Choose another category.",17,MIST,false));
-            View categories=bar.getChildAt(1);
+            
             categories.post(()->{if(categories.isAttachedToWindow())categories.requestFocusFromTouch();});
             return;
         }
@@ -438,24 +438,24 @@ final class PreviewGuide extends TvDesign {
         final long instant=timeFocus;
         View initial=null;
         for(int i=page*ROWS;i<Math.min(channels.size(),(page+1)*ROWS);i++){
-            Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(44));
-            LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);focus(station,0xff101014);
-            ImageView logo=new ImageView(context);logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            Models.Channel ch=channels.get(i);LinearLayout row=new LinearLayout(context);rows.addView(row,-1,dp(50));
+            LinearLayout station=new LinearLayout(context);station.setGravity(Gravity.CENTER_VERTICAL);palette=new GuideTint(context,row);palette.paint(station,true);
+            ImageView logo=palette;logo.setVisibility(View.GONE);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             station.addView(logo,dp(40),dp(30));ChannelArt.load(ch.logo,logo);
-            TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
+            TextView stationName=label(ch.display,14,WHITE,true);stationName.setMaxLines(2);stationName.setGravity(Gravity.CENTER);station.addView(stationName,new LinearLayout.LayoutParams(0,-1,1));
             station.setContentDescription(ch.display);station.setOnClickListener(v->watch.play(ch));row.addView(station,dp(155),-1);
             station.setOnFocusChangeListener((v,focused)->{
                 if(!focused)return;
                 focused(ch.id);
                 Models.Programme current=null;
-                List<Models.Programme> listings=pageGuide.forChannel(ch);
+                List<Models.Programme> listings=GuideFixture.listings(ch,pageGuide.forChannel(ch));
                 if(listings!=null)for(Models.Programme listing:listings){
                     if(listing.start<=timeFocus && listing.end>timeFocus){current=listing;break;}
                 }
                 describe(ch,current);
             });
             edge(station,i,true,0,0);
-            long cursor=start;List<Models.Programme> shows=pageGuide.forChannel(ch);
+            long cursor=start;List<Models.Programme> shows=GuideFixture.listings(ch,pageGuide.forChannel(ch));
             if(shows!=null)for(Models.Programme p:shows){
                 if(p.end<=cursor)continue;if(p.start>=end)break;
                 long a=Math.max(cursor,p.start),b=Math.min(end,p.end);
@@ -480,19 +480,24 @@ final class PreviewGuide extends TvDesign {
     View cell(LinearLayout row,int index,Models.Channel ch,Models.Programme p,long a,long b){
         String name=p==null?"No listing":SportsListing.label(p.title,p.subtitle,p.description);
         String info=p==null?ch.display+"   ·   No programme listed":time(p.start)+"–"+time(p.end)+"   "+p.title;
-        boolean live=p!=null&&p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis();
         TextView cell=action(name,()->{
             if(p==null || (p.start<=System.currentTimeMillis()&&p.end>System.currentTimeMillis()))watch.play(ch);
             else future(ch,p);
         });
-        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);focus(cell,live?0xff291620:TILE);
-        android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_focused},Glass.surface(context,0xffac1334,0xff481522,0xffff7686,9));
-        bg.addState(new int[]{},Glass.surface(context,live?0xff421b28:0xff222127,live?0xff25111c:0xff121216,0x34ffffff,8));cell.setBackground(bg);
-        android.graphics.drawable.GradientDrawable accent=shape(genre(p),0);
-        accent.setBounds(0,0,dp(3),dp(28));
-        cell.setCompoundDrawables(accent,null,null,null);
-        cell.setCompoundDrawablePadding(dp(6));
+        cell.setTextSize(14);cell.setGravity(Gravity.CENTER_VERTICAL);cell.setSingleLine();
+        palette.paint(cell,false);
+        if(p!=null){
+            Runnable clockUpdate=()->{
+                long now=System.currentTimeMillis();
+                boolean running=p.start<=now&&now<p.end;
+                if(running!=cell.isActivated()){
+                    cell.setActivated(running);
+                    cell.setTypeface(android.graphics.Typeface.DEFAULT,running?android.graphics.Typeface.BOLD:android.graphics.Typeface.NORMAL);
+                    cell.setTextColor(running?WHITE:0xffd9d8e1);
+                }
+            };
+            cell.setTextColor(0xffd9d8e1);cellClocks.add(clockUpdate);clockUpdate.run();
+        }else cell.setTextColor(MIST);
         edge(cell,index,false,a,b);
         cell.setOnFocusChangeListener((v,f)->{if(f){
             focused(ch.id);

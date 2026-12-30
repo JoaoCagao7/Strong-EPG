@@ -332,7 +332,7 @@ final class SportPage extends TvDesign {
     private void hero(Event e,boolean live){
         FrameLayout frame=new FrameLayout(owner);body.addView(frame,-1,dp(192));
         if(e!=null&&e.special()!=0)photo(frame,e.special());
-        else frame.setBackground(new MatchArt(e));
+        else frame.setBackground(new MatchArt(context,e));
         shade(frame,GradientDrawable.Orientation.LEFT_RIGHT,INK,0xc009090c,0x0809090c);
         LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);copy.setPadding(dp(25),0,dp(20),0);
         frame.addView(copy,dp(owner.getResources().getConfiguration().screenWidthDp*2/3),-1);

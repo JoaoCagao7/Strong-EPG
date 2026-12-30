@@ -12,7 +12,7 @@ final class DetailSheet extends TvDesign {
     private TextView heading;
     void match(SportPage.Event e){
         artwork.setVisibility(View.VISIBLE);artwork.setScaleType(ImageView.ScaleType.FIT_XY);
-        artwork.setImageDrawable(new MatchArt(e,true));
+        artwork.setImageDrawable(new MatchArt(context,e,true));
     }
     void refresh(String title,String url){
         heading.setText(title);

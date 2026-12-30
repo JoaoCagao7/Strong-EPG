@@ -111,7 +111,7 @@ final class HouseMenu {
         action("Primary TV",()->local(true));
         action("Secondary TV",()->{
             page("Connect to your primary TV",this::roles);
-            note("This TV will use the primary TV’s profiles and settings. Its current local setup and history stay in a backup. Choose the matching adult profile after connecting.");
+            note("This TV will use the primary TV’s profiles and settings. Its current local setup and history stay in a backup. Choose the matching profile after connecting.");
             present(action("Connect and choose profile",()->sync("link")));
         });
         present(first);
@@ -126,7 +126,7 @@ final class HouseMenu {
     }
     private boolean saveFocus(View[] marks){for(View v:marks)if(v.hasFocus())return false;return true;}
     void edit(String id,boolean primary,boolean initial){
-        page(initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
+        page(initial?"Create your profile":id==null?"Add a profile":"Edit your profile",initial?this::roles:this::show);
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
         name.setTextColor(0xffffffff);name.setHintTextColor(0xffc5c6cd);name.setTextSize(19);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
@@ -290,7 +290,7 @@ final class HouseMenu {
             note((home.mirror()?"Secondary TV":home.role().equals("primary")?"Primary TV":"Single TV")+"   •   "+home.profiles().getString(home.selected()));
             TextView first=action("Switch profile",this::picker);
             if(!home.mirror()){
-                if(home.profiles().length()<TvHouse.MAX)action("Add adult profile",()->edit(null,false,false));
+                if(home.profiles().length()<TvHouse.MAX)action("Add profile",()->edit(null,false,false));
                 action("Edit current profile",()->edit(home.selected(),false,false));
             }else note("Add or edit profiles on the primary TV.");
             if(home.role().equals("off"))action("Set up TV sync",this::memo);

@@ -101,8 +101,9 @@ public final class PlayerActivity extends Activity {
         badge.setVisibility(controlsVisible&&!resolution.isEmpty()?View.VISIBLE:View.GONE);
     }
     private TextView qualityBadge(TvDesign ui){
-        TextView badge=ui.label("",15,TvDesign.WHITE,true);badge.setSingleLine();
+        TextView badge=ui.label("",12,TvDesign.WHITE,true);badge.setSingleLine();
         badge.setPadding(ui.dp(9),ui.dp(3),ui.dp(9),ui.dp(3));badge.setBackground(ui.shape(0xdd252529,0x66777777));
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-2,-2);space.rightMargin=ui.dp(12);badge.setLayoutParams(space);
         badge.setVisibility(View.GONE);return badge;
     }
     private android.widget.Button hdButton;
@@ -528,8 +529,8 @@ public final class PlayerActivity extends Activity {
         long t=player.getCurrentTimeline().getWindow(player.getCurrentMediaItemIndex(),new androidx.media3.common.Timeline.Window()).windowStartTimeMs;
         return t==androidx.media3.common.C.TIME_UNSET?System.currentTimeMillis()-duration:t;
     }
-    private LinearLayout controls(LinearLayout box,PlaybackDock ui,MainActivity host,String id,TextView listing,TextView followingLabel){
-        TextView stamp=ui.label("",14,TvDesign.WHITE,true);box.addView(stamp);
+    private LinearLayout controls(LinearLayout box,PlaybackDock ui,MainActivity host,String id,TextView listing,TextView followingLabel,LinearLayout line,TextView range){
+        TextView stamp=ui.label("",14,TvDesign.WHITE,true);
         Models.Channel channel=host.channelById(id);
         int step=getSharedPreferences("tv_settings",0).getInt("seek_seconds",10);
         ProgrammeBar seek=new ProgrammeBar(this,step,time->{
@@ -543,12 +544,13 @@ public final class PlayerActivity extends Activity {
             if(event.getAction()==1){banner.dismiss();manualMove(k==21?-1:k==22?1:0,0);}
             return true;
         });
-        box.addView(seek,-1,ui.dp(25));LinearLayout row=ui.tray(box);
-        TextView pause=ui.action("Pause",()->{if(player.getPlayWhenReady())player.pause();else player.play();});
-        ui.item(row,pause,95,36);
-        ui.item(row,ui.action("Go Live",()->{player.seekToDefaultPosition();player.play();}),95,36);
-        ui.item(row,ui.action("Audio & subtitles",()->{banner.dismiss();tools.languages();}),157,36);
-        ui.item(row,ui.action("Picture size",()->{banner.dismiss();tools.aspect();}),113,36);
+        box.addView(seek,-1,ui.dp(25));
+        LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(stamp);followingLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        bottom.addView(followingLabel,new LinearLayout.LayoutParams(0,-1,1));box.addView(bottom,-1,ui.dp(26));
+        LinearLayout row=ui.tray(line);
+        TextView pause=ui.pill(row,"Pause",()->{if(player.getPlayWhenReady())player.pause();else player.play();});
+        ui.pill(row,"Go live",()->{player.seekToDefaultPosition();player.play();});
         android.app.Dialog current=banner;
         Runnable refresh=new Runnable(){public void run(){
             if(player==null||!current.isShowing())return;
@@ -559,6 +561,8 @@ public final class PlayerActivity extends Activity {
             Models.Programme show=host.programmeAt(channel,cursor);
             Models.Programme following=show==null?null:host.programmeAt(channel,show.end);
             labelIfChanged(listing,show==null?channelName:show.title);
+            labelIfChanged(range,show==null?"":clock(show.start)+" – "+clock(show.end));
+            range.setVisibility(show==null?View.GONE:View.VISIBLE);
             labelIfChanged(followingLabel,following==null?"":("Up next    "+clock(following.start)+"   •   "+following.title));
             followingLabel.setVisibility(following==null?View.GONE:View.VISIBLE);
             seek.setEnabled(available);seek.setVisibility(available||show!=null?View.VISIBLE:View.GONE);
@@ -567,12 +571,12 @@ public final class PlayerActivity extends Activity {
                 long first=Math.min(start+Math.max(0,len),Math.max(start,tunedAt));
                 long left=show==null?first:show.start,right=show==null?start+len:show.end;
                 long selected=seek.configure(left,right,first,available?start+len:now,cursor);
-                labelIfChanged(stamp,clock(left)+"     •     "+clock(selected)+"     •     "+clock(right));
+                labelIfChanged(stamp,clock(selected)+(available&&len-pos>LiveBuffer.LIVE_MS+1000?"    −"+durationText(len-pos)+" from live":"    •    Live"));
                 labelIfChanged(pause,player.getPlayWhenReady()?"Pause":"Resume");
-            }else labelIfChanged(stamp,recording!=null?"Preparing rewind…":"Live rewind unavailable for this stream");
+            }else labelIfChanged(stamp,recording!=null?"Preparing rewind…":clock(now)+"    •    Live");
             mainHandler.postDelayed(this,2000);
         }};
-        current.setOnShowListener(d->{refresh.run();if(pause.isShown())pause.requestFocus();extendBanner();});
+        current.setOnShowListener(d->{refresh.run();row.getChildAt(2).requestFocus();extendBanner();});
         current.setOnDismissListener(d->{mainHandler.removeCallbacks(refresh);mainHandler.removeCallbacks(closeBanner);liveQuality=null;});return row;
     }
     private android.app.Dialog banner;
@@ -710,27 +714,41 @@ public final class PlayerActivity extends Activity {
             }
         };banner.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box=ui.column();ui.backdrop(box);
-        ui.flag(box,"LIVE",channelName);
-        LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);box.addView(heading);
-        TextView listing=ui.label(channelName,32,TvDesign.WHITE,true);listing.setSingleLine();
-        heading.addView(listing,new LinearLayout.LayoutParams(0,ui.dp(48),1));
-        liveQuality=qualityBadge(ui);heading.addView(liveQuality);showQuality(liveQuality,true);
-        TextView following=ui.label("",15,TvDesign.MIST,false);following.setSingleLine();box.addView(following);
-        LinearLayout row=controls(box,ui,host,id,listing,following);
-        TextView open=ui.action("TV guide",()->{banner.dismiss();guide(host);});ui.item(row,open,120,41);
-        ui.item(row,ui.action("Multiview",()->enterMulti(host)),110,41);
-        TextView star=ui.action(host.favouriteLabel(id),()->{});
-        star.setOnClickListener(v->{host.toggleFavourite(id);star.setText(host.favouriteLabel(id));});
-        ui.item(row,star,180,41);
-        if(host.broadcasts(id).size()>1)ui.item(row,ui.action("Change broadcast",()->{
+        LinearLayout top=ui.flag(box,"LIVE",host.programmeAt(host.channelById(id),System.currentTimeMillis())==null?"":channelName);
+        liveQuality=qualityBadge(ui);top.addView(liveQuality,2);showQuality(liveQuality,true);
+        LinearLayout copy=ui.column();
+        TextView listing=ui.label(channelName,29,TvDesign.WHITE,true);listing.setSingleLine();copy.addView(listing);
+        TextView range=ui.label("",14,TvDesign.MIST,false);copy.addView(range);
+        LinearLayout line=ui.split(box,copy);
+        TextView following=ui.label("",14,TvDesign.MIST,false);following.setSingleLine();
+        LinearLayout row=controls(box,ui,host,id,listing,following,line,range);
+        TextView open=ui.pill(row,"Guide",()->{banner.dismiss();guide(host);});
+        ui.pill(row,"Audio",()->{banner.dismiss();tools.languages();});
+        if(host.broadcasts(id).size()>1)ui.pill(row,"Feeds",()->{
             banner.dismiss();java.util.List<Models.Channel> feeds=host.broadcasts(id);
             String[] names=new String[feeds.size()];for(int i=0;i<names.length;i++)names[i]=feeds.get(i).display;
             new android.app.AlertDialog.Builder(this).setTitle("Choose broadcast").setItems(names,(d,i)->tune(feeds.get(i))).show();
-        }),180,41);
-        ui.item(row,ui.action("Recent",this::recentFromBanner),82,41);
+        });
+        ui.pill(row,"More",()->{
+            banner.dismiss();
+            Models.Programme programme=host.programmeAt(host.channelById(id),System.currentTimeMillis());
+            ArrayList<String> items=new ArrayList<>(java.util.Arrays.asList("Recent channels","Multiview",host.favouriteLabel(id),"Picture size","Audio & subtitles"));
+            if(programme!=null&&!android.text.TextUtils.isEmpty(programme.description))items.add("Programme info");
+            new android.app.AlertDialog.Builder(this).setTitle(channelName).setItems(items.toArray(new String[0]),(dialog,i)->{
+                switch(i){
+                    case 0: recent();break;
+                    case 1: enterMulti(host);break;
+                    case 2: host.toggleFavourite(id);break;
+                    case 3: tools.aspect();break;
+                    case 4: tools.languages();break;
+                    case 5: new android.app.AlertDialog.Builder(this).setTitle(programme.title).setMessage(programme.description).setPositiveButton("Done",null).show();break;
+                }
+            }).show();
+        });
         banner.setContentView(box);banner.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        banner.show();banner.getWindow().setLayout(-1,-2);if(!local)open.requestFocus();Glass.entrance(box);
+        banner.show();banner.getWindow().setLayout(-1,-2);open.requestFocus();Glass.entrance(box);
+        if(BuildConfig.DEBUG)open.post(()->{if(open.isShown())android.util.Log.i("NovaRender","Live dock visible");});
     }
     private void recentFromBanner(){banner.dismiss();recent();}
     private PlaybackTools tools;
@@ -750,12 +768,12 @@ public final class PlayerActivity extends Activity {
         panel=ui.column();panel.setVisibility(View.GONE);ui.backdrop(panel);
         String episode=getIntent().getStringExtra("watch_episode");
         boolean series=episode!=null&&!episode.isEmpty();
-        ui.flag(panel,!vod()?"LIVE":series?"SERIES":"MOVIE",series?episode:"");
-        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);panel.addView(head);
-        TextView title=ui.label(channelName,32,TvDesign.WHITE,true);
-        title.setSingleLine();head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        vodQuality=qualityBadge(ui);head.addView(vodQuality);
-        positionLabel=ui.label("",15,TvDesign.WHITE,true);panel.addView(positionLabel);
+        LinearLayout top=ui.flag(panel,!vod()?"LIVE":series?"SERIES":"MOVIE",series?episode:"");
+        TextView title=ui.label(channelName,31,TvDesign.WHITE,true);
+        title.setSingleLine();title.setPadding(0,0,ui.dp(12),0);
+        LinearLayout head=ui.split(panel,title);
+        vodQuality=qualityBadge(ui);top.addView(vodQuality,2);showQuality(vodQuality,true);
+        positionLabel=ui.label("",14,TvDesign.WHITE,true);
         timeline=new android.widget.SeekBar(this);timeline.setMax(10000);
         timeline.setFocusable(true);timeline.setContentDescription("Playback timeline");
         android.content.res.ColorStateList red=android.content.res.ColorStateList.valueOf(0xffff274a);
@@ -767,11 +785,21 @@ public final class PlayerActivity extends Activity {
                 if(user&&player!=null&&player.getDuration()>0&&!scrubbing&&vod())player.seekTo(player.getDuration()*p/10000);
             }
         });
-        timeline.setOnFocusChangeListener((v,on)->timeline.setThumbTintList(on?android.content.res.ColorStateList.valueOf(0xffffffff):red));
-        panel.addView(timeline,-1,ui.dp(36));
-        actions=ui.tray(panel);
+        timeline.setOnFocusChangeListener((v,on)->{timeline.setThumbTintList(on?android.content.res.ColorStateList.valueOf(0xffffffff):red);
+            if(on)ui.hint.setText(scrubbing?"":"Seek");});
+        panel.addView(timeline,-1,ui.dp(26));
+        LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.addView(positionLabel,new LinearLayout.LayoutParams(0,-1,1));
+        ui.hint=ui.label("",14,TvDesign.MIST,true);footer.addView(ui.hint);panel.addView(footer,-1,ui.dp(26));
+        actions=ui.tray(head);
         pauseAction=ui.action("Pause",()->{if(player.getPlayWhenReady())player.pause();else player.play();refreshPanel();});
         ui.item(actions,pauseAction,88,40);
+        pauseAction.setOnFocusChangeListener((v,on)->{if(on)ui.hint.setText(pauseAction.getText());});
+        pauseAction.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence t,int a,int b,int c){}
+            public void onTextChanged(CharSequence t,int a,int b,int c){pauseAction.setContentDescription(t);if(pauseAction.hasFocus())ui.hint.setText(t);}
+            public void afterTextChanged(android.text.Editable t){}
+        });
         ui.item(actions,ui.action("◀◀",()->scan(-1)),55,40);
         ui.item(actions,ui.action("▶▶",()->scan(1)),55,40);
         ui.item(actions,ui.action("Audio & subtitles",tools::languages),151,40);
@@ -888,7 +916,8 @@ public final class PlayerActivity extends Activity {
         if(visible){
             resetFade();
             if(back){if(!down)hidePanel();return true;}
-            if(k==19){if(first)timeline.requestFocus();return true;}
+            if(k==20&&!timeline.hasFocus()){if(first)timeline.requestFocus();return true;}
+            if(k==19&&timeline.hasFocus()){if(first)pauseAction.requestFocus();return true;}
             if(timeline.hasFocus()&&ok){if(!down)manualMove(0,0);return true;}
         }else if(ok||k==19||k==20){
             if(!down)showPanel();return true;

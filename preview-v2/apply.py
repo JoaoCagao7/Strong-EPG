@@ -11,14 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20004")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.4'")
+change(gradle,"versionCode 53","versionCode 20005")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.5'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
+shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20004","2.0.0-preview.4","The new StreamNova","Follow your teams in Sports, set optional match reminders and try the Royal Lion portrait."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20005","2.0.0-preview.5","The new StreamNova","Try compact player controls, a colour-coded TV guide and new football artwork."},')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
 change(gradle,'debug {',"""debug {
             buildConfigField 'String', 'DEFAULT_SERVER', '"http://127.0.0.1:18888"'
@@ -35,7 +36,7 @@ for path,label in [('F1/formula-one.webp','match_f1'),('UCL/champions-league.web
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
     folder.mkdir(parents=True,exist_ok=True)
-    demo="""if(source.channels.size()==1 && "QA Channel".equals(source.channels.get(0).name)){
+    demo="""if(source.channels.size()==6 && "Trackside HD".equals(source.channels.get(0).name)){
         index.events.clear();
         long now=System.currentTimeMillis();
         SportPage.Event game=new SportPage.Event("Man United vs Chelsea",now-1800000,now+5400000);
@@ -56,7 +57,22 @@ for variant in ['debug','release']:
             .putString("art/"+id,"http://127.0.0.1:18888/demo/"+(i+1));
     }
     edit.apply();""" if variant=='debug' else ''
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'}}')
+    listings="""if(ch==null)return original;
+        int i=Integer.parseInt(ch.id)-11;
+        if(i<0||i>4)return original;
+        String[][] schedule={
+            {"Grand Prix qualifying","Race analysis","Inside the paddock"},
+            {"Hockey tonight","Toronto v Montréal","Overtime"},
+            {"Local news","Late edition","World report"},
+            {"The Last Voyage","On set","Cinema stories"},
+            {"Deep ocean","Wild tracks","The coast"}};
+        String[] info={"The field competes for pole position in the final session of the weekend.","Coverage from the rink, including lineups and match analysis.","Regional news and weather.","An expedition heads north in the last weeks of summer.","Exploring the hidden world beneath the waves."};
+        long min=60000L,base=System.currentTimeMillis()/1800000L*1800000L;
+        long split=base+new int[]{60,30,45,90,60}[i]*min;
+        return java.util.Arrays.asList(new Models.Programme(schedule[i][0],base-15*min,split,info[i]),
+            new Models.Programme(schedule[i][1],split,split+45*min),
+            new Models.Programme(schedule[i][2],split+45*min,base+180*min));""" if variant=="debug" else "return original;"
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     test=Path(directory)/'VenueCheck.java'
