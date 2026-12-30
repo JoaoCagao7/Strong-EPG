@@ -1053,6 +1053,10 @@ public final class MainActivity extends Activity {
             intent.putExtra("url_alt_ts",client.liveUrlAt(channel,first,lineup.playbackServer));
             intent.putExtra("url_alt_hls",client.liveUrlAt(channel,second,lineup.playbackServer));
         }
+        if(screen==Screen.SPORTS){
+            intent.putExtra("sports_hub",true);
+            GuideFixture.sportPlayer(intent);
+        }
         intent.putExtra("channel",channel.display);intent.putExtra("channel_id",channel.id);return intent;
     }
 

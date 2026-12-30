@@ -122,6 +122,15 @@ try:
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Sports Hub");see("Hockey, live now");see("Baseball");time.sleep(2);photo("sports")
     key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER");see("1 live now     /     Next 24 hours");photo("hockey")
     key("DPAD_DOWN","DPAD_CENTER");see("Playing preview");photo("sports-video")
+    tv.adb("logcat","-c")
+    key("DPAD_CENTER")
+    for _ in range(36):
+        if "first frame ms=" in tv.adb("logcat","-d","-s","StreamNovaTune:I"):break
+        time.sleep(.5)
+    else:raise AssertionError("Sports full-screen frame not rendered")
+    key("BACK");see("Sports Hub");see("1 live now     /     Next 24 hours")
+    tv.adb("shell","input","keyevent","--longpress","KEYCODE_DPAD_CENTER")
+    see("Choose broadcast");photo("broadcasts");key("BACK");see("Sports Hub")
     key("DPAD_UP","DPAD_LEFT","DPAD_CENTER");see("All soccer");photo("soccer")
     key("DPAD_UP","DPAD_RIGHT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
     key("BACK");see("Man United vs Chelsea")

@@ -18,9 +18,9 @@ final class SportPage extends TvDesign {
     enum Sport {
         ALL("All sports",R.drawable.sport_arena,""),
         NFL("NFL",R.drawable.sport_football,"nfl|american football|super bowl"),
-        NHL("NHL",R.drawable.ice,"nhl|hockey|stanley cup"),
+        NHL("NHL",R.drawable.ice,"nhl|pwhl|ahl|hockey|stanley cup"),
         F1("F1",R.drawable.sport_racing,"formula (?:one|1)|f1|grand prix"),
-        SOCCER("Soccer",R.drawable.stadium,"soccer|futebol|premier league|epl|la liga|laliga|serie a|ligue 1|primeira liga|liga portugal|uefa|benfica|porto"),
+        SOCCER("Soccer",R.drawable.stadium,"soccer|futebol|mls|fifa|concacaf|copa america|premier league|epl|la liga|laliga|serie a|ligue 1|primeira liga|liga portugal|uefa|benfica|porto"),
         PT("Portuguese Sports",R.drawable.stadium,""),
         NBA("NBA",R.drawable.sport_basketball,"nba|basketball"),
         MLB("MLB",R.drawable.sport_baseball,"mlb|baseball|world series"),
@@ -34,6 +34,8 @@ final class SportPage extends TvDesign {
         RACING("Motorsport",0,"nascar|indycar|motogp|motorsports?|le mans|formula e|wrc|superbike"),
         FOOTBALL("Football",0,"cfl|ncaa football|college football|canadian football"),
         BASKETBALL("Basketball",0,"wnba|fiba|euroleague|college basketball|basketball champions league"),
+        CURLING("Curling",0,"curling|brier|scotties tournament of hearts"),
+        LACROSSE("Lacrosse",0,"lacrosse|nll"),
         OTHER("Other",0,"");
         String label(){
             switch(this){
@@ -56,7 +58,7 @@ final class SportPage extends TvDesign {
     private static final Pattern PT_UNIQUE=word("rtp\\s*[12]|benfica\\s*tv");
     private static final Pattern GENERAL=word("rtp\\s*[12]");
     private static final Pattern EVENT=word("round [0-9]+|first round|second round|third round|final round|main card|prelims|race|practice|qualifying|sprint|corrida|treinos?|qualificação|playoffs?|final|semifinal|grande prémio");
-    private static final Pattern EXCLUDE=word("rebroadcast|re-run|rerun|replays?|repeat|classic matches|highlights|recap|post[ -]game|pre[ -]game|analysis|encore|delayed broadcast|resumos?|repetição|antevisão|estúdio|magazine|preview|postgame|pregame");
+    private static final Pattern EXCLUDE=word("rebroadcast|re-run|rerun|replays?|repeat|tape delay|classic matches|classics|tba|tbd|to be announced|highlights|recap|post[ -]game|pre[ -]game|analysis|encore|delayed broadcast|resumos?|repetição|antevisão|estúdio|magazine|preview|postgame|pregame");
     private static final Pattern KEY=Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern VERSUS=Pattern.compile("(?i)\\s+(?:v\\.?|vs\\.?|x|versus)\\s+");
     private static final Pattern LIVE_SUFFIX=Pattern.compile("(?i)\\s*\\((?:direto|live|directo)\\)\\s*$");
@@ -83,7 +85,7 @@ final class SportPage extends TvDesign {
     private static boolean european(String league){
         return league.equals("UEFA")||league.equals("Conference League")||league.equals("Europa League")||league.equals("Champions League");
     }
-    private static final Pattern TITLE_SEPARATOR=Pattern.compile("\\s[-–]\\s|:\\s+");
+    private static final Pattern TITLE_SEPARATOR=Pattern.compile("\\s[-–·]\\s|:\\s+");
     static String displayTitle(String raw){
         String name=LIVE_SUFFIX.matcher(raw).replaceFirst("").trim();
         name=ROUND.matcher(LEAGUE_SUFFIX.matcher(name).replaceFirst("")).replaceAll("").trim();
@@ -105,13 +107,29 @@ final class SportPage extends TvDesign {
         boolean onAir(long now){return !feeds.isEmpty()&&start>0&&start<=now&&now<end&&end!=Long.MAX_VALUE;}
         boolean in(Sport sport){
             if(sport==Sport.ALL)return true;
-            if(sport==Sport.OTHER)return sports.isEmpty()||sports.equals(EnumSet.of(Sport.PT));
+            if(sport==Sport.OTHER)return sports.isEmpty()||(sports.size()==1&&sports.contains(Sport.PT));
             return sports.contains(sport)||(sport==Sport.NBA&&sports.contains(Sport.BASKETBALL))
                 ||(sport==Sport.NFL&&sports.contains(Sport.FOOTBALL));
         }
         void resolve(){
             String league=leagues.contains("Champions League")?"Champions League":caption();
+            // Some general sports channels only list the two teams, with no league.
+            if(leagues.isEmpty()&&(primary()==Sport.NHL||primary()==Sport.NFL||primary()==Sport.NBA))
+                league=primary().title;
             clubs=VenueMap.clubs(name,league);
+            if(clubs.size()==2&&in(Sport.OTHER)){
+                String one=VenueMap.norm(clubs.get(0)),two=VenueMap.norm(clubs.get(1));
+                for(String key:VenueMap.teams.keySet()){
+                    Map<String,VenueMap.Art> group=VenueMap.teams.get(key);
+                    if(!group.containsKey(one)||!group.containsKey(two))continue;
+                    // Infer the sport only. The same clubs can meet in a cup or in a league.
+                    if("NHL".equals(key))sports.add(Sport.NHL);
+                    else if("NFL".equals(key))sports.add(Sport.NFL);
+                    else if("NBA".equals(key))sports.add(Sport.NBA);
+                    else if(Arrays.asList("Premier League","Serie A","Ligue 1","La Liga","Liga Portugal").contains(key))sports.add(Sport.SOCCER);
+                    break;
+                }
+            }
         }
         int special(){
             if(leagues.contains("Champions League"))return R.drawable.match_ucl;
@@ -161,24 +179,29 @@ final class SportPage extends TvDesign {
                 boolean used=false;
                 for(Models.Programme p:list){
                     if(p.end<=now||p.start>now+86400000L||EXCLUDE.matcher(p.title).find())continue;
-                    if(Discovery.adult(p.title))continue;
+
                     if(p.start<=0||p.end<=p.start||p.end==Long.MAX_VALUE)continue;
-                    boolean match=MATCH.matcher(p.title).find();
-                    if(!match&&!EVENT.matcher(p.title).find()&&!(sportsSource&&p.title.contains(" - ")&&!general&&p.description!=null&&SPORTS.matcher(p.description).find()))continue;
-                    EnumSet<Sport> tags=classify(p.title);
-                    String league=competition(p.title);
+                    if(Discovery.adult(p.title))continue;
+                    String listing=SportsListing.label(p.title,p.subtitle==null?"":p.subtitle,p.description==null?"":p.description);
+                    if(!listing.equals(p.title)&&(EXCLUDE.matcher(listing).find()||Discovery.adult(listing)))continue;
+                    if(p.subtitle!=null&&EXCLUDE.matcher(p.subtitle).find())continue;
+                    boolean namedSession=!listing.equals(p.title)&&listing.contains(" · ");
+                    boolean match=MATCH.matcher(listing).find();
+                    if(!namedSession&&!match&&!EVENT.matcher(listing).find()&&!(sportsSource&&listing.contains(" - ")&&!general&&p.description!=null&&SPORTS.matcher(p.description).find()))continue;
+                    EnumSet<Sport> tags=classify(listing);
+                    String league=competition(listing);
                     if(european(league)||league.equals("Liga Portugal"))tags.add(Sport.SOCCER);
-                    if((general||!sportsSource)&&tags.isEmpty()&&!SPORTS.matcher(p.title+" "+p.description).find()){
+                    if((general||!sportsSource)&&tags.isEmpty()&&!SPORTS.matcher(listing+" "+p.description).find()){
                         continue;
                     }
                     if(pt)tags.add(Sport.PT);
                     if(tags.isEmpty()||(tags.size()==1&&tags.contains(Sport.PT)))tags.addAll(base);
-                    if(tags.contains(Sport.NBA)&&!SportsFilter.nba(p.title,ch.name+" "+ch.epgId)){
+                    if(tags.contains(Sport.NBA)&&!SportsFilter.nba(listing,ch.name+" "+ch.epgId)){
                         tags.remove(Sport.NBA);
-                        if(!Sport.NBA.pattern.matcher(p.title).find()&&!Sport.BASKETBALL.pattern.matcher(p.title).find())continue;
+                        if(!Sport.NBA.pattern.matcher(listing).find()&&!Sport.BASKETBALL.pattern.matcher(listing).find())continue;
                         tags.add(Sport.BASKETBALL);league="";
                     }
-                    String display=displayTitle(p.title);
+                    String display=displayTitle(listing);
                     String titleKey=KEY.matcher(VERSUS.matcher(display.toLowerCase(Locale.ROOT)).replaceAll(" vs ")).replaceAll(" ").trim();
                     scheduledNames.add(titleKey);
                     String key=titleKey+"|"+p.start;
@@ -186,7 +209,7 @@ final class SportPage extends TvDesign {
                     String prior=recent.get(titleKey);
                     if(prior!=null&&Math.abs(merged.get(prior).start-p.start)<=120000)key=prior;
                     recent.put(titleKey,key);
-                    Event e=merged.get(key);if(e==null){e=new Event(p.title,p.start,p.end);merged.put(key,e);}
+                    Event e=merged.get(key);if(e==null){e=new Event(listing,p.start,p.end);merged.put(key,e);}
                     if(league.isEmpty()&&(tags.isEmpty()||base.containsAll(tags)||tags.equals(EnumSet.of(Sport.PT))))league=sourceCompetition;
                     if(!league.isEmpty()){
                         e.leagues.add(league);
@@ -211,7 +234,7 @@ final class SportPage extends TvDesign {
             for(Map.Entry<String,Event> entry:unconfirmed.entrySet())if(!scheduledNames.contains(entry.getKey()))events.add(entry.getValue());
             events.addAll(merged.values());Collections.sort(events,(a,b)->Long.compare(a.start,b.start));
         }
-        private EnumSet<Sport> classify(String text){
+        static EnumSet<Sport> classify(String text){
             EnumSet<Sport> result=EnumSet.noneOf(Sport.class);
             for(Sport s:Sport.values())if(s!=Sport.ALL&&s!=Sport.PT&&s!=Sport.OTHER&&s.pattern.matcher(text).find())result.add(s);
             if(result.contains(Sport.CRICKET)||result.contains(Sport.BASKETBALL)||result.contains(Sport.RUGBY))result.remove(Sport.SOCCER);
@@ -225,6 +248,7 @@ final class SportPage extends TvDesign {
     final MainActivity owner;final List<Event> events;final LinearLayout root;
     final Index index;final PreviewHome.Watch watch;
     private final LinearLayout tabs,filters,body,soccerBar;
+    private final HorizontalScrollView sportStrip;
     private final HorizontalScrollView leaguesStrip;
     private final ScrollView scroll;
     private final FrameLayout screen;
@@ -234,7 +258,7 @@ final class SportPage extends TvDesign {
     private final List<View> levels=new ArrayList<>();
     private final Map<View,View> last=new IdentityHashMap<>();
     private static final Sport[] ORDER={Sport.ALL,Sport.SOCCER,Sport.NHL,Sport.NBA,Sport.NFL,Sport.MLB,
-        Sport.F1,Sport.GOLF,Sport.TENNIS,Sport.MMA,Sport.BOXING,Sport.CRICKET,Sport.RACING,Sport.RUGBY,Sport.VOLLEYBALL,Sport.OTHER};
+        Sport.F1,Sport.GOLF,Sport.TENNIS,Sport.MMA,Sport.BOXING,Sport.CRICKET,Sport.RACING,Sport.RUGBY,Sport.VOLLEYBALL,Sport.CURLING,Sport.LACROSSE,Sport.OTHER};
     String subleague;
     Sport selected;
     private int tab;
@@ -281,11 +305,11 @@ final class SportPage extends TvDesign {
     }
     private HorizontalScrollView strip(LinearLayout row,int height){
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
-        strip.setFocusable(false);row.setGravity(Gravity.CENTER_VERTICAL);strip.addView(row,-2,-1);root.addView(strip,-1,dp(height));return strip;
+        strip.setHorizontalFadingEdgeEnabled(true);strip.setFadingEdgeLength(dp(22));strip.setFocusable(false);row.setGravity(Gravity.CENTER_VERTICAL);strip.addView(row,-2,-1);root.addView(strip,-1,dp(height));return strip;
     }
     private void switchTab(int page){
         tab=page;subleague=tab==1?"My Teams":tab==2?"Channels":"All soccer";
-        selected=Sport.ALL;change();
+        selected=Sport.ALL;sportStrip.scrollTo(0,0);change();
     }
     private void change(){
         stopPreview();featured=null;scroll.scrollTo(0,0);render();
@@ -334,12 +358,12 @@ final class SportPage extends TvDesign {
         teams=label("",26,WHITE,true);teams.setMaxLines(2);info.addView(teams,new LinearLayout.LayoutParams(-1,0,1));
         airtime=label("",14,WHITE,true);airtime.setSingleLine();info.addView(airtime,-1,dp(22));
         network=label("",13,MIST,false);network.setSingleLine();info.addView(network,-1,dp(21));
-        filters=new LinearLayout(owner);strip(filters,52);
+        filters=new LinearLayout(owner);sportStrip=strip(filters,52);
+        soccerBar=new LinearLayout(owner);leaguesStrip=strip(soccerBar,36);
         for(Sport sport:ORDER){
-            TextView b=chip(filters,sport.label(),()->{selected=sport;if(tab==0)subleague="All soccer";change();},34);
+            TextView b=chip(filters,sport.label(),()->{selected=sport;if(tab==0){subleague="All soccer";leaguesStrip.scrollTo(0,0);}change();},34);
             buttons.put(sport,b);
         }
-        soccerBar=new LinearLayout(owner);leaguesStrip=strip(soccerBar,36);
         for(String name:new String[]{"All soccer","Premier League","La Liga","Serie A","Ligue 1","Liga Portugal","UEFA","Champions League"}){
             TextView b=chip(soccerBar,name,()->{subleague=name;change();},30);b.setTextSize(13);
         }
@@ -456,19 +480,22 @@ final class SportPage extends TvDesign {
     }
     void stopPreview(){
         ExoPlayer old=player;player=null;playing=null;
-        if(old!=null){old.release();screen.setContentDescription(null);if(video!=null)screen.removeView(video);video=null;hint.setVisibility(View.VISIBLE);}
+        if(old!=null){old.release();screen.setKeepScreenOn(false);screen.setContentDescription(null);if(video!=null)screen.removeView(video);video=null;hint.setVisibility(View.VISIBLE);hint.setText("Press OK on a game to preview");}
     }
     private void activate(Event e){
         if(!e.onAir(System.currentTimeMillis())){stopPreview();choose(e);return;}
         Models.Channel ch=e.feeds.get(0);
         if(playing==e){stopPreview();watch.play(ch);return;}
         stopPreview();hero(e);
-        String url=GuideFixture.preview(owner.liveIntent(ch).getStringExtra("url_ts"));
+        String url=owner.liveIntent(ch).getStringExtra("url_ts");
         if(url==null||url.isEmpty()){choose(e);return;}
         try{
-            ExoPlayer session=new ExoPlayer.Builder(owner).setMediaSourceFactory(ProviderMedia.sources(owner)).build();
-            player=session;playing=e;
-            video=new TextureView(owner);video.setFocusable(false);screen.addView(video,-1,-1);
+            // Only one preview decoder, with a smaller buffer than the full-screen player.
+            androidx.media3.exoplayer.DefaultLoadControl buffers=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(5000,15000,1200,2600).setTargetBufferBytes(10*1024*1024).build();
+            ExoPlayer session=new ExoPlayer.Builder(owner).setMediaSourceFactory(ProviderMedia.sources(owner)).setLoadControl(buffers).build();
+            player=session;playing=e;screen.setKeepScreenOn(true);hint.setText("Opening preview…");
+            video=new TextureView(owner);video.setFocusable(false);screen.addView(video,1,new FrameLayout.LayoutParams(-1,-1));
             session.setVideoTextureView(video);
             session.addListener(new Player.Listener(){
                 @Override public void onRenderedFirstFrame(){
@@ -488,6 +515,7 @@ final class SportPage extends TvDesign {
         if(entries.isEmpty())return;
         TextView text=label(heading,20,WHITE,true);body.addView(text,-1,dp(35));
         RecyclerView row=new RecyclerView(owner);row.setClipToPadding(false);
+        row.setHorizontalFadingEdgeEnabled(true);row.setFadingEdgeLength(dp(22));
         row.setLayoutManager(new LinearLayoutManager(owner,LinearLayoutManager.HORIZONTAL,false));row.setItemAnimator(null);
         row.setAdapter(new Cards(entries,live,heading));body.addView(row,-1,dp(117));levels.add(row);
     }
@@ -495,6 +523,7 @@ final class SportPage extends TvDesign {
         if(list.isEmpty())return;
         TextView title=label(heading,21,WHITE,true);body.addView(title,-1,dp(34));
         RecyclerView row=new RecyclerView(owner);row.setPadding(dp(16),0,dp(16),0);row.setClipToPadding(false);
+        row.setHorizontalFadingEdgeEnabled(true);row.setFadingEdgeLength(dp(22));
         row.setLayoutManager(new LinearLayoutManager(owner,LinearLayoutManager.HORIZONTAL,false));
         row.setAdapter(new RecyclerView.Adapter<ChannelTile>(){
             public int getItemCount(){return list.size();}
@@ -527,6 +556,14 @@ final class SportPage extends TvDesign {
         final ImageView picture;final TextView meta,title,channel,live;
         Tile(FrameLayout card){
             super(card);focus(card,TILE);
+            // Some TV remotes send a flagged repeat instead of a sustained key-down.
+            card.setOnKeyListener((v,key,event)->{
+                if((key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)
+                        &&event.getAction()==KeyEvent.ACTION_DOWN&&event.isLongPress()&&v.isPressed()){
+                    v.cancelLongPress();v.setPressed(false);return v.performLongClick();
+                }
+                return false;
+            });
             picture=new ImageView(owner);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);picture.setAlpha(.14f);
             FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(dp(79),dp(79),Gravity.CENTER_VERTICAL|Gravity.RIGHT);
             pp.rightMargin=dp(9);card.addView(picture,pp);
@@ -537,7 +574,7 @@ final class SportPage extends TvDesign {
             title=label("",17,WHITE,true);title.setMaxLines(2);copy.addView(title,new LinearLayout.LayoutParams(-1,0,1));
             channel=label("",13,MIST,false);channel.setSingleLine();copy.addView(channel,-1,dp(19));
             int width=owner.getResources().getConfiguration().screenWidthDp;
-            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(dp(Math.max(231,(width-140)/3)),-1);lp.rightMargin=dp(10);card.setLayoutParams(lp);
+            RecyclerView.LayoutParams lp=new RecyclerView.LayoutParams(dp(Math.max(231,(width-150)*4/13)),-1);lp.rightMargin=dp(10);card.setLayoutParams(lp);
         }
     }
     private final class Cards extends RecyclerView.Adapter<Tile>{
@@ -558,7 +595,7 @@ final class SportPage extends TvDesign {
         }
     }
     void choose(Event e){
-        boolean live=e.start<=System.currentTimeMillis()&&e.end>System.currentTimeMillis();
+        boolean live=e.onAir(System.currentTimeMillis());
         boolean selectable=live||e.start==Long.MAX_VALUE;
         String info=live?"Choose broadcast":e.start==Long.MAX_VALUE?"Schedule unconfirmed • Available channels":(today(e.start)?"Today":"Tomorrow")+"   •   "+clock(e.start);
         if(!e.raw.equals(e.name))info+="\n"+e.raw;

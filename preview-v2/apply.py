@@ -39,9 +39,17 @@ for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
     folder.mkdir(parents=True,exist_ok=True)
     demo="""if(source.channels.size()==6 && "Trackside HD".equals(source.channels.get(0).name)){
+        if(!SportPage.Index.classify("Indian Premier League: Royals vs Super Kings").equals(java.util.EnumSet.of(SportPage.Sport.CRICKET)))throw new AssertionError("Cricket overlaps soccer");
+        if(!SportPage.Index.classify("MotoGP Grand Prix").equals(java.util.EnumSet.of(SportPage.Sport.RACING)))throw new AssertionError("MotoGP overlaps F1");
+        if(!SportPage.Index.classify("UFC Fight Night").contains(SportPage.Sport.MMA))throw new AssertionError("MMA");
+        if(!SportPage.Index.classify("WNBA Basketball").equals(java.util.EnumSet.of(SportPage.Sport.BASKETBALL)))throw new AssertionError("Basketball overlaps NBA");
         index.events.clear();
         long now=System.currentTimeMillis();
         SportPage.Event game=new SportPage.Event("Man United vs Chelsea",now-1800000,now+5400000);
+        game.feeds.add(source.channels.get(0));
+        if(game.onAir(game.start-1)||!game.onAir(game.start)||game.onAir(game.end))throw new AssertionError("Live window");
+        game.feeds.clear();
+        if(game.onAir(now))throw new AssertionError("Missing channel");
         game.leagues.add("Premier League");game.sports.add(SportPage.Sport.SOCCER);
         game.feeds.add(source.channels.get(0));index.events.add(game);
         String[] pairs={"Toronto Maple Leafs vs Montreal Canadiens","Toronto Raptors vs Boston Celtics","Buffalo Bills vs Miami Dolphins","Toronto Blue Jays vs New York Yankees","Indian Premier League: Royals vs Super Kings"};
@@ -81,8 +89,8 @@ for variant in ['debug','release']:
         return java.util.Arrays.asList(new Models.Programme(schedule[i][0],base-15*min,split,info[i]),
             new Models.Programme(schedule[i][1],split,split+45*min),
             new Models.Programme(schedule[i][2],split+45*min,base+180*min));""" if variant=="debug" else "return original;"
-    previewUrl='"http://127.0.0.1:18888/demo.mp4"' if variant=='debug' else 'url'
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static String preview(String url){return '+previewUrl+';} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
+    sportsTest='intent.putExtra("url_ts","http://127.0.0.1:18888/demo.mp4");intent.removeExtra("url_hls");intent.removeExtra("url_alt_hls");intent.removeExtra("url_alt_ts");' if variant=="debug" else ''
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     test=Path(directory)/'VenueCheck.java'

@@ -962,7 +962,7 @@ public final class PlayerActivity extends Activity {
         }
         if(key==android.view.KeyEvent.KEYCODE_BACK && !vod()){
             if(event.getAction()==android.view.KeyEvent.ACTION_UP){
-                if(host==null || !playbackStarted){finish();return true;}
+                if(host==null || !playbackStarted || getIntent().getBooleanExtra("sports_hub",false)){finish();return true;}
                 if(waitingForBack){
                     cancelBack();
                     java.util.List<Models.Channel> recent=host.recentChannels(getIntent().getStringExtra("channel_id"));

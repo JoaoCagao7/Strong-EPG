@@ -28,6 +28,11 @@ final class MatchArt extends Drawable {
         right=e!=null&&e.clubs.size()>1?shortName(e.clubs.get(1)):"";
     }
     private String shortName(String name){
+        if(name.equals("Toronto Maple Leafs")||name.equals("Toronto Raptors"))return "TOR";
+        if(name.equals("Montreal Canadiens"))return "MTL";
+        if(name.equals("Boston Celtics"))return "BOS";
+        if(name.equals("Buffalo Bills"))return "BUF";
+        if(name.equals("Miami Dolphins"))return "MIA";
         if(name.equals("Manchester United"))return "MUN";
         if(name.equals("Manchester City"))return "MCI";
         String[] words=name.split(" ");
