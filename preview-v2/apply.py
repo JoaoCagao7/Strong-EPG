@@ -40,7 +40,18 @@ for variant in ['debug','release']:
         game.leagues.add("Premier League");game.sports.add(SportPage.Sport.SOCCER);
         game.feeds.add(source.channels.get(0));index.events.add(game);
     }""" if variant=='debug' else ''
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'}}')
+    watched="""String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
+    int[] progress={55,25,81};
+    android.content.SharedPreferences.Editor edit=h.store.edit();
+    for(int i=0;i<3;i++){
+        String id="Movie/"+(i+1);
+        edit.putString("name/"+id,titles[i]).putString("category/"+id,"8")
+            .putLong("position/"+id,progress[i]*60000L).putLong("length/"+id,6000000L)
+            .putLong("recent/"+id,System.currentTimeMillis()-i*60000L)
+            .putString("art/"+id,"http://127.0.0.1:18888/demo/"+(i+1));
+    }
+    edit.apply();""" if variant=='debug' else ''
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h){'+watched+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     test=Path(directory)/'VenueCheck.java'

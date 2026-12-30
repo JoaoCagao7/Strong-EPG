@@ -7,6 +7,10 @@ screen=Path(os.environ["RUNNER_TEMP"])/"screens"
 class Demo(tv.Fixture):
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path in ("/demo/1","/demo/2","/demo/3"):
+            file=["collection_1.webp","collection_2.webp","art/F1/formula-one.webp"][int(url.path[-1])-1]
+            body=(Path(__file__).parent/file).read_bytes()
+            self.send_response(200);self.send_header("Content-Type","image/webp");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         if url.path=="/art/EPL/manchester-united.webp":
             body=(Path(__file__).parent/"art/EPL/manchester-united.webp").read_bytes()
             self.send_response(200);self.send_header("Content-Type","image/webp");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
@@ -16,7 +20,7 @@ class Demo(tv.Fixture):
         titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
         if name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
-            data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
+            data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<3 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
         else:data={}
         body=json.dumps(data).encode()
         self.send_response(200);self.send_header("Content-type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
@@ -48,13 +52,13 @@ try:
     tv.visible("Save profile",click=True,timeout=10)
     see("Man United vs Chelsea");time.sleep(3);photo("home")
     key("DPAD_LEFT");photo("navigation")
-    key("DPAD_RIGHT","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
+    key("DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(3);photo("movies")
     key("BACK");see("Man United vs Chelsea")
-    key("DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    key("DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
     key("BACK");see("Man United vs Chelsea")
-    key("DPAD_DOWN","DPAD_CENTER")
+    key("DPAD_DOWN","DPAD_DOWN");photo("shortcuts");key("DPAD_CENTER")
     time.sleep(2);photo("guide")
     see("QA Channel","QA Channel, Schedule unavailable","All channels","All Channels","QA Sports")
     key("BACK");photo("guide-menu")

@@ -22,6 +22,7 @@ final class PreviewHome extends TvDesign {
     private final Map<String,Entry> cached=new HashMap<>();
     PreviewHome(MainActivity activity){
         super(activity);host=activity;history=new WatchHistory(host,host.watchAccount());
+        GuideFixture.history(history);
         android.content.res.Configuration screen=context.getResources().getConfiguration();
         cardWidth=(screen.screenWidthDp-117)/3-6;
         cardHeight=Math.min(cardWidth*9/16,screen.screenHeightDp*29/100);
@@ -157,6 +158,11 @@ final class PreviewHome extends TvDesign {
             @Override public boolean dispatchKeyEvent(KeyEvent e){
                 if(e.getAction()==KeyEvent.ACTION_DOWN)hero.postpone();
                 int key=e.getKeyCode();
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT&&e.getAction()==KeyEvent.ACTION_DOWN){
+                    for(LinearLayout lane:lanes)if(lane.getChildCount()>0&&lane.getChildAt(0).hasFocus()){
+                        host.focusActiveTab();return true;
+                    }
+                }
                 if(key!=KeyEvent.KEYCODE_DPAD_UP&&key!=KeyEvent.KEYCODE_DPAD_DOWN)return super.dispatchKeyEvent(e);
                 if(e.getAction()==KeyEvent.ACTION_DOWN){
                     for(int i=0;i<lanes.size();i++)if(lanes.get(i).hasFocus()){
@@ -174,7 +180,7 @@ final class PreviewHome extends TvDesign {
         };
         page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(INK);
         int height=context.getResources().getConfiguration().screenHeightDp;
-        page.addView(hero,-1,dp(Math.max(247,Math.round(height*.55f))));
+        page.addView(hero,-1,dp(Math.max(247,Math.round(height*(unfinished.isEmpty()?.55f:.60f)))));
         ScrollView viewport=new ScrollView(context);
         viewport.setFillViewport(true);viewport.setVerticalScrollBarEnabled(false);
         viewport.addView(page);
@@ -292,11 +298,11 @@ final class PreviewHome extends TvDesign {
             }
         }
         box.addView(picture,-1,-1);
-        LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(5),0,dp(5),dp(5));
+        LinearLayout caption=column();caption.setGravity(Gravity.BOTTOM);caption.setPadding(dp(5),0,dp(5),dp(channel?5:17));
         caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xe0060609,0x8709090c,0x0009090c}));
         TextView heading=label(title,channel?13:18,WHITE,true);heading.setGravity(channel?Gravity.CENTER:Gravity.START);heading.setPadding(channel?0:dp(9),0,0,0);heading.setSingleLine();caption.addView(heading);
         if(!sub.isEmpty()){TextView detail=label(sub,11,WHITE,false);detail.setGravity(Gravity.CENTER);detail.setSingleLine();caption.addView(detail);}
-        box.addView(caption,new FrameLayout.LayoutParams(-1,dp(47),Gravity.BOTTOM));
+        box.addView(caption,new FrameLayout.LayoutParams(-1,dp(channel?47:76),Gravity.BOTTOM));
         return box;
     }
     private void mediaTile(LinearLayout row,String key,boolean resume){
@@ -307,7 +313,10 @@ final class PreviewHome extends TvDesign {
         box.setOnClickListener(v->host.openMedia(key,resume));
         box.setOnLongClickListener(v->{host.openMedia(key,false);return true;});
         int percent=history.percent(media(key));
-        if(percent>0&&percent<100)box.addView(meter(percent),new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM));
+        if(percent>0&&percent<100){
+            FrameLayout.LayoutParams bar=new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM);
+            bar.setMargins(dp(13),0,dp(13),dp(10));box.addView(meter(percent),bar);
+        }
     }
     private void channels(LinearLayout rows,String title,List<Models.Channel> channels,GuideRepository guide,ShelfWatch watch){
         boolean mixed=title.equals("Recently watched");

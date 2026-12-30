@@ -162,6 +162,7 @@ public final class MainActivity extends Activity {
         showLogin(error,preferences.getString("server",BuildConfig.DEFAULT_SERVER),"","");
     }
     private void showLogin(String error,String server,String oldUser,String oldPassword) {
+        currentHome=null;
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 |android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
         android.widget.FrameLayout root=new android.widget.FrameLayout(this);
@@ -310,6 +311,7 @@ public final class MainActivity extends Activity {
         mount(home.build(fav,recent,guide,()->navigate(Screen.LIVE),()->openGroup("ALL",""),()->navigate(Screen.SPORTS),
                 (ch,list)->{playbackCategory=list==fav?"FAV":RECENT_LIVE;tuneList=guideChannels(playbackCategory);play(ch);}));
         home.present(sportsIndex);
+        if(sportsIndex==null)prepareSports(false);
         status=home.progress;setStatus(guideStatus);
         home.progress.post(TvPerformance::ready);
         home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
@@ -447,6 +449,7 @@ public final class MainActivity extends Activity {
     private Models.Channel pendingMatch;
     private boolean rebuildRequested;
     private void invalidateSports(){
+        if(currentHome!=null)currentHome.present(null);
         sportsGeneration++;
         if(sportsTask!=null)sportsTask.cancel(true);
         sportsTask=null;sportsIndex=null;sportsPage=null;pendingMatch=null;rebuildRequested=false;
