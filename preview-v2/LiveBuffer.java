@@ -15,6 +15,17 @@ final class LiveBuffer implements Runnable {
     private final ProviderRoute route;
     private final Listener listener;
     private final long durationLimit,byteLimit;
+    // Published together. The UI never walks the writer's queue or touches disk.
+    static final class Saved {
+        final long first,end,bytes;
+        Saved(long first,long end,long bytes){this.first=first;this.end=end;this.bytes=bytes;}
+    }
+    private volatile Saved saved;
+    private volatile boolean lowSpace;
+    private long completed=-1;
+    Saved saved(){return closed||failed?null:saved;}
+    boolean lowSpace(){return lowSpace;}
+    private void snapshot(){saved=new Saved(firstClock,completed,bytes);}
     private final Thread worker;
     private final ArrayDeque<Segment> history=new ArrayDeque<>();
     private final Map<String,Segment> planned=new HashMap<>();
@@ -144,34 +155,49 @@ final class LiveBuffer implements Runnable {
         if(found.isEmpty())throw new IOException();return found;
     }
     private URL media;
+    private void checkStorage()throws IOException{
+        if(dir.getUsableSpace()<RESERVE+32*MIB){lowSpace=true;throw new IOException("Storage reserve");}
+    }
     private void save(Segment s)throws IOException{
-        if(dir.getUsableSpace()<RESERVE+32*MIB)throw new IOException();
+        checkStorage();
         HttpURLConnection c=open(s.url);
-        try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(s.file)){
+        try(InputStream in=c.getInputStream()){
             int expected=c.getContentLength();
-            byte[] block=new byte[32768];
-            for(int n;(n=in.read(block))!=-1;){
-                if(closed||s.size+n>32*MIB)throw new IOException();
-                out.write(block,0,n);
-                synchronized(this){s.size+=n;notifyAll();}
+            if(expected>32*MIB)throw new IOException();
+            long incoming=expected>0&&c.getContentEncoding()==null?expected:32*MIB;
+            if(bytes+incoming>byteLimit){
+                List<File> expired=prune(incoming);
+                if(!expired.isEmpty())publish(expired);
+                if(bytes+incoming>byteLimit)throw new IOException();
+            }
+            try(FileOutputStream out=new FileOutputStream(s.file)){
+                byte[] block=new byte[32768];
+                for(int n;(n=in.read(block))!=-1;){
+                    if(closed||s.size+n>incoming)throw new IOException();
+                    out.write(block,0,n);
+                    synchronized(this){s.size+=n;notifyAll();}
+                }
             }
             if(s.size==0||(expected>0&&c.getContentEncoding()==null&&s.size!=expected))throw new EOFException();
         }finally{c.disconnect();active=null;}
         synchronized(this){s.finished=true;s.url=null;notifyAll();}
         bytes+=s.size;
+        completed=(completed<0?firstClock:completed)+s.ms;
+        snapshot();
     }
     private void schedule(Segment s){
         s.file=new File(dir,s.seq+".ts");history.add(s);duration+=s.ms;
         synchronized(this){planned.put(s.file.getName(),s);}
         target=Math.max(target,(int)((s.ms+999)/1000));
     }
-    private List<File> prune(){
+    private List<File> prune(long incoming){
         List<File> expired=new ArrayList<>();
-        while(history.size()>1&&history.peek().finished&&(duration-history.peek().ms>=durationLimit||bytes>byteLimit)){
+        while(history.size()>1&&history.peek().finished&&(duration-history.peek().ms>=durationLimit||bytes+incoming>byteLimit)){
             Segment old=history.remove();duration-=old.ms;bytes-=old.size;firstClock+=old.ms;
             synchronized(this){planned.remove(old.file.getName());}
             if(old.cut)discontinuities++;expired.add(old.file);
         }
+        if(!expired.isEmpty())snapshot();
         return expired;
     }
     private File publish(List<File> expired)throws IOException{
@@ -212,6 +238,7 @@ final class LiveBuffer implements Runnable {
             cleanup(dir.getParentFile());
             if(closed)return;
             if(!dir.mkdirs())throw new IOException();
+            checkStorage();
             media=source;long last=System.nanoTime();
             while(!closed){
                 long pollStarted=System.nanoTime();
@@ -241,20 +268,20 @@ final class LiveBuffer implements Runnable {
                     schedule(s);batch.add(s);
                 }
                 if(!batch.isEmpty()){
-                    File playlist=publish(prune());
+                    File playlist=publish(prune(0));
                     if(next<0)listener.ready(playlist,firstClock);
                     for(Segment s:batch){
                         long start=System.nanoTime();
                         for(int retry=0;;retry++){
                             try{save(s);break;}catch(IOException ex){
                                 // Only retry before exposing bytes to the decoder.
-                                if(closed||s.size>0||retry>=2||System.nanoTime()-start>2500000000L)throw ex;
+                                if(lowSpace||closed||s.size>0||retry>=2||System.nanoTime()-start>2500000000L)throw ex;
                                 Thread.sleep(retry==0?180:480);
                             }
                         }
                         next=s.seq+1;last=System.nanoTime();
                     }
-                    List<File> expired=prune();
+                    List<File> expired=prune(0);
                     if(!expired.isEmpty())publish(expired);
                 }
                 if(System.nanoTime()-last>Math.max(25L,target*4L)*1000000000L)throw new IOException();

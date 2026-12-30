@@ -200,10 +200,59 @@ try:
     print("Five minute HLS test passed",samples[-1], [l for l in lines.splitlines() if "first frame ms=" in l])
     key("DPAD_CENTER","DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     waitFor("Visible: Playback details");photo("playback-details");key("BACK")
+    def rewindSample(paused,guide=False,scan=False,minimum=0,maximum=999999,after=None):
+        deadline=time.monotonic()+12
+        while time.monotonic()<deadline:
+            report=tv.adb("logcat","-d","-s","RewindCheck:I")
+            result=re.findall(r"session=(\d+) paused=(\w+) guide=(\w+) scan=(\w+) available=(\d+) lag=(\d+) played=(\d+)",report)
+            if result:
+                session,p,g,s,avail,lag,played=result[-1]
+                if ((p,g,s)==tuple(str(b).lower() for b in (paused,guide,scan)) and minimum<=int(lag)<=maximum
+                        and (after is None or int(avail)>after)):
+                    print("Rewind check",result[-1],flush=True)
+                    return int(session),int(avail),int(lag),int(played)
+            time.sleep(.45)
+        raise AssertionError(report[-950:])
+    def rewindFiles():
+        return tv.adb("shell","run-as",tv.PACKAGE,"ls","-1","cache/live-rewind").strip()
+    def cleared():
+        for _ in range(20):
+            if not rewindFiles():return
+            time.sleep(.25)
+        raise AssertionError("Old rewind folder retained")
+    currentFolder=rewindFiles()
+    assert currentFolder and " " not in currentFolder and "\n" not in currentFolder
+    # Open live controls, pause and browse the same channel in the guide.
+    key("DPAD_CENTER","DPAD_LEFT","DPAD_LEFT","DPAD_CENTER")
+    tune,available,_,pausedPosition=rewindSample(True,minimum=2100)
+    assert available>290000
+    photo("paused")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    waitFor("Visible: Full screen")
+    _,_,_,inGuide=rewindSample(True,guide=True,after=available+3200)
+    assert abs(pausedPosition-inGuide)<1000
+    photo("guide-paused")
+    key("DPAD_CENTER")
+    same,_,_,returned=rewindSample(True,after=available+3200)
+    assert same==tune and abs(returned-pausedPosition)<1000 and currentFolder==rewindFiles()
+    key("DPAD_LEFT");rewindSample(True,scan=True);key("BACK")
+    _,_,_,cancelled=rewindSample(True)
+    assert abs(cancelled-pausedPosition)<1000
+    # Step back twice, forward once, then confirm. Playback must restart behind live.
+    key("DPAD_LEFT","DPAD_LEFT","DPAD_RIGHT")
+    rewindSample(True,scan=True);photo("rewind-step");key("DPAD_CENTER")
+    _,_,lag,replayed=rewindSample(False,minimum=13000)
+    assert replayed<pausedPosition-3500
+    key("DPAD_CENTER");photo("replay")
+    key("DPAD_LEFT","DPAD_CENTER")
+    _,_,_,atLive=rewindSample(False,maximum=1500)
+    assert atLive>replayed+9000 and currentFolder==rewindFiles()
+    time.sleep(.75);photo("go-live");key("BACK")
+    print("Rewind remote checks passed",tune,available,lag,atLive,flush=True)
     # A longer manifest interruption exhausts the recorder retry budget.
     probe["outage"]=3
     waitFor("Direct HLS pos=")
-    time.sleep(34)
+    cleared();time.sleep(34)
     lines=probeLogs()
     direct=re.findall(r"Direct HLS pos=(\d+) buffer=(\d+) frames=(-?\d+) stalls=(\d+) retries=(\d+)",lines)
     print("Fallback check",direct[:1],direct[-1:],[l for l in lines.splitlines() if "action=" in l or "first frame ms=" in l])
@@ -218,6 +267,22 @@ try:
     key("BACK","BACK")
     tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
     time.sleep(1)
+    # New channel starts with an empty history. Exit and switching both release the files.
+    def newLive():
+        tv.adb("logcat","-c")
+        probe.update(start=None,outage=0,misses=0,delays=0)
+        key("F8");waitFor("HLS rewind pos=")
+        _,length,_,_=rewindSample(False)
+        assert length<12000 and currentFolder!=rewindFiles()
+    newLive()
+    tv.adb("logcat","-c")
+    key("DPAD_UP");waitFor("Direct stream pos=");cleared()
+    tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
+    time.sleep(1)
+    newLive()
+    tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
+    cleared()
+    print("Rewind cleanup passed on fallback, channel switch and exit")
     key("F9")
     tv.adb("shell","am","force-stop",tv.PACKAGE)
     print(tv.adb("shell","am","start","-W","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity"))
@@ -234,6 +299,7 @@ try:
 except Exception:
     print([ln for ln in tv.adb("shell","dumpsys","window","windows").splitlines() if "mCurrentFocus=" in ln or "Window #" in ln][:12])
     print(tv.adb("logcat","-d","-s","StreamNovaTune:I","StreamNovaProbe:I")[-1200:])
+    print(tv.adb("logcat","-d","-s","RewindCheck:I")[-1200:])
     photo("check");print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1400:])
     print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-5000:])
     raise

@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.view.KeyEvent;
 import android.widget.SeekBar;
 
-/** Wall-clock axis. Dim track is programme time, red track is retained video. */
+/** Use the retained range for replay and programme progress for live-only channels. */
 final class ProgrammeBar extends SeekBar {
     interface Choose {void time(long clock);}
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,7 +37,10 @@ final class ProgrammeBar extends SeekBar {
         float y=getHeight()/2f,d=getResources().getDisplayMetrics().density;
         ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(4*d);ink.setColor(0x77ffffff);
         c.drawLine(getPaddingLeft(),y,getWidth()-getPaddingRight(),y,ink);
-        if(isEnabled()&&last>=axisStart&&first<=axisEnd){ink.setColor(0xffff2345);c.drawLine(x(first),y,x(last),y,ink);}
+        if(isEnabled()){
+            ink.setColor(0xffff2345);c.drawLine(x(first),y,x(position),y,ink);
+            c.drawCircle(x(last),y,4*d,ink);
+        }
         ink.setColor(0x51ff2847);c.drawCircle(x(position),y,(hasFocus()?11:8)*d,ink);ink.setColor(0xffffffff);c.drawCircle(x(position),y,(hasFocus()?7:5)*d,ink);
     }
     @Override public boolean onKeyDown(int key,KeyEvent e){

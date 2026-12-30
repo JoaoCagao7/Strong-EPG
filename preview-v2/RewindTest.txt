@@ -1,0 +1,97 @@
+package net.streamnova.tv;
+import com.sun.net.httpserver.HttpServer;
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.util.concurrent.atomic.*;
+
+public class RewindTest {
+    static void ok(boolean value){if(!value)throw new AssertionError();}
+    static final class Space extends File {
+        volatile boolean low;
+        Space(File p){super(p,"current");}
+        public long getUsableSpace(){return low?130L<<20:1024L<<20;}
+    }
+    static void waitUntil(java.util.function.BooleanSupplier condition)throws Exception{
+        long end=System.nanoTime()+8_000_000_000L;
+        while(!condition.getAsBoolean()&&System.nanoTime()<end)Thread.sleep(15);
+        ok(condition.getAsBoolean());
+    }
+    static void timeline(){
+        RewindWindow clock=new RewindWindow();
+        ok(clock.read(10000,24000,0,10000,34000,0)==null);
+        clock.begin(12000,1000);
+        RewindWindow.Range w=clock.read(10000,24000,2000,10000,34000,1000);
+        ok(w.available()==0&&w.offset(-1000)==2000);
+        clock.begin(14000,6000);
+        w=clock.read(10000,39000,7000,10000,34000,11000);
+        ok(w.available()==10000&&w.lag(w.position)==5000&&w.offset(Long.MAX_VALUE)==12000);
+        ok(w.status(w.position).equals("0:05 behind live")&&w.status(w.live).equals("Live"));
+        // A long pause, a media playlist slide and a disk eviction while paused.
+        w=clock.read(22000,50000,0,26000,60000,66000);
+        ok(w.first==26000&&w.live==60000&&w.offset(17000)==4000&&w.offset(90000)==38000);
+        SeekSession seek=new SeekSession();
+        seek.target=w.live;seek.move(-1,0,10000,w.first,w.live);
+        ok(seek.at(0,w.first,w.live)==50000);
+        seek.move(-1,24,10000,w.first,w.live);
+        ok(seek.at(0,w.first,w.live)==w.first);
+        seek.move(1,24,10000,w.first,w.live);
+        ok(seek.at(0,w.first,w.live)==w.live);
+        clock.clear();ok(clock.read(22000,50000,0,26000,60000,68000)==null);
+        ok(RewindWindow.format(3600000).equals("1:00:00"));
+    }
+    static void rolling(int minutes,boolean unsupported)throws Exception{
+        HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        AtomicInteger top=new AtomicInteger();
+        server.createContext("/",e->{
+            String body=e.getRequestURI().getPath();
+            if(body.equals("/index")){
+                StringBuilder list=new StringBuilder("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:0\n");
+                for(int i=0;i<=top.get();i++)list.append("#EXTINF:60,\n/"+i+".ts\n");
+                if(unsupported)list.append("#EXT-X-ENDLIST\n");
+                body=list.toString();
+            }
+            byte[] data=body.getBytes();
+            e.sendResponseHeaders(200,data.length);
+            try(OutputStream out=e.getResponseBody()){out.write(data);}
+        });
+        File parent=Files.createTempDirectory("rewind").toFile();
+        Space dir=new Space(parent);
+        AtomicLong first=new AtomicLong();
+        AtomicBoolean failed=new AtomicBoolean();
+        LiveBuffer b=new LiveBuffer(dir,new URL("http://127.0.0.1:"+server.getAddress().getPort()+"/index"),minutes,
+                new ProviderRoute(()->new ProviderRoute.Network(0,false)),new LiveBuffer.Listener(){
+                    public void ready(File f,long from){first.set(from);}
+                    public void unavailable(){failed.set(true);}
+                });
+        server.start();
+        try{
+            b.start();
+            if(unsupported){
+                waitUntil(failed::get);ok(first.get()==0&&!b.lowSpace()&&b.saved()==null);
+            }else{
+                waitUntil(()->b.saved()!=null);
+                top.set(minutes+2);
+                waitUntil(()->b.saved()!=null&&b.saved().end==first.get()+(minutes+3)*60000L);
+                LiveBuffer.Saved s=b.saved();
+                ok(s.end-s.first==minutes*60000L&&s.first==first.get()+180000L&&s.bytes>0);
+                ok(!new File(dir,"2.ts").exists()&&new File(dir,"3.ts").exists());
+                try(LiveBuffer.Cursor cursor=b.cursor(new File(dir,"3.ts"),0)){
+                    byte[] data=new byte[16];
+                    ok(cursor.read(data,0,16)==5&&data[1]=='3');
+                }
+                if(minutes==30){
+                    dir.low=true;top.incrementAndGet();waitUntil(failed::get);
+                    ok(b.lowSpace()&&b.saved()==null);
+                }
+            }
+        }finally{b.close();server.stop(0);}
+        waitUntil(()->!dir.exists());ok(b.saved()==null);ok(parent.delete());
+    }
+    public static void main(String[] args)throws Exception{
+        timeline();
+        for(int minutes:new int[]{10,30,60})rolling(minutes,false);
+        rolling(10,true);
+        System.out.println("Rewind tests passed for 10/30/60 min, pause expiry, seek limits, low space, unsupported playlist and cleanup");
+    }
+}

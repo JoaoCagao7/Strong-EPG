@@ -791,7 +791,7 @@ public final class MainActivity extends Activity {
                 choice(options,"Picture size","picture_mode",new String[]{"Fit","Zoom","Stretch"},null,0);
             }
             if(tab!=7)choice(options,"Multiview quality","multiview_quality",GridPolicy.NAMES,null,0);
-            options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Live rewind uses up to 512 MB. Changing channels clears the buffer.",14,MUTED,false));
+            options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Up to 512 MB per channel. Changing channels clears rewind.",14,MUTED,false));
         }else if(tab==6){
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             for(String section:new String[]{"Movies","Series"})

@@ -9,7 +9,7 @@ final class LiveHealth {
     enum Reason {
         OPEN("Slow start"), STARVED("Buffer empty"), FROZEN("Playback stopped advancing"),
         VIDEO("Picture stopped advancing"), ENDED("Stream ended"), SOURCE("Source error"),
-        WINDOW("Rewind window expired"), RECORDER("Rewind unavailable");
+        WINDOW("Rewind window expired"), RECORDER("Rewind unavailable"), SPACE("Low storage");
         final String text;
         Reason(String text){this.text=text;}
     }
