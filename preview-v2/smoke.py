@@ -10,8 +10,8 @@ class Demo(tv.Fixture):
         if url.path=="/demo.mp4":
             data=(Path(__file__).parent/"test-pattern.mp4").read_bytes()
             self.send_response(200);self.send_header("Content-Type","video/mp4");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
-        if url.path in ("/demo/1","/demo/2","/demo/3"):
-            file=["collection_1.webp","collection_2.webp","art/F1/formula-one.webp"][int(url.path[-1])-1]
+        if url.path in ("/demo/1","/demo/2","/demo/3","/demo/4","/demo/5","/demo/6","/demo/7"):
+            file=["collection_1.webp","collection_2.webp","art/F1/formula-one.webp","collection_0.webp","collection_2.webp","collection_1.webp","art/F1/formula-one.webp"][int(url.path[-1])-1]
             body=(Path(__file__).parent/file).read_bytes()
             self.send_response(200);self.send_header("Content-Type","image/webp");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
         if url.path=="/art/EPL/manchester-united.webp":
@@ -23,7 +23,9 @@ class Demo(tv.Fixture):
         titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
         if name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
-            data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<3 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
+            if name=="get_vod_streams":
+                titles.extend("Test feature %05d (%04d) %s"%(i,1984+i%42,"HD" if i%3==0 else "") for i in range(len(titles),39000))
+            data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<7 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
         else:data={}
         body=json.dumps(data).encode()
         self.send_response(200);self.send_header("Content-type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
@@ -56,7 +58,7 @@ try:
     see("Man United vs Chelsea");time.sleep(3);photo("home")
     key("DPAD_LEFT");photo("navigation")
     key("DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
-    see("Browse all");time.sleep(3);photo("movies")
+    see("Browse all");tv.visible("Recommended for you","Recently added",timeout=60);time.sleep(1);photo("movies")
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
@@ -77,7 +79,7 @@ try:
     key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");see("TV guide")
     print("Design preview smoke passed")
 except Exception:
-    photo("check")
+    photo("check");print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1400:])
     print(tv.adb("logcat","-d","-s","AndroidRuntime:E")[-5000:])
     raise
 finally:server.shutdown()

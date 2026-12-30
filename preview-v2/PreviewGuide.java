@@ -52,12 +52,12 @@ final class PreviewGuide extends TvDesign {
             stationArt.setImageDrawable(null);ChannelArt.load(station.logo,stationArt);
             stationText.setText(station.display+"    •    OK to preview");
         }
-        headline.setText(programme==null?"No listing":SportsListing.label(programme.title,programme.subtitle,programme.description));
+        headline.setText(programme==null?station.display:SportsListing.label(programme.title,programme.subtitle,programme.description));
         selectedStart=programme==null?0:programme.start;
         selectedEnd=programme==null?0:programme.end;
         String range=programme==null?"":time(selectedStart)+" – "+time(selectedEnd);
         timing.setText(station.display+"   •   "+(range.isEmpty()?time(timeFocus):range));
-        detail.setText(programme==null?"No programme listed":programme.description);
+        detail.setText(programme==null?"Programme information unavailable":programme.description);
         progress();
     }
     private void jump(long when) {
@@ -132,7 +132,7 @@ final class PreviewGuide extends TvDesign {
         groups=host.guideGroups();
         select(category,channel,mini);
         root=column();
-        root.setBackground(Glass.night());
+        if(mini)root.setBackground(Glass.ambient(context));
         root.setPadding(dp(17),dp(8),dp(17),dp(8));
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View v){root.post(progressTick);}
@@ -304,7 +304,7 @@ final class PreviewGuide extends TvDesign {
         return true;
     }
     void tool(LinearLayout bar,String name,int width,Runnable run,boolean enabled){
-        View v=action(name,run);v.setEnabled(enabled);v.setFocusable(enabled);v.setAlpha(enabled?1f:.35f);item(bar,v,width,36);
+        TextView v=action(name,run);Glass.pill(v,false);v.setEnabled(enabled);v.setFocusable(enabled);v.setAlpha(enabled?1f:.35f);item(bar,v,width,36);
     }
     private boolean stationColumn;
     private void edge(View view,int index,boolean station,long from,long until){
@@ -373,20 +373,22 @@ final class PreviewGuide extends TvDesign {
         root.removeAllViews();
         LinearLayout top=new LinearLayout(context);
         root.addView(top,-1,dp(174));
+        LinearLayout copy=column();
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
         if(mini)top.addView(new Space(context),dp(324),-1);
         else{
             FrameLayout banner=new FrameLayout(context);
             banner.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BL_TR,
                 new int[]{0xff0b0b0e,0xff211e23,0xff400d1b}));
             banner.setBackground(Glass.pane(context));banner.setClipToOutline(true);stationArt=new ImageView(context);stationArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ImageView stage=new ImageView(context);stage.setImageResource(R.drawable.collection_0);
+            stage.setScaleType(ImageView.ScaleType.CENTER_CROP);stage.setAlpha(.37f);banner.addView(stage,-1,-1);
             stationArt.setPadding(dp(16),dp(7),dp(16),dp(35));banner.addView(stationArt,-1,-1);
             stationText=label("Select a channel to preview",13,WHITE,true);stationText.setGravity(Gravity.CENTER);
             stationText.setSingleLine();banner.addView(stationText,new FrameLayout.LayoutParams(-1,dp(34),Gravity.BOTTOM));
-            top.addView(banner,dp(288),dp(162));top.addView(new Space(context),dp(19),-1);
+            top.addView(new Space(context),dp(19),-1);top.addView(banner,dp(288),dp(162));
         }
-        LinearLayout copy=column();
-        copy.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(copy,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout heading=new LinearLayout(context);
         TextView category=label("LIVE TV    /    "+groups.get(groupIndex(filter)).name+"  ("+channels.size()+")",13,ICE,true);
         category.setSingleLine();heading.addView(category,new LinearLayout.LayoutParams(0,dp(27),1));
@@ -394,7 +396,7 @@ final class PreviewGuide extends TvDesign {
             TextClock now=new TextClock(context);now.setTextSize(14);now.setTextColor(WHITE);heading.addView(now);
         }
         copy.addView(heading);
-        headline=label(loading?"Loading listings…":"TV guide",24,WHITE,true);
+        headline=label(loading?"Loading listings…":"TV guide",29,WHITE,true);
         headline.setSingleLine();
         copy.addView(headline);
         timing=label("",14,ICE,true);timing.setSingleLine();copy.addView(timing);

@@ -40,6 +40,8 @@ final class MediaCategories extends TvDesign {
             }
         };
         browseButton=action("Browse all",this::browse);
+        root.setBackground(Glass.surface(context,0x902d2c35,0x880c0a11,0x40ffffff,28));
+        root.setPadding(dp(4),dp(4),dp(4),dp(4));Glass.pill(browseButton,false);
         browseButton.setId(View.generateViewId());browseButton.setFocusableInTouchMode(true);
         root.addView(browseButton,dp(105),-1);
         strip=new RecyclerView(activity);
@@ -118,13 +120,9 @@ final class MediaCategories extends TvDesign {
         boolean highlighted=strip.hasFocus()&&cursor==index;
         boolean active=selected.equals(categories.get(index).id);
         text.setSelected(active);
-        text.setTextColor(active||highlighted?WHITE:MIST);
-        android.graphics.drawable.Drawable base=shape(highlighted?0xff91152b:active?0x66a0122b:0,highlighted?Glass.RED:0);
-        if(active){
-            android.graphics.drawable.LayerDrawable bg=new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base,shape(0xffed173b,0)});
-            bg.setLayerInset(1,dp(13),dp(35),dp(13),dp(1));text.setBackground(bg);
-        }else text.setBackground(base);
+        text.setTextColor(highlighted?INK:active?WHITE:MIST);
+        text.setBackground(highlighted?Glass.surface(context,WHITE,0xffe7e6e8,WHITE,24):
+            active?Glass.surface(context,0xc59b1a38,0x9d521424,Glass.RED,24):null);
     }
     private final class Chip extends RecyclerView.ViewHolder{
         final TextView text;

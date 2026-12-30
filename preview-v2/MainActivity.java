@@ -422,7 +422,7 @@ public final class MainActivity extends Activity {
                 super.requestChildFocus(child,focused);
                 if(child==body&&rail!=null)rail.track(null,focused);
             }
-        };shell.setBackgroundColor(TvDesign.INK);
+        };shell.setBackground(Glass.ambient(this));
         FrameLayout.LayoutParams area=new FrameLayout.LayoutParams(-1,-1);area.leftMargin=dp(70);shell.addView(body,area);
         if(screen!=Screen.LIVE&&screen!=Screen.SPORTS&&preferences.getBoolean("clock",true)){
             TextClock clock=new TextClock(this);clock.setTextSize(14);clock.setTextColor(WHITE);
@@ -724,10 +724,14 @@ public final class MainActivity extends Activity {
     private void settings(int tab){settings(tab,-1);}
     private void settings(int tab,int restoreRow){
         screen=Screen.SETTINGS;settingsTab=tab;status=null;manageRequest++;
-        TvDesign ui=new TvDesign(this);LinearLayout page=vertical();page.setBackground(Glass.night());page.setPadding(dp(25),dp(8),dp(25),dp(10));
-        page.addView(ui.label("Settings",30,WHITE,true),-1,dp(54));
+        TvDesign ui=new TvDesign(this);LinearLayout page=vertical();page.setPadding(dp(25),dp(8),dp(25),dp(10));
+        LinearLayout brandRow=new LinearLayout(this);brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        brandRow.setPadding(0,0,dp(105),0);
+        brandRow.addView(ui.wordmark(16),new LinearLayout.LayoutParams(0,-1,1));
+        profileBadge(brandRow);page.addView(brandRow,-1,dp(36));
+        page.addView(ui.label("Settings",34,WHITE,true),-1,dp(62));
         LinearLayout split=new LinearLayout(this);page.addView(split,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout menu=vertical();ScrollView side=new ScrollView(this);side.setBackground(Glass.pane(this));side.setPadding(dp(7),dp(8),dp(7),dp(8));side.setVerticalScrollBarEnabled(false);side.addView(menu);split.addView(side,dp(238),-1);
+        LinearLayout menu=vertical();ScrollView side=new ScrollView(this);side.setPadding(dp(7),dp(8),dp(7),dp(8));side.setVerticalScrollBarEnabled(false);side.addView(menu);split.addView(side,dp(238),-1);
         View divider=new View(this);divider.setBackgroundColor(0);split.addView(divider,dp(1),-1);
         LinearLayout options=vertical();options.setPadding(dp(24),dp(5),dp(12),dp(18));
         ScrollView detail=new ScrollView(this);detail.addView(options);split.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
@@ -736,8 +740,8 @@ public final class MainActivity extends Activity {
         for(int pos:new int[]{3,6,12,7,1,4,0,2,5,8,9,10,11}){
             TextView link=ui.action(tabs[pos],()->settings(pos));links[pos]=link;
             link.setGravity(Gravity.CENTER_VERTICAL);link.setPadding(dp(14),0,0,0);
-            ui.focus(link,pos==tab?0x77401220:0);if(pos==tab)link.setTextColor(0xffff8997);
-            menu.addView(link,margins(222,36,2));
+            Glass.pill(link,pos==tab);
+            menu.addView(link,margins(222,40,4));
         }
         options.addView(ui.label(tabs[tab],23,WHITE,true),-1,dp(46));
         String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Set movie and series defaults. You can still switch tracks during playback.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
@@ -809,6 +813,14 @@ public final class MainActivity extends Activity {
             options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
             options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
                 VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+        }
+        for(int i=0;i<options.getChildCount();i++){
+            View opt=options.getChildAt(i);
+            if(opt instanceof TextView&&opt.isClickable()){
+                TextView btn=(TextView)opt;Glass.pill(btn,false);
+                btn.setGravity(Gravity.CENTER_VERTICAL);btn.setPadding(dp(21),0,dp(18),0);
+                btn.setContentDescription(btn.getText());btn.setText(btn.getText()+"    ›");
+            }
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.

@@ -31,10 +31,21 @@ final class Avatar extends Drawable {
         circle.set(x-r,y-r,x+r,y+r);
         mask.reset();mask.addOval(circle,Path.Direction.CW);
     }
+    private boolean selected;
+    void highlight(boolean on){selected=on;invalidateSelf();}
     public void draw(Canvas c){
         c.save();c.clipPath(mask);c.drawBitmap(bitmap,src,circle,paint);c.restore();
         paint.setStyle(Paint.Style.STROKE);paint.setColor(0x65ffffff);
         paint.setStrokeWidth(Math.max(1,circle.width()*.012f));c.drawOval(circle,paint);
+        if(selected){
+            float r=circle.width()*.5f;
+            paint.setColor(0x99ff1430);paint.setStrokeWidth(.18f*r);
+            c.drawCircle(circle.centerX(),circle.centerY(),.91f*r,paint);
+            paint.setColor(Glass.RED);paint.setStrokeWidth(.09f*r);
+            c.drawCircle(circle.centerX(),circle.centerY(),.95f*r,paint);
+            paint.setColor(Color.WHITE);paint.setStrokeWidth(.035f*r);
+            c.drawCircle(circle.centerX(),circle.centerY(),.946f*r,paint);
+        }
         paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);
     }
     public void setAlpha(int a){paint.setAlpha(a);}

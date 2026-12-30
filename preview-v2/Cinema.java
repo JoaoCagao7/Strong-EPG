@@ -112,8 +112,9 @@ final class Cinema extends TvDesign {
         boolean resume=history.position(mediaKey(e))>0;
         String episode=e.type.equals("Series")?history.episodeLabel(e.key()):"";
         if(resume||e.type.equals("Movie"))
-            item(row,primary(resume?("▶  Resume "+episode).trim():"▶  Play",play),episode.isEmpty()?106:178,35);
-        item(row,action(e.type.equals("Movie")?"Movie details":"Choose season",details),141,35);
+            item(row,primary(resume?("▶  Resume "+episode).trim():"▶  Play",play),episode.isEmpty()?106:178,38);
+        TextView more=action(e.type.equals("Movie")?"Movie details":"Choose season",details);
+        Glass.pill(more,false);item(row,more,151,38);
         copy.addView(row);
         if(resume)copy.addView(meter(history.percent(mediaKey(e))),dp(episode.isEmpty()?106:178),dp(6));
         return hero;

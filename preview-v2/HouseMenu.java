@@ -64,7 +64,8 @@ final class HouseMenu {
         panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER_VERTICAL);
         int pad=Math.max(dp(30),(host.getResources().getDisplayMetrics().widthPixels-dp(660))/2);
         panel.setPadding(pad,dp(26),pad,dp(26));scroll.addView(panel);
-        FrameLayout backplate=Glass.backdrop(host);backplate.addView(scroll,-1,-1);
+        FrameLayout backplate=new FrameLayout(host);backplate.setBackground(Glass.ambient(host));
+        scroll.setBackgroundColor(0);backplate.addView(scroll,-1,-1);
         dialog.setContentView(backplate);Glass.entrance(panel);
         boolean portraits=title.startsWith("Who")||title.contains("profile")&& !title.startsWith("Profiles");
         LinearLayout brand=new TvDesign(host).wordmark(18);
@@ -235,11 +236,11 @@ final class HouseMenu {
                     try{home.confirm(id);enter();}catch(Exception e){toast("Could not select profile.");}
                 });
                 b.setGravity(Gravity.CENTER);b.setMaxLines(1);b.setTextSize(18);b.setPadding(0,dp(6),0,dp(6));
-                b.setCompoundDrawables(null,new Avatar(host,icon,side),null,null);
+                Avatar face=new Avatar(host,icon,side);b.setCompoundDrawables(null,face,null,null);
                 b.setCompoundDrawablePadding(dp(11));b.setBackground(null);
                 b.setTextColor(0xffcbc8cd);b.setOnFocusChangeListener((v,f)->{
                     b.setTextColor(f?0xffffffff:0xffcbc8cd);
-                    b.setBackground(f?Glass.surface(host,0x20ff4862,0x55a70b2d,Glass.RED,26):null);
+                    face.highlight(f);b.invalidate();
                 });ui.spotlight(b);
                 LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(dp(side+9),dp(side+58));
                 cell.setMargins(dp(4),0,dp(4),0);people.addView(b,cell);
@@ -249,6 +250,7 @@ final class HouseMenu {
                 LinearLayout manage=new LinearLayout(host);manage.setGravity(Gravity.CENTER);panel.addView(manage,-1,dp(52));
                 if(ids.size()<TvHouse.MAX)ui.item(manage,ui.action("+   Add profile",()->edit(null,false,false)),161,39);
                 ui.item(manage,ui.action("Edit my profile",()->edit(home.selected(),false,false)),161,39);
+                for(int i=0;i<manage.getChildCount();i++)Glass.pill((TextView)manage.getChildAt(i),false);
             }
             present(first);
         }catch(Exception e){failed("Could not read profiles.");}

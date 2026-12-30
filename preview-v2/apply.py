@@ -69,7 +69,7 @@ change(house,'group.optInt("avatar",0)','group.optInt("portrait",group.optInt("a
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
     code="""if(menu==null||rows==null||rows.channels.isEmpty())return false;
-        if(key==140){
+        if(key==android.view.KeyEvent.KEYCODE_F9){
             try{
                 String previous=menu.home.selected();
                 if(menu.home.profiles().length()==1){
@@ -81,12 +81,12 @@ for variant in ['debug','release']:
                 menu.picker();return true;
             }catch(Exception e){throw new RuntimeException(e);}
         }
-        if(key!=138&&key!=139)return false;
+        if(key!=android.view.KeyEvent.KEYCODE_F7&&key!=android.view.KeyEvent.KEYCODE_F8)return false;
         MainActivity.playerHost=new java.lang.ref.WeakReference<>(host);
         android.content.Intent launch=new android.content.Intent(host,PlayerActivity.class);
         launch.putExtra("url","http://127.0.0.1:18888/demo.mp4");
-        launch.putExtra("channel",key==138?"Beyond the Grid":"Trackside HD");
+        launch.putExtra("channel",key==android.view.KeyEvent.KEYCODE_F7?"Beyond the Grid":"Trackside HD");
         launch.putExtra("channel_id",rows.channels.get(0).id);
-        launch.putExtra("vod",key==138);host.startActivity(launch);return true;
+        launch.putExtra("vod",key==android.view.KeyEvent.KEYCODE_F7);host.startActivity(launch);return true;
     """ if variant=='debug' else ''
     (folder/'DockFixture.java').write_text('package net.streamnova.tv; final class DockFixture {static boolean handle(MainActivity host,int key,HouseMenu menu,Models.Lineup rows){'+(code or 'return false;')+'}}')

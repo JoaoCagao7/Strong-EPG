@@ -178,7 +178,7 @@ final class PreviewHome extends TvDesign {
                 return true;
             }
         };
-        page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(INK);
+        page.setOrientation(LinearLayout.VERTICAL);
         int height=context.getResources().getConfiguration().screenHeightDp;
         page.addView(hero,-1,dp(Math.max(247,Math.round(height*(unfinished.isEmpty()?.55f:.60f)))));
         ScrollView viewport=new ScrollView(context);
@@ -207,7 +207,7 @@ final class PreviewHome extends TvDesign {
         play.addState(new int[]{},Glass.surface(context,0xe92c262e,0xce17161b,0x63ffffff,24));
         cta.setBackground(play);
         cta.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);cta.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{INK,WHITE}));cta.setFocusableInTouchMode(true);spotlight(cta);item(buttons,cta,148,38);
-        item(buttons,action("Search",host::openSearch),96,38);
+        TextView search=action("Search",host::openSearch);Glass.pill(search,false);item(buttons,search,96,38);
         for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setOnFocusChangeListener((v,on)->{
             if(on)viewport.smoothScrollTo(0,0);
         });
@@ -287,7 +287,7 @@ final class PreviewHome extends TvDesign {
         ImageView picture=new ImageView(context);picture.setScaleType(channel?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
         int colour=COLOURS[list.indexOfChild(box)%COLOURS.length];
         GradientDrawable panel=new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{colour,0xff131217});
-        panel.setCornerRadius(dp(10));picture.setBackground(panel);picture.setClipToOutline(true);
+        panel.setCornerRadius(dp(19));picture.setBackground(panel);picture.setClipToOutline(true);
         if(channel)picture.setPadding(dp(5),dp(1),dp(5),dp(29));
         if(channel)ChannelArt.load(image,picture);
         else{

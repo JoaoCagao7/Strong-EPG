@@ -634,7 +634,7 @@ public final class PlayerActivity extends Activity {
         // Keep the same player, video surface and rewind session while browsing.
         root.addView(miniGuide.root,0,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams(ui.dp(308),ui.dp(173));
-        panel.setMargins(ui.dp(17),ui.dp(8),0,0);
+        panel.gravity=Gravity.TOP|Gravity.RIGHT;panel.setMargins(0,ui.dp(8),ui.dp(17),0);
         playerView.setLayoutParams(panel);
         playerView.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         playerView.setFocusable(false);
@@ -780,13 +780,13 @@ public final class PlayerActivity extends Activity {
             ui.item(actions,ui.action("Episodes",()->{if(host.library!=null)host.library.chooseEpisode(this);}),95,40);
         if(getIntent().hasExtra("recap_end")){
             recapAction=ui.action("Skip recap",this::skipRecap);ui.item(actions,recapAction,121,40);
-            recapChip=ui.primary("Skip recap",this::skipRecap);
+            recapChip=new TvDesign(this).primary("Skip recap",this::skipRecap);
             FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(ui.dp(132),ui.dp(44),Gravity.BOTTOM|Gravity.END);
             pos.setMargins(0,0,ui.dp(26),ui.dp(32));root.addView(recapChip,pos);updateRecap();
         }
         if(getIntent().hasExtra("next_episode")){
             ui.item(actions,ui.action("Next episode",this::nextEpisode),122,40);
-            nextChip=ui.primary("Next episode   ▶",this::nextEpisode);
+            nextChip=new TvDesign(this).primary("Next episode   ▶",this::nextEpisode);
             FrameLayout.LayoutParams chip=new FrameLayout.LayoutParams(ui.dp(158),ui.dp(44),Gravity.BOTTOM|Gravity.END);
             chip.setMargins(0,0,ui.dp(26),ui.dp(32));
             nextChip.setVisibility(View.GONE);root.addView(nextChip,chip);

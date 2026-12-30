@@ -131,8 +131,18 @@ final class LibraryPage extends TvDesign {
             fallback.setPadding(dp(7),dp(5),dp(7),dp(5));
             frame.addView(fallback,-1,-1);
             ImageView img=new ImageView(context);img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            frame.addView(img,-1,-1);ChannelArt.load(title.art,img);
-            card.addView(frame,-1,dp(Math.round(width*1.43f)));
+            boolean wide=lane.getChildCount()==0;
+            String art=wide?title.image():title.art;
+            frame.addView(img,-1,-1);ChannelArt.load(art,img);
+            if(wide&&art!=null&&!art.isEmpty()){
+                TextView caption=label(title.name,21,WHITE,true);
+                caption.setGravity(Gravity.BOTTOM|Gravity.START);caption.setMaxLines(2);
+                caption.setPadding(dp(15),dp(6),dp(13),dp(12));
+                caption.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xee07080c,0x0007080c}));
+                frame.addView(caption,new FrameLayout.LayoutParams(-1,dp(89),Gravity.BOTTOM));
+            }
+            card.addView(frame,-1,dp(Math.round(width*1.36f)));
             card.setContentDescription(heading+", "+title.name);
             card.setOnClickListener(v->select(title));attachMenu(card,title,false);
             card.setOnFocusChangeListener((v,on)->{if(on)feature(title);});
@@ -141,7 +151,7 @@ final class LibraryPage extends TvDesign {
                 if(key!=KeyEvent.KEYCODE_DPAD_UP)return false;
                 if(event.getAction()==KeyEvent.ACTION_DOWN)rail.focusSelected();return true;
             });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(width),-2);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(wide?Math.round(width*2.4f):width),-2);
             lp.rightMargin=dp(8);lane.addView(card,lp);
             if(lane.getChildCount()==limit)break;
         }
@@ -287,7 +297,7 @@ final class LibraryPage extends TvDesign {
     }
     View open(String mode){
         section=mode;query="";
-        root=column();root.setBackground(Glass.night());root.setPadding(dp(14),0,dp(15),0);
+        root=column();root.setPadding(dp(14),0,dp(15),0);
         columns=mode.equals("Search")?3:7;if(!mode.equals("Search"))collection="Discover";
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
         input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
@@ -295,7 +305,7 @@ final class LibraryPage extends TvDesign {
         LinearLayout results=root;
         if(mode.equals("Search")){
             root.setPadding(dp(19),0,dp(19),0);
-            root.addView(label("Search",27,WHITE,true),-1,dp(58));
+            root.addView(wordmark(16),-1,dp(44));root.addView(label("Search",34,WHITE,true),-1,dp(62));
             LinearLayout split=new LinearLayout(context);root.addView(split,new LinearLayout.LayoutParams(-1,0,1));
             prepareSearch("Movie");
             prepareSearch("Series");
@@ -344,7 +354,7 @@ final class LibraryPage extends TvDesign {
                 if(input.length()>0)input.setText("");
                 selectedGroup=shelf.isEmpty()?id:"";collection=shelf;search();
             },this::focusPosters,featured);
-            root.addView(rail.root,-1,dp(38));
+            root.addView(rail.root,-1,dp(44));
         }else results.addView(status,-1,dp(32));
         if(rail!=null){
             deck=new ScrollView(context);deck.setVerticalScrollBarEnabled(false);
@@ -391,8 +401,8 @@ final class LibraryPage extends TvDesign {
         search();if(rail!=null)root.post(rail::initialFocus);else root.post(input::requestFocus);return root;
     }
     private void focusPosters(){
-        if(matches.isEmpty()){return;}
         if(deck!=null&&deck.isShown()&&firstCard!=null){firstCard.requestFocus();return;}
+        if(matches.isEmpty())return;
         ((RemoteGrid)grid).go(1);
     }
     private List<Entry> library(String type)throws Exception{
@@ -661,7 +671,7 @@ final class LibraryPage extends TvDesign {
                 try{
                     List<Entry> data=library(type);
                     if(firstLoad){
-                        android.util.Log.i("StreamNovaMovies","Catalogue ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
+                        android.util.Log.i("StreamNovaMovies",section+" count="+data.size()+" catalogue ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
                         ArrayList<Entry> lead=new ArrayList<>();
                         for(Entry item:data){
                             if(item.safe()&&!prefs.get(type).hidden(item.category))lead.add(item);
@@ -674,7 +684,7 @@ final class LibraryPage extends TvDesign {
                                 addShelf("Explore "+section.toLowerCase(Locale.ROOT),lead,new HashSet<>());
                                 grid.setVisibility(View.GONE);deck.setVisibility(View.VISIBLE);
                             }
-                            android.util.Log.i("StreamNovaMovies","First shelf bound ms="+(android.os.SystemClock.elapsedRealtime()-started));
+                            android.util.Log.i("StreamNovaMovies",section+" first shelf bound ms="+(android.os.SystemClock.elapsedRealtime()-started));
                         });
                     }
                     for(Entry entry:data){
@@ -721,7 +731,7 @@ final class LibraryPage extends TvDesign {
                 Collections.sort(hot,(a,b)->Double.compare(a.meta.rank,b.meta.rank));
             }
             owner.runOnUiThread(()->{if(!closed&&task==generation){
-                if(firstLoad)android.util.Log.i("StreamNovaMovies","All shelves ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
+                if(firstLoad)android.util.Log.i("StreamNovaMovies",section+" all shelves ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
                 newTitles=latest;popular=ranked;trending=hot;picks=recommended;
                 if(rail!=null&&!categoriesLoaded){
                     List<Models.Category> available=groups.get(section.equals("Movies")?"Movie":"Series");

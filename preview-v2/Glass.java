@@ -17,6 +17,28 @@ final class Glass {
         if(edge!=0)d.setStroke(Math.max(1,px(c,edge==RED?1.8f:.7f)),edge);
         return d;
     }
+    // Static light pools, sized to the display. No framebuffer capture or blur.
+    static Drawable ambient(Context c){
+        float w=c.getResources().getDisplayMetrics().widthPixels;
+        GradientDrawable red=new GradientDrawable();
+        red.setColors(new int[]{0xff870021,0xff330819,0xff100b10,DARK});
+        red.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        red.setGradientCenter(.015f,1.1f);red.setGradientRadius(.52f*w);
+        GradientDrawable gleam=new GradientDrawable();
+        gleam.setColors(new int[]{0x7870464f,0x5036141c,0x00060609});
+        gleam.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        gleam.setGradientCenter(.92f,-.09f);gleam.setGradientRadius(.46f*w);
+        return new LayerDrawable(new Drawable[]{red,gleam});
+    }
+    static void pill(TextView text,boolean selected){
+        Context c=text.getContext();
+        StateListDrawable bg=new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused},surface(c,0xffffffff,0xffe4e3e7,0xffffffff,32));
+        bg.addState(new int[]{},selected?surface(c,0xb7b31d3b,0x8f701328,RED,32):
+            surface(c,0x583f4048,0x99212025,0x55ffffff,32));
+        text.setBackground(bg);
+        text.setTextColor(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_focused},{}},new int[]{0xff100f14,0xffffffff}));
+    }
     static GradientDrawable night(){
         return new GradientDrawable(GradientDrawable.Orientation.TR_BL,new int[]{0xff2d0b14,0xff100d12,DARK,DARK});
     }

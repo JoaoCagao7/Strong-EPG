@@ -235,7 +235,7 @@ final class SportPage extends TvDesign {
                 return super.dispatchKeyEvent(e);
             }
         };
-        root.setOrientation(LinearLayout.VERTICAL);root.setBackground(Glass.night());
+        root.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView strip=new HorizontalScrollView(owner);strip.setHorizontalScrollBarEnabled(false);
         strip.setBackground(Glass.surface(context,0xdd29232a,0xd7101013,0x30ffffff,17));filters=new LinearLayout(owner);filters.setPadding(dp(16),dp(3),dp(8),dp(3));strip.addView(filters);root.addView(strip,-1,dp(37));
         for(Sport sport:Sport.values()){
