@@ -91,7 +91,27 @@ for variant in ['debug','release']:
             new Models.Programme(schedule[i][2],split+45*min,base+180*min));""" if variant=="debug" else "return original;"
     liveTest='if("11".equals(id)||"12".equals(id)){intent.putExtra("url_ts","http://127.0.0.1:18888/demo.mp4");intent.removeExtra("url_hls");intent.removeExtra("url_alt_hls");intent.removeExtra("url_alt_ts");}' if variant=="debug" else ""
     sportsTest='intent.putExtra("url_ts","http://127.0.0.1:18888/demo.mp4");intent.removeExtra("url_hls");intent.removeExtra("url_alt_hls");intent.removeExtra("url_alt_ts");' if variant=="debug" else ''
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {static void liveTest(android.content.Intent intent,String id){'+liveTest+'} static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
+    # A continuously updating player has no idle accessibility snapshot.
+    # Check visible TextViews directly in the emulator, with no provider logging.
+    probe="""static void probe(android.view.View root){
+        if(root==null)return;
+        root.postDelayed(()->scan(root),450);
+        root.postDelayed(()->scan(root),1400);
+    }
+    static void scan(android.view.View v){
+        if(!v.isShown()||!v.getGlobalVisibleRect(new android.graphics.Rect()))return;
+        if(v instanceof android.widget.TextView){
+            String value=((android.widget.TextView)v).getText().toString();
+            switch(value){
+                case "Playback details": case "Recently watched": case "Hockey tonight": case "Full screen":
+                    android.util.Log.i("StreamNovaProbe","Visible: "+value);
+            }
+        }else if(v instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)v;
+            for(int k=0;k<group.getChildCount();k++)scan(group.getChildAt(k));
+        }
+    }""" if variant=="debug" else "static void probe(android.view.View root){}"
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {'+probe+' static void liveTest(android.content.Intent intent,String id){'+liveTest+'} static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     health=Path(directory)/'LiveHealthTest.java'

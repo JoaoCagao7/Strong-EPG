@@ -188,8 +188,6 @@ try:
         raise AssertionError(message+" missing "+lines[-550:])
     waitFor("HLS rewind pos=")
     key("DPAD_CENTER");time.sleep(1);photo("live-player");liveShown="Live dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
-    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
-    see("Playback details");photo("playback-details");key("BACK")
     samples=[]
     for checkpoint in (35,90,150,210,270,306):
         time.sleep(max(0,checkpoint-(time.monotonic()-probe["start"])))
@@ -200,15 +198,22 @@ try:
     assert probe["misses"]==2 and probe["delays"]==8
     assert int(samples[-1][0])>=294000 and int(samples[-1][2])>3000 and samples[-1][3:]==("0","0")
     print("Five minute HLS test passed",samples[-1], [l for l in lines.splitlines() if "first frame ms=" in l])
+    key("DPAD_CENTER","DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    waitFor("Visible: Playback details");photo("playback-details");key("BACK")
     # A longer manifest interruption exhausts the recorder retry budget.
     probe["outage"]=3
     waitFor("Direct HLS pos=")
-    time.sleep(6);print("Fallback check",probeLogs()[-720:])
+    time.sleep(34)
+    lines=probeLogs()
+    direct=re.findall(r"Direct HLS pos=(\d+) buffer=(\d+) frames=(-?\d+) stalls=(\d+) retries=(\d+)",lines)
+    print("Fallback check",direct[:1],direct[-1:],[l for l in lines.splitlines() if "action=" in l or "first frame ms=" in l])
+    assert probe["outage"]==0 and "action=DIRECT" in lines
+    assert len(direct)>=25 and int(direct[-1][2])-int(direct[0][2])>280 and direct[0][3:]==direct[-1][3:]
     key("DPAD_CENTER","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
-    see("Recently watched");photo("recent-channels")
+    waitFor("Visible: Recently watched");photo("recent-channels")
     tv.adb("logcat","-c");key("DPAD_CENTER");waitFor("Direct stream pos=")
-    key("DPAD_CENTER");see("Hockey tonight");photo("switched-live")
-    key("DPAD_CENTER");time.sleep(1);photo("guide-live");see("Full screen")
+    key("DPAD_CENTER");waitFor("Visible: Hockey tonight");photo("switched-live")
+    key("DPAD_CENTER");time.sleep(1);photo("guide-live");waitFor("Visible: Full screen")
     print("remote checks",populated,movieShown,liveShown)
     key("BACK","BACK")
     tv.adb("shell","am","start","-W","--activity-clear-top","--activity-single-top","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")

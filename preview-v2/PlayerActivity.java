@@ -300,6 +300,7 @@ public final class PlayerActivity extends Activity {
         TextView close=ui.action("Close",dialog::dismiss);Glass.pill(close,false);box.addView(close,ui.dp(110),ui.dp(35));
         dialog.setContentView(box);dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();dialog.getWindow().setLayout(ui.dp(505),-2);close.requestFocus();
+        if(BuildConfig.DEBUG)GuideFixture.probe(box);
         Runnable sample=new Runnable(){public void run(){
             if(!dialog.isShowing()||player==null||health==null)return;
             String phase=exhausted?"Stopped":pausedLive?"Paused":player.isPlaying()?"Playing":"Loading";
@@ -790,6 +791,7 @@ public final class PlayerActivity extends Activity {
         playerView.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         playerView.setFocusable(false);
         playerView.setContentDescription("Live preview • "+channelName);
+        if(BuildConfig.DEBUG)GuideFixture.probe(miniGuide.root);
     }
 
     private void fullScreen() {
@@ -852,6 +854,7 @@ public final class PlayerActivity extends Activity {
         dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels-ui.dp(54),-2);
         dialog.getWindow().setGravity(Gravity.BOTTOM);dialog.getWindow().getAttributes().y=ui.dp(23);
         row.getChildAt(0).requestFocus();
+        if(BuildConfig.DEBUG)GuideFixture.probe(column);
     }
     private void banner(MainActivity host){
         String id=getIntent().getStringExtra("channel_id");
@@ -897,6 +900,7 @@ public final class PlayerActivity extends Activity {
         banner.setContentView(box);banner.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         banner.getWindow().setGravity(Gravity.BOTTOM);banner.getWindow().setLayout(-1,-2);banner.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         banner.show();banner.getWindow().setLayout(-1,-2);open.requestFocus();Glass.entrance(box);
+        if(BuildConfig.DEBUG)GuideFixture.probe(box);
         if(BuildConfig.DEBUG)open.post(()->{if(open.isShown())android.util.Log.i("NovaRender","Live dock visible");});
     }
     private void recentFromBanner(){banner.dismiss();recent();}
