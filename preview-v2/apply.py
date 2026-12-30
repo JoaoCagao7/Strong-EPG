@@ -11,15 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20010")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.7.1'")
+change(gradle,"versionCode 53","versionCode 20011")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.8'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20011","2.0.0-preview.8","Settings and search","Manage profiles, captions and playback from Settings. Search across channels, programmes, movies and series. Use a filter to see every match."},{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
 change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
 change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
@@ -111,7 +111,11 @@ for variant in ['debug','release']:
             for(int k=0;k<group.getChildCount();k++)scan(group.getChildAt(k));
         }
     }""" if variant=="debug" else "static void probe(android.view.View root){}"
-    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {'+probe+' static void liveTest(android.content.Intent intent,String id){'+liveTest+'} static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
+    voice="""static android.content.Intent voice(){
+        return new android.content.Intent().putStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS,
+            new java.util.ArrayList<>(java.util.Arrays.asList(" ", " road ")));
+    }""" if variant=="debug" else "static android.content.Intent voice(){return null;}"
+    (folder/'GuideFixture.java').write_text('package net.streamnova.tv; final class GuideFixture {'+voice+probe+' static void liveTest(android.content.Intent intent,String id){'+liveTest+'} static void sportPlayer(android.content.Intent intent){'+sportsTest+'} static void prepare(SportPage.Index index,Models.Lineup source){'+demo+'} static void history(WatchHistory h,MainActivity host){'+watched+'} static java.util.List<Models.Programme> listings(Models.Channel ch, java.util.List<Models.Programme> original){'+listings+'}}')
 import subprocess,tempfile
 with tempfile.TemporaryDirectory() as directory:
     health=Path(directory)/'LiveHealthTest.java'

@@ -214,7 +214,7 @@ final class MediaCategories extends TvDesign {
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.show();
         window.setLayout(dp(Math.min(420,activity.getResources().getConfiguration().screenWidthDp*47/100)),-1);
-        if(!activity.getSharedPreferences("tv_settings",0).getBoolean("reduce_motion",false)){
+        if(!TvPerformance.reduceMotion(activity)){
             panel.setTranslationX(-dp(130));panel.setAlpha(.35f);panel.animate().translationX(0).alpha(1f).setDuration(165).start();
         }
         list.requestFocus();

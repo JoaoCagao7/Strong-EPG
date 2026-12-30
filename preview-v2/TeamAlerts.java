@@ -23,7 +23,7 @@ final class TeamAlerts implements Runnable {
         MainActivity host=screen instanceof MainActivity?(MainActivity)screen:MainActivity.playerHost.get();
         if(host==null||host.isDestroyed()||host.sportsIndex==null||!screen.hasWindowFocus())return;
         TeamPrefs pref=new TeamPrefs(host);
-        if(pref.minutes==0||pref.picks.isEmpty())return;
+        if(!pref.store.getBoolean("team_alerts",true)||pref.minutes==0||pref.picks.isEmpty())return;
         long now=System.currentTimeMillis();
         String current=screen.getIntent().getBooleanExtra("vod",false)?null:screen.getIntent().getStringExtra("channel_id");
         String key="shown/"+pref.scope;
@@ -40,7 +40,8 @@ final class TeamAlerts implements Runnable {
             keep.add(id);pref.store.edit().putStringSet(key,keep).apply();
             hide();
             TextView v=card=new TextView(screen);
-            v.setText("★   "+e.caption()+"   ·   In "+((left+59999)/60000)+" min\n"+e.name);
+            v.setText(e.name+"\n"+e.caption()+"   ·   Starts in "+((left+59999)/60000)+" min");
+            v.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             v.setTextColor(0xffffffff);v.setTextSize(15);v.setMaxLines(3);v.setLineSpacing(Glass.px(screen,3),1);
             v.setEllipsize(android.text.TextUtils.TruncateAt.END);
             v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);

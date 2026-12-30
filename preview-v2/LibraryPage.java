@@ -16,8 +16,15 @@ final class LibraryPage extends TvDesign {
     private final MainActivity owner;
     private final XtreamClient api;
     private final WatchHistory history;
-    private String filter="All";
+    private volatile String filter="All";
     private SearchPad pad;
+    private int resultCount;
+    boolean backToInput(){
+        if(pad==null)return false;
+        if(grid.hasFocus()||!pad.root.hasFocus()){pad.focusInput();return true;}
+        return pad.clearQuery();
+    }
+    void voiceButton(){if(pad!=null)pad.listen();}
     void stopListening(){if(pad!=null)pad.stopListening();}
     void microphone(boolean allowed){if(pad!=null)pad.permission(allowed);}
     void voice(Intent data){if(pad!=null)pad.result(data);}
@@ -410,22 +417,26 @@ final class LibraryPage extends TvDesign {
         root=column();root.setPadding(dp(14),0,dp(15),0);
         columns=mode.equals("Search")||layoutMode==1?3:7;if(!mode.equals("Search"))collection="Discover";
         EditText input=new EditText(context);input.setSingleLine(true);input.setTextColor(WHITE);
-        input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Search channels, programmes, movies and series":"Search "+mode.toLowerCase(Locale.ROOT));
+        input.setHintTextColor(MIST);input.setHint(mode.equals("Search")?"Title, team or channel":"Search "+mode.toLowerCase(Locale.ROOT));
         input.setTextSize(18);
         LinearLayout results=root;
         if(mode.equals("Search")){
             root.setPadding(dp(19),0,dp(19),0);
-            root.addView(wordmark(16),-1,dp(44));root.addView(label("Search",34,WHITE,true),-1,dp(62));
+            LinearLayout brand=new LinearLayout(context);brand.setGravity(Gravity.CENTER_VERTICAL);
+            brand.setPadding(0,0,dp(102),0);
+            brand.addView(wordmark(16),new LinearLayout.LayoutParams(0,-1,1));owner.profileBadge(brand);
+            root.addView(brand,-1,dp(44));root.addView(label("Search",34,WHITE,true),-1,dp(54));
             LinearLayout split=new LinearLayout(context);root.addView(split,new LinearLayout.LayoutParams(-1,0,1));
             prepareSearch("Movie");
             prepareSearch("Series");
             pad=new SearchPad(owner,input);ScrollView keypad=new ScrollView(context);keypad.addView(pad.root);
-            split.addView(keypad,dp(267),-1);results=column();split.addView(results,new LinearLayout.LayoutParams(0,-1,1));
+            keypad.setVerticalScrollBarEnabled(false);
+            split.addView(keypad,dp(261),-1);results=column();results.setPadding(dp(16),dp(2),dp(5),dp(6));split.addView(results,new LinearLayout.LayoutParams(0,-1,1));
             // Keep the usual 95dp buttons on wide screens. Let them share
             // any width deficit instead of focusing a button beyond the edge.
             LinearLayout tabs=new LinearLayout(context);
             results.addView(tabs,ViewGroup.LayoutParams.WRAP_CONTENT,dp(35));
-            for(String choice:new String[]{"All","Live TV","Series","Movies"}){
+            for(String choice:new String[]{"All","Channels","On now","Movies","Series","Upcoming"}){
                 TextView chip=action(choice,()->{
                     filter=choice;styleFilters();search();
                     // Keep the remote on the chosen tab while results are replaced.
@@ -436,9 +447,10 @@ final class LibraryPage extends TvDesign {
                 chip.setPadding(dp(2),0,dp(2),0);chip.setMaxLines(1);
                 if(android.os.Build.VERSION.SDK_INT>=26)
                     chip.setAutoSizeTextTypeUniformWithConfiguration(9,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-                LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(dp(95),-1,1);
+                LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(dp(85),-1,1);
                 button.rightMargin=dp(6);tabs.addView(chip,button);
             }
+            pad.toResults=this::focusSearchFilter;
             styleFilters();
         }
         status=label("",13,MIST,false);status.setSingleLine();status.setPadding(dp(7),0,0,0);
@@ -487,6 +499,7 @@ final class LibraryPage extends TvDesign {
                 collection="";
                 query=s.toString().trim().toLowerCase(Locale.ROOT);
                 activeKey="";opening=null;
+                if(pad!=null){status.setText("Searching…");grid.setVisibility(View.INVISIBLE);}
                 generation++;selection++;
                 // Read only an existing local cache during the typing delay. The
                 // actual search still owns all downloads and refresh decisions.
@@ -594,7 +607,7 @@ final class LibraryPage extends TvDesign {
     }
     private void styleFilters(){
         for(TextView chip:filters){boolean active=filter.contentEquals(chip.getText());
-            chip.setSelected(active);focus(chip,active?0xff862435:TILE);}
+            chip.setSelected(active);Glass.pill(chip,active);}
     }
     private final Map<String,List<Entry>> partial=new LinkedHashMap<>();
     private final Set<String> unavailable=new LinkedHashSet<>();
@@ -637,6 +650,7 @@ final class LibraryPage extends TvDesign {
             if(data!=null)cache.put(type,data.titles);
             if(stale)refreshing.add(type);
             else{loading.remove(type);refreshing.remove(type);}
+            if(activeKey.isEmpty()&&query.isEmpty()&&!filter.equals("All")&&includes(type)){suggestions();return;}
             if(activeKey.isEmpty()||!includes(type))return;
             if(data==null&&cache.containsKey(type)){
                 unavailable.add(type+" refresh");
@@ -645,6 +659,19 @@ final class LibraryPage extends TvDesign {
             }
             searchTitles(generation,type,activeKey);
         });
+    }
+    private void suggestions(){
+        String type=filter.equals("Movies")?"Movie":"Series";
+        List<Entry> entries=cache.get(type);
+        if(entries==null)return;
+        List<Entry> sample=new ArrayList<>();
+        for(int i=0;i<Math.min(100,entries.size())&&sample.size()<6;i++){
+            Entry e=entries.get(i);
+            if(e.safe()&&!prefs.get(type).hidden(e.category))sample.add(e);
+        }
+        if(sample.isEmpty())return;
+        headers.clear();headers.put(0,"Browse "+filter.toLowerCase(Locale.ROOT));
+        matches=sample;render();status.setText("Type a name or use Voice");
     }
     private boolean includes(String type){
         return filter.equals("All")||filter.equals(type.equals("Movie")?"Movies":"Series");
@@ -684,10 +711,12 @@ final class LibraryPage extends TvDesign {
     }
     private void refreshStatus(){
         if(opening!=null){status.setText("Loading "+opening+"…");return;}
-        int count=matches.size();
+        int count=resultCount;
         boolean busy=!pending.isEmpty();
         for(String type:refreshing)if(includes(type))busy=true;
-        status.setText(count==0?(busy?"Searching…":"No matches"):count+(count==1?" title":" titles"));
+        status.setText(count==0?(busy?"Searching…":"No matches. Try fewer words or another filter."):
+            java.text.NumberFormat.getIntegerInstance().format(count)+(count==1?" result":" results")+
+            (count>matches.size()?"    •    Choose a filter to see all":""));
         if(busy&&count>0)status.append("   •   Searching…");
         if(!unavailable.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",unavailable));
     }
@@ -706,15 +735,40 @@ final class LibraryPage extends TvDesign {
             if(last)pending.remove(source.equals("Upcoming")?"Live TV":source);
             if(failed)unavailable.add(source);
             partial.put(source,batch);
-            ArrayList<Entry> all=new ArrayList<>();headers.clear();
+            Entry held=null;
+            View focused=grid.getFocusedChild();
+            if(focused!=null){
+                int index=grid.getChildAdapterPosition(focused);
+                if(index>=0&&headers.get(index)==null&&offset(index)<matches.size())held=matches.get(offset(index));
+            }
+            ArrayList<Entry> all=new ArrayList<>();headers.clear();resultCount=0;
+            int restore=-1;
             for(String type:new String[]{"Live TV","On now","Movie","Series","Upcoming"}){
                 List<Entry> items=partial.get(type);
                 if(items==null||items.isEmpty())continue;
-                headers.put(all.size()+headers.size(),type.equals("Movie")?"Movies":type);
-                all.addAll(items);
+                String label=type.equals("Movie")?"Movies":type.equals("Live TV")?"Channels":type;
+                if(!filter.equals("All")&&!filter.equals(label))continue;
+                int size=items.size(),displayed=filter.equals("All")?Math.min(columns,size):size;
+                resultCount+=size;
+                headers.put(all.size()+headers.size(),label+"    ·    "+size);
+                if(held!=null){
+                    int found=items.indexOf(held);
+                    if(found>=0&&found<displayed)restore=all.size()+headers.size()+found;
+                }
+                all.addAll(items.subList(0,displayed));
             }
             matches=all;render();
             refreshStatus();
+            if(restore>=0){
+                final int to=restore;
+                grid.scrollToPosition(to);
+                grid.post(()->{
+                    if(!closed&&task==generation&&grid.hasFocus()){
+                        RecyclerView.ViewHolder target=grid.findViewHolderForAdapterPosition(to);
+                        if(target!=null)target.itemView.requestFocus();
+                    }
+                });
+            }
         });
     }
     private void liveSearch(int task,String key){
@@ -725,14 +779,16 @@ final class LibraryPage extends TvDesign {
                 Entry e=new Entry(ch.display,ch.id,"Live TV",ch.logo,"",guide.nowText(ch));e.channel=ch;stations.add(e);
             }
         }
-        report(task,"Live TV",stations,false,false);
+        boolean onlyStations=filter.equals("Channels");
+        report(task,"Live TV",stations,onlyStations,false);
+        if(onlyStations)return;
         long now=System.currentTimeMillis();
         java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(owner);
         java.text.DateFormat day=new java.text.SimpleDateFormat("EEE",Locale.getDefault());
         List<Entry> airing=new ArrayList<>(),upcoming=new ArrayList<>();
         for(Models.Channel ch:channels){
             if(task!=generation||closed)return;
-            List<Models.Programme> schedule=guide.forChannel(ch);
+            List<Models.Programme> schedule=GuideFixture.listings(ch,guide.forChannel(ch));
             if(schedule==null)continue;
             for(Models.Programme show:schedule){
                 if(show.end<=now||!Discovery.matches(show.title,key))continue;
@@ -756,9 +812,34 @@ final class LibraryPage extends TvDesign {
             activeKey=key;
             headers.clear();partial.clear();unavailable.clear();pending.clear();matches=Collections.emptyList();posters.notifyDataSetChanged();
             grid.scrollToPosition(0);
-            if(key.isEmpty()){status.setText("Enter a title, team or channel");return;}
+            resultCount=0;grid.setVisibility(View.VISIBLE);
+            if(key.isEmpty()){
+                status.setText("Type a name or use Voice");
+                if(scope.equals("All")||scope.equals("Channels")||scope.equals("On now")||scope.equals("Upcoming")){
+                    liveWorker.execute(()->{
+                        long now=System.currentTimeMillis();List<Entry> sample=new ArrayList<>();
+                        for(Models.Channel c:channels){
+                            if(closed||task!=generation||sample.size()>=6)break;
+                            Models.Programme show=owner.programmeAt(c,now);
+                            if(scope.equals("Upcoming"))show=show==null?null:owner.programmeAt(c,show.end);
+                            if(show==null&&!scope.equals("All")&&!scope.equals("Channels"))continue;
+                            if(scope.equals("Channels"))show=null;
+                            String name=show==null?c.display:show.title;
+                            if(Discovery.adult(name)||Discovery.adult(c.display))continue;
+                            Entry e=new Entry(name,c.id,"Live TV",c.logo,"",show==null?"":c.display);
+                            e.channel=c;e.programme=show;sample.add(e);
+                        }
+                        owner.runOnUiThread(()->{
+                            if(closed||generation!=task||sample.isEmpty())return;
+                            headers.put(0,scope.equals("Upcoming")?"Coming up":scope.equals("Channels")?"Channels":"Live TV");
+                            matches=sample;render();status.setText("Type a name or use Voice");
+                        });
+                    });
+                }else suggestions();
+                return;
+            }
             status.setText("Searching…");
-            if(scope.equals("All")||scope.equals("Live TV")){
+            if(scope.equals("All")||scope.equals("Channels")||scope.equals("On now")||scope.equals("Upcoming")){
                 pending.add("Live TV");liveWorker.execute(()->liveSearch(task,key));
             }
             for(String type:new String[]{"Movie","Series"}){
@@ -1007,7 +1088,7 @@ final class LibraryPage extends TvDesign {
             focus(tile,0);spotlight(tile);tile.setFocusableInTouchMode(true);tile.setPadding(dp(3),dp(3),dp(3),dp(3));
             FrameLayout cover=new FrameLayout(context);cover.setBackground(shape(TILE,0));cover.setClipToOutline(true);
             int width=context.getResources().getConfiguration().screenWidthDp;
-            tile.addView(cover,-1,dp(section.equals("Search")?99:layoutMode==1?(width-138)*3/16:Math.max(117,((width-84)/columns-10)*3/2)));
+            tile.addView(cover,-1,dp(section.equals("Search")?90:layoutMode==1?(width-138)*3/16:Math.max(117,((width-84)/columns-10)*3/2)));
             placeholder=label("",15,WHITE,true);placeholder.setGravity(Gravity.CENTER);
             placeholder.setMaxLines(3);placeholder.setPadding(dp(9),dp(16),dp(9),dp(4));
             cover.addView(placeholder,-1,-1);
@@ -1043,7 +1124,8 @@ final class LibraryPage extends TvDesign {
             card.badge.setVisibility(tag.isEmpty()?View.GONE:View.VISIBLE);
             card.itemView.setOnFocusChangeListener((v,focused)->{if(focused)feature(e);});
             card.kind.setVisibility(section.equals("Search")?View.VISIBLE:View.GONE);
-            card.kind.setText(e.channel==null?e.type:"Live TV  •  "+e.summary);
+            card.kind.setSingleLine();card.kind.setGravity(Gravity.CENTER);
+            card.kind.setText(e.channel==null?e.type:e.summary.isEmpty()?"Live TV":e.summary);
             card.itemView.setContentDescription(e.programme!=null?e.name+", "+e.summary:
                     collection.isEmpty()?e.name:collection+", "+e.name);
             attachMenu(card.itemView,e,collection.equals("Recently watched")||collection.equals("Continue Watching"));card.itemView.setOnClickListener(v->select(e));

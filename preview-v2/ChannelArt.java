@@ -59,6 +59,7 @@ final class ChannelArt {
         final WeakReference<ImageView> target;
         volatile boolean stale;
         Binding(ImageView view){
+            if(view.getAlpha()<1f){view.animate().cancel();view.setAlpha(1f);}
             Object old=view.getTag();
             if(old instanceof Binding)((Binding)old).stale=true;
             target=new WeakReference<>(view);
@@ -69,7 +70,12 @@ final class ChannelArt {
             if(art==null||!valid())return;
             ui.post(()->{
                 ImageView view=target.get();
-                if(epoch==generation&&view!=null&&view.getTag()==this)display(view,art,wide,landscape);
+                if(epoch==generation&&view!=null&&view.getTag()==this){
+                    display(view,art,wide,landscape);
+                    if(wide&&view.isShown()&&!TvPerformance.reduceMotion(view.getContext())){
+                        view.setAlpha(.68f);view.animate().alpha(1f).setDuration(160).start();
+                    }
+                }
             });
         }
     }

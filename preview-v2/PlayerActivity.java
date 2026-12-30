@@ -340,7 +340,7 @@ public final class PlayerActivity extends Activity {
                 player.getPlaybackState()==Player.STATE_BUFFERING){
             info.setVisibility(View.VISIBLE);
             label.setText(channelName);
-            diagnostic.setText(vod()?"Buffering…":"Rebuffering live TV…");
+            diagnostic.setText(vod()?"Buffering…":"Restoring live playback…");
         }
     };
 
@@ -370,7 +370,10 @@ public final class PlayerActivity extends Activity {
         playerView.setUseController(false);
         playerView.setControllerAutoShow(false);
         playerView.setControllerShowTimeoutMs(4500);
-        playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
+        playerView.setShowBuffering(TvPerformance.reduceMotion(this)?PlayerView.SHOW_BUFFERING_NEVER:PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
+        View spinner=playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
+        if(spinner instanceof android.widget.ProgressBar)((android.widget.ProgressBar)spinner)
+            .setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Glass.RED));
         root.addView(playerView,new FrameLayout.LayoutParams(-1,-1));
 
         tools=new PlaybackTools(this,playerView);
@@ -840,9 +843,7 @@ public final class PlayerActivity extends Activity {
         setIntent(host.liveIntent(ch).putExtra("guide_preview",preview));
         channelName=ch.display;if(scanTitle!=null)scanTitle.setText(channelName);
         playerView.setContentDescription((preview?"Live preview • ":"Live TV • ")+channelName);
-        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
-            .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
-            .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_TEXT).build());
+        tools.resetLive();
         loadOptions();playOption();
     }
     private void guide(MainActivity host) {

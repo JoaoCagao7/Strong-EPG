@@ -95,9 +95,6 @@ public final class MainActivity extends Activity {
         CredentialVault.Credentials saved=vault.load();
         if(saved!=null){
             final String server=preferences.getString("server",BuildConfig.DEFAULT_SERVER);
-            TextView loading=text("Opening StreamNova TV…",23,WHITE,true);
-            loading.setBackgroundColor(BG);
-            loading.setGravity(Gravity.CENTER);
             setContentView(Glass.load(this,"Opening your library…"));
             io.execute(()->{
                 try {
@@ -203,12 +200,15 @@ public final class MainActivity extends Activity {
         final int attempt=++connectAttempt;
         LinearLayout waiting=vertical();waiting.setBackground(Glass.night());
         waiting.setGravity(Gravity.CENTER);
-        TextView title=text("STREAMNOVA TV",36,WHITE,true);
+
         waiting.addView(new TvDesign(this).wordmark(30),margins(-2,72,12));
-        TextView progress=text("Step 1/3: Checking your account…",20,MUTED,false);
+        TextView progress=text("Checking your account…",20,MUTED,false);
         progress.setGravity(Gravity.CENTER);
         waiting.addView(progress,margins(-1,65,10));
-        TextView hint=text("This may take a moment if your TV provider has a large channel list.",15,MUTED,false);
+        ProgressBar stageBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        stageBar.setMax(3);stageBar.setProgress(1);stageBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Glass.RED));
+        waiting.addView(stageBar,margins(330,8,8));
+        TextView hint=text("Large channel lists can take a moment to load.",15,MUTED,false);
         hint.setGravity(Gravity.CENTER);
         waiting.addView(hint,margins(-1,45,12));
         Button cancel=button("Cancel and return to login",()->{
@@ -221,7 +221,7 @@ public final class MainActivity extends Activity {
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
             if(attempt==connectAttempt) {
                 connectAttempt++;
-                showLogin("Connection timed out while loading your TV provider. Check the server address, then retry.",
+                showLogin("The connection timed out. Check your network and sign in again.",
                         server,username,password);
             }
         },150000);
@@ -229,7 +229,11 @@ public final class MainActivity extends Activity {
             try {
                 XtreamClient newClient=new XtreamClient(this,server,username,password);
                 Models.Lineup newLineup=newClient.load(stage->
-                        runOnUiThread(()->{if(attempt==connectAttempt)progress.setText(stage);}));
+                        runOnUiThread(()->{if(attempt==connectAttempt){
+                            if(stage.startsWith("Step 2/3"))stageBar.setProgress(2);
+                            if(stage.startsWith("Step 3/3"))stageBar.setProgress(3);
+                            progress.setText(stage.replaceFirst("^Step [123]/3: *",""));
+                        }}));
                 String identity=LineupCache.identity(server,username,password);
                 try{LineupCache.save(getApplicationContext(),identity,newLineup);}
                 catch(Exception ignored){}
@@ -286,6 +290,13 @@ public final class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyDown(int key,android.view.KeyEvent e){
+        if((key==android.view.KeyEvent.KEYCODE_SEARCH||key==android.view.KeyEvent.KEYCODE_VOICE_ASSIST)&&lineup!=null&&foreground){
+            if(e.getRepeatCount()==0){
+                if(screen!=Screen.SEARCH)navigate(Screen.SEARCH);
+                if(library!=null)library.voiceButton();
+            }
+            return true;
+        }
         if(BuildConfig.DEBUG&&DockFixture.handle(this,key,house,lineup))return true;
         return super.onKeyDown(key,e);
     }
@@ -417,6 +428,7 @@ public final class MainActivity extends Activity {
     boolean inForeground(){return foreground;}
     private void mount(View body){
         if(screen!=Screen.HOME)currentHome=null;
+        if(screen!=Screen.SETTINGS)preferencesPanel=null;
         FrameLayout shell=new FrameLayout(this){
             @Override public void requestChildFocus(View child,View focused){
                 super.requestChildFocus(child,focused);
@@ -453,7 +465,7 @@ public final class MainActivity extends Activity {
         switch(to){
             case HOME:showHome();break;
             case LIVE:showGrid();break;
-            case SETTINGS:settings(0);break;
+            case SETTINGS:settings(3);break;
             case SPORTS:showSports();break;
             default:
                 screen=to;List<Models.Channel> available=new ArrayList<>();
@@ -689,6 +701,8 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){
         if(rail!=null&&rail.isAttachedToWindow()&&rail.exit())return;
+        if(screen==Screen.SETTINGS&&preferencesPanel!=null&&preferencesPanel.back())return;
+        if(screen==Screen.SEARCH&&library!=null&&library.backToInput())return;
         if(grid!=null&&rail!=null){focusActiveTab();return;}
         if(lineup!=null&&screen!=Screen.HOME){navigate(Screen.HOME);return;}
         super.onBackPressed();
@@ -725,6 +739,8 @@ public final class MainActivity extends Activity {
     private String guideStatus="";
     private void setStatus(String message){
         if(message.startsWith("EPG"))guideStatus=message;
+        if(foreground&&hasWindowFocus()&&(message.startsWith("Refresh failed")||message.startsWith("EPG unavailable")))
+            Glass.notice(this,"Refresh failed. Retry in Settings › Guide & refresh.");
         if(screen==Screen.SETTINGS&&settingsTab==1&&status!=null){status.setText(message);return;}
         if((screen==Screen.LIVE||screen==Screen.HOME)&&status!=null&&lineup!=null){
             boolean loading=guideLoading&&guideStatus.startsWith("EPG loading");
@@ -736,30 +752,14 @@ public final class MainActivity extends Activity {
     private List<Models.Category> managed;
     CategorySettings mediaPrefs(boolean movie){return new CategorySettings(this,watchAccount()+(movie?"/movies":"/series"));}
     private int settingsTab;
+    private SettingsPanel preferencesPanel;
     private void settings(int tab){settings(tab,-1);}
     private void settings(int tab,int restoreRow){
         screen=Screen.SETTINGS;settingsTab=tab;status=null;manageRequest++;
-        TvDesign ui=new TvDesign(this);LinearLayout page=vertical();page.setPadding(dp(25),dp(8),dp(25),dp(10));
-        LinearLayout brandRow=new LinearLayout(this);brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        brandRow.setPadding(0,0,dp(105),0);
-        brandRow.addView(ui.wordmark(16),new LinearLayout.LayoutParams(0,-1,1));
-        profileBadge(brandRow);page.addView(brandRow,-1,dp(36));
-        page.addView(ui.label("Settings",34,WHITE,true),-1,dp(62));
-        LinearLayout split=new LinearLayout(this);page.addView(split,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout menu=vertical();ScrollView side=new ScrollView(this);side.setPadding(dp(7),dp(8),dp(7),dp(8));side.setVerticalScrollBarEnabled(false);side.addView(menu);split.addView(side,dp(238),-1);
-        View divider=new View(this);divider.setBackgroundColor(0);split.addView(divider,dp(1),-1);
-        LinearLayout options=vertical();options.setPadding(dp(24),dp(5),dp(12),dp(18));
-        ScrollView detail=new ScrollView(this);detail.addView(options);split.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
-        String[] tabs={"Manage categories","Guide & refresh","App & updates","Account","Playback","Help","Appearance","Live TV options","Audio & subtitles","Multiview","Storage & cache","Diagnostics","Performance"};
-        TextView[] links=new TextView[tabs.length];
-        for(int pos:new int[]{3,6,12,7,1,4,0,2,5,8,9,10,11}){
-            TextView link=ui.action(tabs[pos],()->settings(pos));links[pos]=link;
-            link.setGravity(Gravity.CENTER_VERTICAL);link.setPadding(dp(14),0,0,0);
-            Glass.pill(link,pos==tab);
-            menu.addView(link,margins(222,40,4));
-        }
-        options.addView(ui.label(tabs[tab],23,WHITE,true),-1,dp(46));
-        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage the playlist signed in on this device.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Preview a channel with OK, then press OK again to watch full screen.","Set movie and series defaults. You can still switch tracks during playback.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
+        SettingsPanel ui=preferencesPanel=new SettingsPanel(this,tab,this::settings);
+        LinearLayout page=ui.page,options=ui.options;
+        TextView[] links=ui.links;links[tab].setSelected(true);
+        String[] descriptions={"Choose, hide, rename and reorder categories for each library.","Update programme listings and channel information.","View the installed version and check update availability.","Manage who watches and how this TV syncs.","Set how playback works with your remote.","Press Right to browse guides and release notes. Press Left to return to Settings.","Adjust the interface on this television.","Pause supported channels and rewind video saved since tuning in.","Set your defaults here. Track changes during playback apply to the current stream.","Choose the quality of simultaneous feeds for this device.","Clear temporary files without removing your account, favourites or history.","Review device details and the last reported playback errors.","Set artwork, background loading and memory limits for this TV."};
         TextView desc=ui.label(descriptions[tab],14,MUTED,false);desc.setPadding(0,0,0,dp(15));options.addView(desc);
         if(tab==0){
             for(String kind:new String[]{"Live TV","Movie","Series"})options.addView(ui.action(kind+" categories",()->manage(kind)),margins(-1,48,6));
@@ -773,13 +773,11 @@ public final class MainActivity extends Activity {
             if(getPackageName().equals("net.streamnova.tv"))options.addView(ui.action("Check for updates",()->UpdateManager.check(this)),margins(-1,48,5));
             else options.addView(ui.label("This preview installs separately from your regular StreamNova app.",15,MUTED,false));
             new HelpCenter(this,this::settings).historyButton(options);
-            SharedPreferences support=getSharedPreferences("support",0);
-            options.addView(ui.action("Diagnostics",()->new android.app.AlertDialog.Builder(this).setTitle("Diagnostics")
-                .setMessage(android.os.Build.MODEL+"  •  Android "+android.os.Build.VERSION.RELEASE+"\n"+support.getString("last","No recorded app failure")+"\n"+support.getString("player","")+"\n"+support.getString("liveHealth",support.getString("liveStart",""))+"\n"+support.getString("stalls","")+"\n"+support.getString("multiview","")).setPositiveButton("Close",null).show()),margins(-1,48,5));
+            options.addView(ui.action("Diagnostics",()->settings(11)),margins(-1,46,4));
         }else if(tab==5){
             new HelpCenter(this,this::settings).topics(options);
         }else if(tab==4||tab==7||tab==9){
-            if(tab!=9){
+            if(tab==7){
                 choice(options,"Live rewind","rewind_minutes",new String[]{"Off","10 minutes","30 minutes","60 minutes"},new int[]{0,10,30,60},30);
                 choice(options,"Rewind step","seek_seconds",new String[]{"5 seconds","10 seconds","30 seconds"},new int[]{5,10,30},10);
             }
@@ -790,13 +788,14 @@ public final class MainActivity extends Activity {
                 options.addView(ui.label("Sends the series title or IMDb ID to TVmaze for missing season details. TVmaze data under CC BY-SA.",14,MUTED,false));
                 choice(options,"Picture size","picture_mode",new String[]{"Fit","Zoom","Stretch"},null,0);
             }
-            if(tab!=7)choice(options,"Multiview quality","multiview_quality",GridPolicy.NAMES,null,0);
-            options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Up to 512 MB per channel. Changing channels clears rewind.",14,MUTED,false));
+            if(tab==9)choice(options,"Multiview quality","multiview_quality",GridPolicy.NAMES,null,0);
+            if(tab!=4)options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Up to 512 MB per channel. Changing channels clears rewind.",14,MUTED,false));
         }else if(tab==6){
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
             for(String section:new String[]{"Movies","Series"})
                 choice(options,section+" layout",LibraryPage.layoutKey(this,section),LibraryPage.LAYOUTS,null,0);
             toggleSetting(options,"Show clock","clock",true);
+            toggleSetting(options,"Team reminders on this TV","team_alerts",true);
             toggleSetting(options,"Home   ·   Continue Watching","homeResume/"+watchAccount(),true);
             toggleSetting(options,"Home   ·   My favourites","homeStars/"+watchAccount(),true);
             toggleSetting(options,"Home   ·   Recently watched","homeRecent/"+watchAccount(),true);
@@ -810,15 +809,16 @@ public final class MainActivity extends Activity {
             }),margins(-1,46,4));
         }else if(tab==8){
             choice(options,"Preferred audio",PlaybackTools.AUDIO,PlaybackTools.AUDIO_LABELS,null,0);
-            choice(options,"Default subtitles",PlaybackTools.TEXT,PlaybackTools.TEXT_LABELS,null,0);
+            toggleSetting(options,"Start Live TV with subtitles off","live_subtitles_off",true);
+            choice(options,"Movie & series subtitles",PlaybackTools.TEXT,PlaybackTools.TEXT_LABELS,null,0);
             toggleSetting(options,"Remember audio per movie or episode",PlaybackTools.REMEMBER,true);
             choice(options,"Subtitle size","caption_size",new String[]{"Small","Medium","Large","Extra large"},null,1);
             choice(options,"Subtitle appearance","caption_theme",new String[]{"White outline","White on black","Yellow outline"},null,0);
         }else if(tab==10){
-            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{VenueImages.clear(this);ChannelArt.clear(this);settings(10);}),margins(-1,46,6));
+            options.addView(ui.action("Clear artwork  •  "+ChannelArt.bytes()/1024+" KB",()->{VenueImages.clear(this);ChannelArt.clear(this);settings(10,2);Glass.notice(this,"Artwork cache cleared");}),margins(-1,46,6));
             options.addView(ui.action("Clear movie and series cache",()->new android.app.AlertDialog.Builder(this)
                 .setTitle("Clear catalogues?").setMessage("Movies and series will download again the next time you open them.")
-                .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{clearCatalogues();Toast.makeText(this,"Catalogues cleared",Toast.LENGTH_SHORT).show();}).show()),margins(-1,46,6));
+                .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{clearCatalogues();Glass.notice(this,"Movie and series cache cleared");}).show()),margins(-1,46,6));
         }else if(tab==12){
             choice(options,"Performance mode",PerformancePolicy.KEY,PerformancePolicy.LABELS,null,0);
             options.addView(ui.label(TvPerformance.status(),15,WHITE,false),margins(-1,-2,12));
@@ -829,26 +829,40 @@ public final class MainActivity extends Activity {
                     support.getString("last","No recorded app failure"),support.getString("player",""),support.getString("liveHealth",support.getString("liveStart","")),support.getString("stalls",""),support.getString("multiview","")})
                 if(!line.isEmpty())options.addView(ui.label(line,16,WHITE,false),margins(-1,-2,12));
         }else{
-            CredentialVault.Credentials account=vault.load();if(account!=null)options.addView(ui.label(account.user,17,WHITE,true));
-            options.addView(ui.action("Profiles and TV sync",()->house.show()),margins(-1,46,4));
-            options.addView(ui.action("Sign out",()->{if(busy||guideLoading){android.widget.Toast.makeText(this,"A refresh is finishing. Try again shortly.",0).show();return;}
-                VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;showLogin("");}),margins(-1,46,4));
+            ui.account(house);
+            CredentialVault.Credentials account=vault.load();
+            if(account!=null)options.addView(ui.label("Signed in as "+account.user,14,MUTED,false),margins(-1,32,4));
+            options.addView(ui.action("Sign out",()->{
+                android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Sign out of this TV?")
+                    .setMessage("You’ll need your username and password to sign in again.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,i)->{
+                if(busy||guideLoading){Glass.notice(this,"Refresh in progress. Try again shortly.");return;}
+                VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;preferencesPanel=null;showLogin("");}).show();
+                dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).requestFocus();
+            }),margins(-1,43,4));
         }
         for(int i=0;i<options.getChildCount();i++){
             View opt=options.getChildAt(i);
             if(opt instanceof TextView&&opt.isClickable()){
-                TextView btn=(TextView)opt;Glass.pill(btn,false);
+                TextView btn=(TextView)opt;ui.focus(btn,0x741b1a22);
                 btn.setGravity(Gravity.CENTER_VERTICAL);btn.setPadding(dp(21),0,dp(18),0);
                 btn.setContentDescription(btn.getText());btn.setText(btn.getText()+"    ›");
             }
         }
         mount(page);links[tab].requestFocus();
         // Moving between the two columns should not jump to an unrelated row.
-        links[tab].setOnKeyListener((v,k,e)->{
+        for(int t=0;t<links.length;t++){
+            int destination=t;
+            links[t].setOnKeyListener((v,k,e)->{
             if(k!=android.view.KeyEvent.KEYCODE_DPAD_RIGHT)return false;
-            if(e.getAction()==android.view.KeyEvent.ACTION_DOWN)options.requestFocus(View.FOCUS_DOWN);
+            if(e.getAction()==android.view.KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
+                if(destination!=tab)settings(destination);
+                LinearLayout list=preferencesPanel.options;
+                for(int i=0;i<list.getChildCount();i++)if(list.getChildAt(i).isFocusable()&&list.getChildAt(i).requestFocus())break;
+            }
             return true;
-        });
+            });
+        }
         for(int i=0;i<options.getChildCount();i++){
             View option=options.getChildAt(i);
             if(!option.isFocusable())continue;
@@ -891,8 +905,7 @@ public final class MainActivity extends Activity {
         ui.focus(row,0xff141418);row.setContentDescription(title+"   •   "+names[checked]);
         row.addView(ui.label(title,16,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
         row.addView(ui.label(names[checked]+"     ›",15,TvDesign.MIST,false));
-        row.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(title)
-            .setSingleChoiceItems(names,checked,(d,i)->{if(java.util.Arrays.asList(TvHouse.OPTIONS).contains(key)&&mirrored())return;preferences.edit().putInt(key,values==null?i:values[i]).apply();if(PerformancePolicy.KEY.equals(key))applyPerformance();d.dismiss();settings(currentTab,rowIndex);}).show());
+        row.setOnClickListener(v->SettingsPanel.choose(this,title,names,checked,i->{if(java.util.Arrays.asList(TvHouse.OPTIONS).contains(key)&&mirrored())return;preferences.edit().putInt(key,values==null?i:values[i]).apply();if(PerformancePolicy.KEY.equals(key))applyPerformance();settings(currentTab,rowIndex);}));
         options.addView(row,margins(-1,46,4));
     }
     private int manageRequest;
@@ -904,7 +917,7 @@ public final class MainActivity extends Activity {
         mediaWorker.execute(()->{
             try{List<Models.Category> groups=source.mediaGroups(movie);runOnUiThread(()->{
                 if(!isDestroyed()&&request==manageRequest&&source==client&&screen==Screen.SETTINGS&&settingsTab==0){managementPrefs=mediaPrefs(movie);managed=groups;showManageCategories();}
-            });}catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,"Categories unavailable",0).show());}
+            });}catch(Exception e){runOnUiThread(()->{if(request==manageRequest&&screen==Screen.SETTINGS)Glass.notice(this,"Categories unavailable. Select the library to retry.");});}
         });
     }
     private final ExecutorService mediaWorker=Executors.newSingleThreadExecutor();

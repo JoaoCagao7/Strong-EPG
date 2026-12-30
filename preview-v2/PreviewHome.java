@@ -220,7 +220,7 @@ final class PreviewHome extends TvDesign {
         LinearLayout brand=wordmark(18);brand.removeViewAt(0);
         FrameLayout.LayoutParams logo=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.START);
         logo.leftMargin=dp(24);logo.topMargin=dp(7);hero.addView(brand,logo);
-        progress=label("",12,MIST,true);progress.setPadding(dp(10),0,dp(10),0);
+        progress=label("",12,MIST,true);progress.setBackground(Glass.pane(host));progress.setPadding(dp(10),0,dp(10),0);
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,dp(32),Gravity.TOP|Gravity.END);badge.rightMargin=dp(294);badge.topMargin=dp(7);hero.addView(progress,badge);
         LinearLayout user=new LinearLayout(context);user.setGravity(Gravity.CENTER_VERTICAL);host.profileBadge(user);
         FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,dp(36),Gravity.TOP|Gravity.END);

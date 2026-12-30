@@ -32,7 +32,8 @@ final class PlaybackDock extends TvDesign {
         TextView detail=label(subtitle,14,WHITE,true);detail.setSingleLine();
         top.addView(detail,new LinearLayout.LayoutParams(0,-1,1));
         TextClock clock=new TextClock(context);clock.setTextSize(15);clock.setTextColor(WHITE);
-        clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");clock.setGravity(Gravity.CENTER_VERTICAL);top.addView(clock);
+        clock.setFormat12Hour("h:mm a");clock.setFormat24Hour("HH:mm");clock.setGravity(Gravity.CENTER_VERTICAL);
+        if(context.getSharedPreferences("tv_settings",0).getBoolean("clock",true))top.addView(clock);
         box.addView(top,-1,dp(30));return top;
     }
     LinearLayout tray(LinearLayout parent){

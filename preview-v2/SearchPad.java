@@ -37,6 +37,16 @@ final class SearchPad extends TvDesign {
         input.setSelectAllOnFocus(false);
         bar.addView(input,new LinearLayout.LayoutParams(0,-1,1));
         TextView mic=action("Voice",this::listen);mic.setTextSize(13);bar.addView(mic,dp(54),-1);
+        Glass.accent(mic);
+        mic.setOnKeyListener((v,k,e)->{
+            if(k!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&toResults!=null)toResults.run();
+            return true;
+        });
+        input.setOnKeyListener((v,k,e)->{
+            if(k!=KeyEvent.KEYCODE_DPAD_RIGHT||input.getSelectionEnd()!=input.length())return false;
+            if(e.getAction()==KeyEvent.ACTION_DOWN)mic.requestFocus();return true;
+        });
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View v){}
             public void onViewDetachedFromWindow(View v){stop();}
@@ -69,19 +79,31 @@ final class SearchPad extends TvDesign {
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
             .putExtra(RecognizerIntent.EXTRA_PROMPT,"Search StreamNova");
     }
-    private void listen(){
+    Runnable toResults;
+    void focusInput(){entry.requestFocus();entry.setSelection(entry.length());}
+    boolean clearQuery(){
+        if(entry.length()==0)return false;
+        entry.setText("");focusInput();return true;
+    }
+    void listen(){
         if(waiting||speech!=null||external)return;
+        if(BuildConfig.DEBUG){
+            Intent sample=GuideFixture.voice();
+            if(sample!=null){external=true;result(sample);return;}
+        }
         // SHIELD remotes can route their microphone through system voice input only.
         if("NVIDIA".equalsIgnoreCase(android.os.Build.MANUFACTURER)
                 &&android.os.Build.MODEL.toUpperCase(Locale.ROOT).contains("SHIELD")){
             try{external=true;owner.startActivityForResult(request(),VOICE);return;}
             catch(ActivityNotFoundException|SecurityException unavailable){external=false;}
         }
-        if(!SpeechRecognizer.isRecognitionAvailable(owner)){systemVoice();return;}
+        try{if(!SpeechRecognizer.isRecognitionAvailable(owner)){systemVoice();return;}}
+        catch(RuntimeException unavailable){systemVoice();return;}
         if(android.os.Build.VERSION.SDK_INT>=23&&owner.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED){
             waiting=true;
-            owner.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},MIC);
+            try{owner.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},MIC);}
+            catch(RuntimeException ex){waiting=false;systemVoice();}
         }else begin();
     }
     void permission(boolean granted){
@@ -97,8 +119,10 @@ final class SearchPad extends TvDesign {
     void result(Intent data){
         if(!external)return;
         external=false;
+        if(!root.isAttachedToWindow()||owner.isFinishing())return;
         String text=data==null?null:first(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));
         if(text!=null)use(text);
+        else if(data==null)focusInput();
         else keyboard("No speech received. Try again or type a title.");
     }
     static String first(List<String> values){
@@ -106,8 +130,7 @@ final class SearchPad extends TvDesign {
         return null;
     }
     private void keyboard(String message){
-        entry.requestFocus();
-        Toast.makeText(owner,message,Toast.LENGTH_LONG).show();
+        focusInput();Glass.notice(owner,message);
     }
     void stopListening(){if(speech!=null)stop();}
     void stop(){
@@ -156,7 +179,10 @@ final class SearchPad extends TvDesign {
             current.startListening(request());
         }catch(RuntimeException unavailable){failure("Voice recognition is unavailable on this device.");}
     }
-    private void use(String value){entry.setText(value);entry.setSelection(entry.length());}
+    private void use(String value){
+        if(!root.isAttachedToWindow())return;
+        entry.setText(value);focusInput();
+    }
     void remember(){
         String value=entry.getText().toString().trim();
         if(value.isEmpty()||value.length()>100||Discovery.adult(value))return;
@@ -168,7 +194,9 @@ final class SearchPad extends TvDesign {
         recents.removeAllViews();if(terms.isEmpty())return;
         LinearLayout head=new LinearLayout(context);
         head.addView(label("Recent searches",15,WHITE,true),new LinearLayout.LayoutParams(0,-1,1));
-        TextView clear=action("Clear all",()->{entry.requestFocus();terms.clear();save();});clear.setTextSize(12);focus(clear,0);
+        TextView clear=action("Clear all",()->new AlertDialog.Builder(owner)
+            .setTitle("Clear recent searches?").setMessage("Only this profile’s search history will be cleared.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,i)->{focusInput();terms.clear();save();}).show());clear.setTextSize(12);focus(clear,0);
         head.addView(clear,dp(70),-1);recents.addView(head,-1,dp(38));
         for(String query:terms){
             TextView button=action(query,()->use(query));button.setGravity(Gravity.CENTER_VERTICAL);

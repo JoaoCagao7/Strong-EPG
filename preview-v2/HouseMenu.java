@@ -126,14 +126,18 @@ final class HouseMenu {
     }
     private boolean saveFocus(View[] marks){for(View v:marks)if(v.hasFocus())return false;return true;}
     void edit(String id,boolean primary,boolean initial){
-        page(initial?"Create your profile":id==null?"Add a profile":"Edit your profile",initial?this::roles:this::show);
+        edit(id,primary,initial,this::show);
+    }
+    void edit(String id,boolean primary,boolean initial,Runnable cancel){
+        if(!initial&&(syncing||home.mirror())){toast(syncing?"Sync in progress":"Edit profiles on your primary TV.");return;}
+        page(initial?"Create your profile":id==null?"Add a profile":"Edit your profile",initial?this::roles:cancel);
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
         name.setTextColor(0xffffffff);name.setHintTextColor(0xffc5c6cd);name.setTextSize(19);
         name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
         name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         panel.addView(name,new LinearLayout.LayoutParams(-1,dp(54)));
         int[] choice={-1};
-        if(!initial&&id!=null)try{name.setText(home.profiles().getString(id));choice[0]=home.avatars().optInt(id,0);}catch(Exception ignored){}
+        if(!initial&&id!=null)try{name.setText(home.profiles().getString(id));name.setSelection(name.length());choice[0]=Math.max(0,Math.min(Avatar.names.length-1,home.avatars().optInt(id,0)));}catch(Exception ignored){}
         name.setBackground(Glass.surface(host,0xb52e2b37,0xba15151a,0x5dffffff,18));
         name.setPadding(dp(18),0,dp(18),0);
         TextView hint=text("Choose a portrait",15,0xffefedf2,true);
@@ -164,10 +168,10 @@ final class HouseMenu {
             }
         }
         TextView save=action("Save profile",()->{
-            if(name.getText().toString().trim().isEmpty()){toast("Enter a profile name.");name.requestFocus();return;}
+            if(name.getText().toString().trim().isEmpty()){name.setError("Enter a profile name");name.requestFocus();return;}
             if(choice[0]<0){toast("Choose an avatar first.");marks[0].requestFocus();return;}
             try{home.saveProfile(id,name.getText().toString(),choice[0]);}
-            catch(Exception e){toast("Use a unique name of up to 24 characters.");return;}
+            catch(Exception e){name.setError("Choose a unique name up to 24 characters");name.requestFocus();return;}
             if(initial)finishLocal(primary);else enter();
         });save.setId(View.generateViewId());
         save.setGravity(Gravity.CENTER);save.setOnFocusChangeListener((v,on)->{v.setBackground(Glass.surface(host,on?0xffff425b:0xc12a2630,on?0xffbf0022:0xcf11131b,0x4fffffff,28));paint.run();});
@@ -220,9 +224,10 @@ final class HouseMenu {
         for(ImageView mark:marks)mark.setOnKeyListener(arrows);
         paint.run();present(name);
     }
-    void picker(){
+    void picker(){picker(this::show);}
+    void picker(Runnable cancel){
         try{
-            page("Who’s watching?",opening?null:this::show);
+            page("Who’s watching?",opening?null:cancel);
             JSONObject profiles=home.profiles(),avatars=home.avatars();
             List<String> ids=Household.keys(profiles);ids.remove("main");ids.add(0,"main");
             TextView first=null;
@@ -259,7 +264,7 @@ final class HouseMenu {
             dialog.setOnKeyListener((d,key,e)->{
                 if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Picker input "+key+" "+e.getAction());
                 if(key==KeyEvent.KEYCODE_BACK){
-                    if(e.getAction()==KeyEvent.ACTION_UP){if(opening)host.finish();else show();}
+                    if(e.getAction()==KeyEvent.ACTION_UP){if(opening)host.finish();else cancel.run();}
                     return true;
                 }
                 View current=panel.findFocus();

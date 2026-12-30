@@ -70,6 +70,22 @@ final class Glass {
         view.addView(art,-1,-1);
         return view;
     }
+    private static final String NOTICE="streamnova_notice";
+    static void notice(android.app.Activity host,String message){
+        if(host.isFinishing()||host.isDestroyed())return;
+        FrameLayout layer=host.findViewById(android.R.id.content);
+        if(layer==null)return;
+        View previous=layer.findViewWithTag(NOTICE);
+        if(previous!=null)layer.removeView(previous);
+        TextView text=new TvDesign(host).label(message,15,TvDesign.WHITE,true);
+        text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        text.setTag(NOTICE);text.setGravity(Gravity.CENTER);text.setMaxWidth(px(host,560));
+        text.setPadding(px(host,23),px(host,13),px(host,23),px(host,13));
+        text.setBackground(surface(host,0xfc38262d,0xfd100d12,0xadff637d,24));
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
+        lp.bottomMargin=px(host,26);layer.addView(text,lp);entrance(text);
+        text.postDelayed(()->layer.removeView(text),4200);
+    }
     static FrameLayout load(Context c,String message){
         TvDesign ui=new TvDesign(c);
         FrameLayout page=backdrop(c);
@@ -77,7 +93,8 @@ final class Glass {
         box.addView(ui.wordmark(28));
         ProgressBar bar=new ProgressBar(c);bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(RED));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(px(c,27),px(c,27));
-        lp.setMargins(0,px(c,22),0,px(c,14));box.addView(bar,lp);
+        lp.setMargins(0,px(c,22),0,px(c,14));if(!TvPerformance.reduceMotion(c))box.addView(bar,lp);
+        else box.addView(new Space(c),1,px(c,14));
         box.addView(ui.label(message,15,TvDesign.MIST,false));
         page.addView(box,new FrameLayout.LayoutParams(-1,-1));return page;
     }
