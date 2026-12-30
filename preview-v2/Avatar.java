@@ -4,24 +4,38 @@ import android.graphics.*;
 import android.graphics.drawable.Drawable;
 import android.content.Context;
 
-/** A faceted orb and profile glyph. Avatar IDs stay compatible with profile sync. */
+/** A single shared atlas. Only the selected 200 px cell is painted. */
 final class Avatar extends Drawable {
-    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RadialGradient gradient;
-    private final String symbol;
-    Avatar(Context c,int index,int colour,String symbol){
-        this.symbol=symbol;
-        int side=Glass.px(c,Math.min(69,(c.getResources().getConfiguration().screenWidthDp-145)/6));
-        setBounds(0,0,side,side);
-        gradient=new RadialGradient(28,18,89,new int[]{0xffffe2e7,colour,0xff150911},new float[]{0,.46f,1},Shader.TileMode.CLAMP);
+    static final String[] names={"Leo","Aria","Miles","Ruby","Fox","Snow leopard","Red panda","Panther",
+        "Orbit","Vega","Pixel","Shadow","Red Devil","Polar Bear","Eagle","Gorilla"};
+    private static java.lang.ref.WeakReference<Bitmap> sheet=new java.lang.ref.WeakReference<>(null);
+    private final Bitmap bitmap;
+    private final Rect src=new Rect();
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final Path mask=new Path();
+    private final RectF circle=new RectF();
+    Avatar(Context context,int index,int size){
+        Bitmap atlas=sheet.get();
+        if(atlas==null){
+            atlas=BitmapFactory.decodeResource(context.getResources(),R.drawable.portraits);
+            sheet=new java.lang.ref.WeakReference<>(atlas);
+        }
+        bitmap=atlas;
+        int k=Math.max(0,Math.min(15,index)),x=k%4*200,y=k/4*200;
+        src.set(x+2,y+2,x+198,y+198);
+        int d=Glass.px(context,size);setBounds(0,0,d,d);
     }
-    public void draw(Canvas canvas){
-        Rect r=getBounds();canvas.save();canvas.translate(r.left,r.top);canvas.scale(r.width()/100f,r.height()/100f);
-        paint.setShader(gradient);canvas.drawCircle(50,50,48,paint);paint.setShader(null);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.6f);paint.setColor(0x88ffffff);
-        canvas.drawCircle(50,50,48,paint);paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(46);
-        canvas.drawText(symbol,50,50-(paint.ascent()+paint.descent())/2,paint);canvas.restore();
+    @Override protected void onBoundsChange(Rect bounds){
+        float r=Math.min(bounds.width(),bounds.height())*.5f;
+        float x=bounds.exactCenterX(),y=bounds.exactCenterY();
+        circle.set(x-r,y-r,x+r,y+r);
+        mask.reset();mask.addOval(circle,Path.Direction.CW);
+    }
+    public void draw(Canvas c){
+        c.save();c.clipPath(mask);c.drawBitmap(bitmap,src,circle,paint);c.restore();
+        paint.setStyle(Paint.Style.STROKE);paint.setColor(0x65ffffff);
+        paint.setStrokeWidth(Math.max(1,circle.width()*.012f));c.drawOval(circle,paint);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);
     }
     public void setAlpha(int a){paint.setAlpha(a);}
     public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}

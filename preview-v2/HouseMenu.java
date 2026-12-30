@@ -66,8 +66,13 @@ final class HouseMenu {
         panel.setPadding(pad,dp(26),pad,dp(26));scroll.addView(panel);
         FrameLayout backplate=Glass.backdrop(host);backplate.addView(scroll,-1,-1);
         dialog.setContentView(backplate);Glass.entrance(panel);
-        panel.addView(new TvDesign(host).wordmark(18),-2,dp(45));
-        text(title,32,0xffffffff,true).setLetterSpacing(-.03f);
+        boolean portraits=title.startsWith("Who")||title.contains("profile")&& !title.startsWith("Profiles");
+        LinearLayout brand=new TvDesign(host).wordmark(18);
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(-2,dp(42));
+        if(portraits)place.gravity=Gravity.CENTER_HORIZONTAL;
+        panel.addView(brand,place);
+        TextView heading=text(title,title.startsWith("Who")?43:32,0xffffffff,true);
+        heading.setLetterSpacing(-.03f);if(portraits)heading.setGravity(Gravity.CENTER);
     }
     void note(String s){text(s,17,0xffd3d6df,false);}
     void present(View first){dialog.show();first.requestFocus();}
@@ -79,9 +84,6 @@ final class HouseMenu {
         b.setOnFocusChangeListener((v,f)->v.setBackground(tile(f?0xffb61330:0xff24262e,f?0xffffa6b4:0)));
         b.setOnClickListener(v->{if(!syncing)click.run();else toast("Sync in progress");});return b;
     }
-    static final String[] icons={"★","◆","●","▲","♥","☀"};
-    static final String[] iconNames={"Star","Diamond","Circle","Peak","Heart","Sun"};
-    static final int[] colors={0xffa92a49,0xff3055aa,0xff027366,0xff7243a3,0xffbc412a,0xff966400};
     void start(Runnable ready){
         opening=true;onStart=ready;
         if(!home.ready()){memo();return;}
@@ -121,6 +123,7 @@ final class HouseMenu {
         if(primary){sync("create");return;}
         try{home.confirm(home.selected());enter();}catch(Exception e){failed("Could not save setup.");}
     }
+    private boolean saveFocus(View[] marks){for(View v:marks)if(v.hasFocus())return false;return true;}
     void edit(String id,boolean primary,boolean initial){
         page(initial?"Create your adult profile":id==null?"Add an adult profile":"Edit your profile",initial?this::roles:this::show);
         EditText name=new EditText(host);name.setSingleLine(true);name.setHint("Profile name");name.setContentDescription("Profile name");
@@ -130,24 +133,34 @@ final class HouseMenu {
         panel.addView(name,new LinearLayout.LayoutParams(-1,dp(54)));
         int[] choice={-1};
         if(!initial&&id!=null)try{name.setText(home.profiles().getString(id));choice[0]=home.avatars().optInt(id,0);}catch(Exception ignored){}
-        TextView hint=text("Choose an avatar",16,0xffe2e3ee,true);
-        LinearLayout row=new LinearLayout(host);panel.addView(row,new LinearLayout.LayoutParams(-1,dp(58)));
-        TextView[] marks=new TextView[icons.length];
+        name.setBackground(Glass.surface(host,0xb52e2b37,0xba15151a,0x5dffffff,18));
+        name.setPadding(dp(18),0,dp(18),0);
+        TextView hint=text("Choose a portrait",15,0xffefedf2,true);
+        hint.setGravity(Gravity.CENTER);
+        ImageView[] marks=new ImageView[Avatar.names.length];
         Runnable paint=()->{
             for(int i=0;i<marks.length;i++){
-                TextView mark=marks[i];mark.setBackground(tile(0xff251f26,mark.hasFocus()?0xffffffff:i==choice[0]?0xffff4b63:0));
-                mark.setSelected(i==choice[0]);mark.setAlpha(mark.hasFocus()||i==choice[0]?1f:.73f);
+                ImageView mark=marks[i];boolean selected=i==choice[0];
+                mark.setBackground(Glass.surface(host,selected?Glass.RED:0x12000000,selected?0xff97021a:0x15000000,
+                    mark.hasFocus()?0xffffffff:selected?Glass.RED:0x30ffffff,55));
+                mark.setSelected(selected);mark.setAlpha(mark.hasFocus()||selected?1f:.87f);
+                if(mark.hasFocus())hint.setText(Avatar.names[i]);
             }
-            hint.setText(choice[0]<0?"Choose an avatar":"Avatar   •   "+iconNames[choice[0]]);
+            if(choice[0]>=0&&saveFocus(marks))hint.setText(Avatar.names[choice[0]]+"   ✓");
         };
-        for(int i=0;i<marks.length;i++){
-            TextView mark=marks[i]=new TextView(host);mark.setGravity(Gravity.CENTER);
-            Avatar emblem=new Avatar(host,i,colors[i],icons[i]);emblem.setBounds(0,0,dp(39),dp(39));
-            android.text.SpannableString glyph=new android.text.SpannableString(" ");
-            glyph.setSpan(new android.text.style.ImageSpan(emblem),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            mark.setText(glyph);
-            mark.setId(View.generateViewId());mark.setTextColor(0xffffffff);mark.setFocusable(true);mark.setContentDescription(iconNames[i]);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(mark,lp);
+        int size=Math.min(78,(host.getResources().getConfiguration().screenWidthDp-84)/8);
+        for(int r=0;r<2;r++){
+            LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER);
+            panel.addView(row,-1,dp(size+7));
+            for(int j=0;j<8;j++){
+                int i=r*8+j;
+                ImageView mark=marks[i]=new ImageView(host);mark.setImageDrawable(new Avatar(host,i,size-8));
+                mark.setPadding(dp(4),dp(4),dp(4),dp(4));mark.setScaleType(ImageView.ScaleType.FIT_XY);
+                mark.setId(View.generateViewId());mark.setFocusable(true);mark.setContentDescription(Avatar.names[i]);
+                if(android.os.Build.VERSION.SDK_INT>=26)mark.setDefaultFocusHighlightEnabled(false);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(size),dp(size));
+                lp.setMargins(dp(2),0,dp(2),0);row.addView(mark,lp);
+            }
         }
         TextView save=action("Save profile",()->{
             if(name.getText().toString().trim().isEmpty()){toast("Enter a profile name.");name.requestFocus();return;}
@@ -156,6 +169,7 @@ final class HouseMenu {
             catch(Exception e){toast("Use a unique name of up to 24 characters.");return;}
             if(initial)finishLocal(primary);else enter();
         });save.setId(View.generateViewId());
+        save.setGravity(Gravity.CENTER);save.setOnFocusChangeListener((v,on)->{v.setBackground(Glass.surface(host,on?0xffff425b:0xc12a2630,on?0xffbf0022:0xcf11131b,0x4fffffff,28));paint.run();});
         name.setNextFocusDownId(marks[Math.max(0,choice[0])].getId());
         for(int i=0;i<marks.length;i++){
             final int n=i;marks[i].setOnFocusChangeListener((b,f)->paint.run());
@@ -192,8 +206,8 @@ final class HouseMenu {
                 switch(key){
                     case KeyEvent.KEYCODE_DPAD_LEFT: target=marks[Math.max(0,i-1)];break;
                     case KeyEvent.KEYCODE_DPAD_RIGHT: target=marks[Math.min(marks.length-1,i+1)];break;
-                    case KeyEvent.KEYCODE_DPAD_UP: target=name;break;
-                    case KeyEvent.KEYCODE_DPAD_DOWN: target=save;break;
+                    case KeyEvent.KEYCODE_DPAD_UP: target=i>=8?marks[i-8]:name;break;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: target=i<8?marks[i+8]:save;break;
                     default: return false;
                 }
                 if(move)target.requestFocus();
@@ -202,7 +216,7 @@ final class HouseMenu {
             return false;
         };
         name.setOnKeyListener(arrows);save.setOnKeyListener(arrows);
-        for(TextView mark:marks)mark.setOnKeyListener(arrows);
+        for(ImageView mark:marks)mark.setOnKeyListener(arrows);
         paint.run();present(name);
     }
     void picker(){
@@ -212,21 +226,30 @@ final class HouseMenu {
             List<String> ids=Household.keys(profiles);ids.remove("main");ids.add(0,"main");
             TextView first=null;
             LinearLayout people=new LinearLayout(host);people.setGravity(Gravity.CENTER);
-            panel.addView(people,-1,dp(160));
+            panel.addView(people,-1,dp(196));
+            int side=Math.min(113,(Math.min(660,host.getResources().getConfiguration().screenWidthDp-60)/ids.size())-17);
             TvDesign ui=new TvDesign(host);
             for(String id:ids){
                 int icon=avatars.optInt(id,0);
                 TextView b=ui.action(profiles.getString(id),()->{
                     try{home.confirm(id);enter();}catch(Exception e){toast("Could not select profile.");}
                 });
-                b.setGravity(Gravity.CENTER);b.setMaxLines(2);b.setPadding(dp(5),dp(12),dp(5),dp(9));
-                b.setCompoundDrawables(null,new Avatar(host,icon,colors[icon],icons[icon]),null,null);
-                b.setCompoundDrawablePadding(dp(8));ui.spotlight(b);
-                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,dp(135),1);
+                b.setGravity(Gravity.CENTER);b.setMaxLines(1);b.setTextSize(18);b.setPadding(0,dp(6),0,dp(6));
+                b.setCompoundDrawables(null,new Avatar(host,icon,side),null,null);
+                b.setCompoundDrawablePadding(dp(11));b.setBackground(null);
+                b.setTextColor(0xffcbc8cd);b.setOnFocusChangeListener((v,f)->{
+                    b.setTextColor(f?0xffffffff:0xffcbc8cd);
+                    b.setBackground(f?Glass.surface(host,0x20ff4862,0x55a70b2d,Glass.RED,26):null);
+                });ui.spotlight(b);
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(dp(side+9),dp(side+58));
                 cell.setMargins(dp(4),0,dp(4),0);people.addView(b,cell);
                 if(first==null||id.equals(home.selected()))first=b;
             }
-            if(!home.mirror()&&ids.size()<TvHouse.MAX)action("+ Add adult profile",()->edit(null,false,false));
+            if(!home.mirror()){
+                LinearLayout manage=new LinearLayout(host);manage.setGravity(Gravity.CENTER);panel.addView(manage,-1,dp(52));
+                if(ids.size()<TvHouse.MAX)ui.item(manage,ui.action("+   Add profile",()->edit(null,false,false)),161,39);
+                ui.item(manage,ui.action("Edit my profile",()->edit(home.selected(),false,false)),161,39);
+            }
             present(first);
         }catch(Exception e){failed("Could not read profiles.");}
     }

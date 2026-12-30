@@ -285,6 +285,10 @@ public final class MainActivity extends Activity {
         onTrimMemory(TRIM_MEMORY_COMPLETE);
     }
 
+    @Override public boolean onKeyDown(int key,android.view.KeyEvent e){
+        if(BuildConfig.DEBUG&&DockFixture.handle(this,key,house,lineup))return true;
+        return super.onKeyDown(key,e);
+    }
     private void showHome(){
         screen=Screen.HOME;grid=null;
         List<Models.Channel> fav=new ArrayList<>(),recent=new ArrayList<>();
@@ -314,6 +318,9 @@ public final class MainActivity extends Activity {
         if(sportsIndex==null)prepareSports(false);
         status=home.progress;setStatus(guideStatus);
         home.progress.post(TvPerformance::ready);
+        home.progress.postDelayed(()->{
+            if(currentHome==home&&screen==Screen.HOME&&foreground&&client!=null&&house!=null&&house.home.ready())warmMovies();
+        },650);
         home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
     }
     LibraryPage library;
@@ -328,7 +335,23 @@ public final class MainActivity extends Activity {
         }
         return movie?movies:series;
     }
+    private Catalogue primedMovies;
+    private void warmMovies(){
+        Catalogue source=catalogue(true);
+        if(source==primedMovies||source.peek()!=null)return;
+        primedMovies=source;
+        XtreamClient provider=client;
+        mediaWorker.execute(()->{
+            long began=android.os.SystemClock.elapsedRealtime();
+            try{
+                Catalogue.Data data=source.saved();
+                if(data==null)source.load(provider,d->android.util.Log.i("StreamNovaMovies","Background catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began)));
+                else android.util.Log.i("StreamNovaMovies","Disk catalogue ms="+(android.os.SystemClock.elapsedRealtime()-began));
+            }catch(Exception unavailable){/* Normal Movies entry can retry. */}
+        });
+    }
     private void clearCatalogues(){
+        primedMovies=null;
         catalogue(true).invalidate();catalogue(false).invalidate();movies=series=null;
     }
     void markMedia(LibraryPage.Entry e){playingKey=e.key();}
@@ -371,7 +394,7 @@ public final class MainActivity extends Activity {
             String name=house.home.profiles().getString(key);
             int i=house.home.avatars().optInt(key,0);
             ImageView image=new ImageView(this);
-            image.setImageDrawable(new Avatar(this,i,HouseMenu.colors[i],HouseMenu.icons[i]));
+            image.setImageDrawable(new Avatar(this,i,29));
             row.addView(image,dp(29),dp(29));
             TextView who=new TvDesign(this).label("  "+name,15,WHITE,true);
             who.setSingleLine();who.setMaxWidth(dp(133));row.addView(who);

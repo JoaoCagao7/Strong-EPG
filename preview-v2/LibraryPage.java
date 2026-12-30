@@ -118,21 +118,21 @@ final class LibraryPage extends TvDesign {
         HorizontalScrollView strip=new HorizontalScrollView(context);strip.setHorizontalScrollBarEnabled(false);
         LinearLayout lane=new LinearLayout(context);lane.setPadding(dp(4),dp(4),dp(4),dp(7));
         strip.addView(lane);
-        int width=Math.max(89,(context.getResources().getConfiguration().screenWidthDp-155)/7);
-        int limit=TvPerformance.current()==PerformancePolicy.LIGHT?7:11;
+        int width=Math.max(89,(context.getResources().getConfiguration().screenWidthDp-166)/6);
+        int limit=TvPerformance.current()==PerformancePolicy.LIGHT?6:10;
         for(Entry title:entries){
             if(!title.safe()||!seen.add(title.key()))continue;
             LinearLayout card=column();card.setPadding(dp(3),dp(3),dp(3),dp(3));
             focus(card,TILE);spotlight(card);
             FrameLayout frame=new FrameLayout(context);frame.setBackground(shape(TILE,0));frame.setClipToOutline(true);
             frame.setBackground(Glass.surface(context,0xff401622,0xff130d11,0x32ffffff,12));
-            ImageView fallback=new ImageView(context);fallback.setImageResource(R.drawable.tv_icon);
-            fallback.setAlpha(.45f);frame.addView(fallback,new FrameLayout.LayoutParams(dp(50),dp(50),Gravity.CENTER));
+            TextView fallback=label(title.name,18,WHITE,true);
+            fallback.setGravity(Gravity.CENTER);fallback.setMaxLines(3);
+            fallback.setPadding(dp(7),dp(5),dp(7),dp(5));
+            frame.addView(fallback,-1,-1);
             ImageView img=new ImageView(context);img.setScaleType(ImageView.ScaleType.CENTER_CROP);
             frame.addView(img,-1,-1);ChannelArt.load(title.art,img);
-            card.addView(frame,-1,dp(Math.round(width*1.32f)));
-            TextView name=label(title.name,12,WHITE,true);name.setSingleLine();name.setGravity(Gravity.CENTER);
-            card.addView(name,-1,dp(23));
+            card.addView(frame,-1,dp(Math.round(width*1.43f)));
             card.setContentDescription(heading+", "+title.name);
             card.setOnClickListener(v->select(title));attachMenu(card,title,false);
             card.setOnFocusChangeListener((v,on)->{if(on)feature(title);});
@@ -382,6 +382,12 @@ final class LibraryPage extends TvDesign {
             }
             public void afterTextChanged(Editable e){}
         });
+        if(rail!=null){
+            ImageView cover=new ImageView(context);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cover.setImageResource(mode.equals("Movies")?R.drawable.collection_1:R.drawable.collection_2);
+            featured.addView(cover,-1,-1);shade(featured);
+            TextView welcome=label(mode,34,WHITE,true);welcome.setPadding(dp(24),0,0,0);featured.addView(welcome,-1,-1);
+        }
         search();if(rail!=null)root.post(rail::initialFocus);else root.post(input::requestFocus);return root;
     }
     private void focusPosters(){
@@ -643,6 +649,8 @@ final class LibraryPage extends TvDesign {
             }
             return;
         }
+        final long started=android.os.SystemClock.elapsedRealtime();
+        final boolean firstLoad=!categoriesLoaded&&group.isEmpty()&&term.isEmpty();
         status.setText("Loading…");
         worker.execute(()->{
             if(task!=generation||closed)return;
@@ -650,7 +658,26 @@ final class LibraryPage extends TvDesign {
             for(String type:new String[]{"Movie","Series"}){
                 if(type.equals("Movie")&&section.equals("Series")||type.equals("Series")&&section.equals("Movies"))continue;
                 found.clear();
-                try{for(Entry entry:library(type)){
+                try{
+                    List<Entry> data=library(type);
+                    if(firstLoad){
+                        android.util.Log.i("StreamNovaMovies","Catalogue ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
+                        ArrayList<Entry> lead=new ArrayList<>();
+                        for(Entry item:data){
+                            if(item.safe()&&!prefs.get(type).hidden(item.category))lead.add(item);
+                            if(lead.size()==6)break;
+                        }
+                        if(!lead.isEmpty())owner.runOnUiThread(()->{
+                            if(closed||generation!=task||!collection.equals("Discover")||categoriesLoaded)return;
+                            feature(lead.get(0));
+                            if(shelves.getChildCount()==0){
+                                addShelf("Explore "+section.toLowerCase(Locale.ROOT),lead,new HashSet<>());
+                                grid.setVisibility(View.GONE);deck.setVisibility(View.VISIBLE);
+                            }
+                            android.util.Log.i("StreamNovaMovies","First shelf bound ms="+(android.os.SystemClock.elapsedRealtime()-started));
+                        });
+                    }
+                    for(Entry entry:data){
                     if(closed||generation!=task)return;
                     if(!prefs.get(type).hidden(entry.category)&&(group.isEmpty()||prefs.get(type).contains(group,entry.category))
                             &&(term.isEmpty()||Discovery.matches(entry.name,key)))found.add(entry);
@@ -675,8 +702,12 @@ final class LibraryPage extends TvDesign {
                 // Compute once per catalogue generation on the existing worker.
                 Set<String> tastes=new HashSet<>();
                 Map<String,?> stored=history.store.getAll();
-                for(Entry e:results){
-                    if(!e.safe()||(!stored.containsKey("recent/"+e.key())&&!Boolean.TRUE.equals(stored.get("fav/"+e.key()))))continue;
+                String mediaType=section.equals("Movies")?"Movie":"Series";
+                Map<String,Entry> indexed=byId.get(mediaType);
+                if(indexed!=null)for(String saved:stored.keySet()){
+                    if(!saved.startsWith("recent/"+mediaType+"/")&&!(saved.startsWith("fav/"+mediaType+"/")&&Boolean.TRUE.equals(stored.get(saved))))continue;
+                    Entry e=indexed.get(saved.substring(saved.lastIndexOf('/')+1));
+                    if(e==null||!e.safe()||prefs.get(mediaType).hidden(e.category))continue;
                     tastes.addAll(Discovery.tags(e.meta.genre+" "+e.groupName));
                     if(tastes.size()>=6)break;
                 }
@@ -690,12 +721,14 @@ final class LibraryPage extends TvDesign {
                 Collections.sort(hot,(a,b)->Double.compare(a.meta.rank,b.meta.rank));
             }
             owner.runOnUiThread(()->{if(!closed&&task==generation){
+                if(firstLoad)android.util.Log.i("StreamNovaMovies","All shelves ready ms="+(android.os.SystemClock.elapsedRealtime()-started));
                 newTitles=latest;popular=ranked;trending=hot;picks=recommended;
                 if(rail!=null&&!categoriesLoaded){
                     List<Models.Category> available=groups.get(section.equals("Movies")?"Movie":"Series");
                     if(available!=null){rail.load(available,!ranked.isEmpty(),!hot.isEmpty());categoriesLoaded=true;}
                 }
-                catalogueMatches=results;applyCollection();openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
+                boolean restore=deck!=null&&deck.hasFocus();
+                catalogueMatches=results;applyCollection();if(restore&&firstCard!=null)firstCard.requestFocus();openPending();if(!missing.isEmpty())status.append("   •   Unavailable: "+TextUtils.join(", ",missing));
             }});
         });
     }

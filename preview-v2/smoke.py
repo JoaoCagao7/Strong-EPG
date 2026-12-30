@@ -7,6 +7,9 @@ screen=Path(os.environ["RUNNER_TEMP"])/"screens"
 class Demo(tv.Fixture):
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path=="/demo.mp4":
+            data=(Path(__file__).parent/"test-pattern.mp4").read_bytes()
+            self.send_response(200);self.send_header("Content-Type","video/mp4");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
         if url.path in ("/demo/1","/demo/2","/demo/3"):
             file=["collection_1.webp","collection_2.webp","art/F1/formula-one.webp"][int(url.path[-1])-1]
             body=(Path(__file__).parent/file).read_bytes()
@@ -48,7 +51,7 @@ try:
     see("Profile name");photo("profile")
     tv.adb("shell","input","text","Alex")
     if "mInputShown=true" in tv.adb("shell","dumpsys","input_method"):key("BACK")
-    tv.visible("Diamond",click=True,timeout=10)
+    tv.visible("Red Devil",click=True,timeout=10)
     tv.visible("Save profile",click=True,timeout=10)
     see("Man United vs Chelsea");time.sleep(3);photo("home")
     key("DPAD_LEFT");photo("navigation")
@@ -65,6 +68,13 @@ try:
     key(*(["DPAD_DOWN"]*7+["DPAD_CENTER"]));see("Live TV categories");photo("settings")
     key("BACK");see("Man United vs Chelsea");key("DPAD_RIGHT","DPAD_CENTER");see("Voice");photo("search")
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Watch event");time.sleep(2);photo("sports")
+    key("BACK");see("Man United vs Chelsea")
+    print(tv.adb("logcat","-d","-s","StreamNovaMovies:I")[-1100:])
+    key("F9");see("Who’s watching?");photo("profiles")
+    key("DPAD_CENTER");see("Man United vs Chelsea")
+    key("F7");time.sleep(4);key("DPAD_CENTER");photo("movie-player");see("Playback timeline")
+    key("BACK","BACK");see("Man United vs Chelsea")
+    key("F8");time.sleep(4);key("DPAD_CENTER");photo("live-player");see("TV guide")
     print("Design preview smoke passed")
 except Exception:
     photo("check")

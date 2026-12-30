@@ -11,14 +11,14 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20002")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.2'")
+change(gradle,"versionCode 53","versionCode 20003")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.3'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20002","2.0.0-preview.2","The new StreamNova","Discover films and series, explore the new guide and switch profiles in this separate preview."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20003","2.0.0-preview.3","The new StreamNova","Try 16 new portraits, floating live and on-demand playback controls, and faster movie browsing."},')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
 change(gradle,'debug {',"""debug {
             buildConfigField 'String', 'DEFAULT_SERVER', '"http://127.0.0.1:18888"'
@@ -58,3 +58,35 @@ with tempfile.TemporaryDirectory() as directory:
     shutil.copy(here/'VenueCheck.txt',test)
     subprocess.run(['javac','-encoding','UTF-8','-d',directory,str(src/'VenueList.java'),str(src/'VenueMap.java'),str(test)],check=True)
     subprocess.run(['java','-cp',directory,'net.streamnova.tv.VenueCheck'],check=True)
+shutil.copy(here/'portraits.webp',main/'res/drawable-nodpi/portraits.webp')
+house=src/'TvHouse.java'
+# Keep the original six-value avatar field readable by older paired TVs.
+assert house.read_text().count("avatar>=6")==2
+house.write_text(house.read_text().replace("avatar>=6","avatar>=Avatar.names.length"))
+change(house,'.put("avatar",avatars().optInt(id,0))','.put("avatar",avatars().optInt(id,0)%6).put("portrait",avatars().optInt(id,0))')
+change(house,'group.optInt("avatar",0)','group.optInt("portrait",group.optInt("avatar",0))')
+# Controller checks run only on the local emulator source set.
+for variant in ['debug','release']:
+    folder=app/'src'/variant/'java/net/streamnova/tv'
+    code="""if(menu==null||rows==null||rows.channels.isEmpty())return false;
+        if(key==140){
+            try{
+                String previous=menu.home.selected();
+                if(menu.home.profiles().length()==1){
+                    menu.home.saveProfile(null,"Jordan",1);
+                    menu.home.saveProfile(null,"Sam",5);
+                    menu.home.saveProfile(null,"Chris",12);
+                    menu.home.confirm(previous);
+                }
+                menu.picker();return true;
+            }catch(Exception e){throw new RuntimeException(e);}
+        }
+        if(key!=138&&key!=139)return false;
+        MainActivity.playerHost=new java.lang.ref.WeakReference<>(host);
+        android.content.Intent launch=new android.content.Intent(host,PlayerActivity.class);
+        launch.putExtra("url","http://127.0.0.1:18888/demo.mp4");
+        launch.putExtra("channel",key==138?"Beyond the Grid":"Trackside HD");
+        launch.putExtra("channel_id",rows.channels.get(0).id);
+        launch.putExtra("vod",key==138);host.startActivity(launch);return true;
+    """ if variant=='debug' else ''
+    (folder/'DockFixture.java').write_text('package net.streamnova.tv; final class DockFixture {static boolean handle(MainActivity host,int key,HouseMenu menu,Models.Lineup rows){'+(code or 'return false;')+'}}')
