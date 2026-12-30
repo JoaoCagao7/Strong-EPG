@@ -15,6 +15,7 @@ final class MediaCategories extends TvDesign {
     private final MainActivity activity;
     private final Runnable enterPosters;
     private final int firstProvider;
+    private final String trendLabel;
     private static final String SHELF="@library/";
     static String shelfName(String id){return id.startsWith(SHELF)?id.substring(SHELF.length()):"";}
     private final View hero;
@@ -27,7 +28,7 @@ final class MediaCategories extends TvDesign {
     private String selected="";
     private int cursor;
     MediaCategories(MainActivity activity,boolean movies,CategorySettings prefs,Selection callback,Runnable enterPosters,View hero){
-        super(activity);this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
+        super(activity);trendLabel=movies?"Trending movies":"Trending series";this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
         selected=SHELF+"Discover";categories.add(new Models.Category(selected,"Discover"));
         categories.add(new Models.Category("",movies?"All movies":"All series"));
         for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched"})
@@ -101,13 +102,15 @@ final class MediaCategories extends TvDesign {
     }
     void initialFocus(){browseButton.requestFocus();}
     void load(List<Models.Category> source,boolean popular,boolean trending){
+        categories.removeIf(c->c.id.equals(SHELF+"Trending"));
         categories.subList(firstProvider,categories.size()).clear();
+        if(trending)categories.add(1,new Models.Category(SHELF+"Trending",trendLabel));
         categories.addAll(prefs.ordered(source,false));
         if(popular)categories.add(new Models.Category(SHELF+"Popular","Popular"));
-        if(trending)categories.add(new Models.Category(SHELF+"Trending","Trending"));
+
         chips.notifyDataSetChanged();
     }
-    private String name(Models.Category cat){return cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
+    private String name(Models.Category cat){return cat.id.equals(SHELF+"Trending")?trendLabel:cat.id.startsWith(SHELF)?shelfName(cat.id):(prefs.starred(cat.id)?"★  ":"")+prefs.name(cat);}
     private void choose(Models.Category cat){
         selected=cat.id;
         for(int i=0;i<strip.getChildCount();i++){
@@ -176,9 +179,10 @@ final class MediaCategories extends TvDesign {
             return true;
         });
         List<Models.Category> groups=new ArrayList<>();groups.add(categories.get(0));
+        if(categories.get(1).id.equals(SHELF+"Trending"))groups.add(categories.get(1));
         for(boolean pinned:new boolean[]{true,false})
             for(Models.Category c:categories.subList(firstProvider,categories.size()))
-                if(prefs.starred(c.id)==pinned)groups.add(c);
+                if(!c.id.startsWith(SHELF)&&prefs.starred(c.id)==pinned)groups.add(c);
         List<Models.Category> filtered=new ArrayList<>(groups);
         BaseAdapter adapter=new BaseAdapter(){
             public int getCount(){return filtered.size();}

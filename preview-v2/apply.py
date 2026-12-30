@@ -11,15 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20007")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.6.1'")
+change(gradle,"versionCode 53","versionCode 20008")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.6.2'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20007","2.0.0-preview.6.1","Sports Hub","Choose a sport below the featured game. Red dots show which sports are airing now according to the guide. Press OK on a live match to preview, again for full screen or hold for broadcasts."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20008","2.0.0-preview.6.2","Trending movies and series","Open Movies or Series and choose its Trending category for a ranked list of available titles."},')
 change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
 change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.

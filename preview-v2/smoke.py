@@ -44,6 +44,10 @@ class Demo(tv.Fixture):
         elif name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
             data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<7 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
+            for j,item in enumerate(data):
+                item["trending_rank"]=(j+7)%10+1 if j<10 else 0
+                item["rating"]=str(round(8.9-(j%5)*.3,1))
+                if j<10:item["stream_icon"]="http://127.0.0.1:18888/demo/"+str(j%7+1)
             if name=="get_vod_streams":
                 data.extend(dict(stream_id=i+1,name="Feature %05d (%04d)%s"%(i,1984+i%42," HD" if i%3==0 else ""),category_id="8",added=str(1760000000-i*15000)) for i in range(len(titles),39000))
         else:data={}
@@ -100,13 +104,15 @@ try:
     key("DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Start over","Play movie");time.sleep(1);photo("movie-details")
     key("BACK");time.sleep(.5);photo("movie-return");see("Crosswinds")
+    key("DPAD_DOWN");see("Trending movies, 1, Wild Tracks");time.sleep(1);photo("trending-movies")
     for mode,screen_name in [("F5","landscape"),("F6","grid")]:
         key("BACK");see("Man United vs Chelsea");key(mode);see("Browse all")
         time.sleep(2);key("DPAD_DOWN","DPAD_RIGHT");photo(screen_name)
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
-    key("DPAD_DOWN","DPAD_CENTER");see("Season 1");photo("series-details")
+    key("DPAD_DOWN","DPAD_DOWN");see("Trending series, 1, Main Stage");time.sleep(1);photo("trending-series")
+    key("DPAD_UP","DPAD_CENTER");see("Season 1");photo("series-details")
     key("DPAD_DOWN","DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN");time.sleep(.5);photo("season")
     key("DPAD_CENTER");see("Play episode");see("Whiteout");photo("episode")
     key("BACK");see("Season 2");photo("episode-return");key("BACK")
