@@ -30,7 +30,16 @@ class Demo(tv.Fixture):
         if url.path!="/player_api.php" or not name or name=="get_live_categories":
             return super().do_GET()
         titles=["Northern Lights","The Last Voyage","Crosswinds","Wild Tracks","Into the Deep","Altitude","Nightfall","Borderlands","Out Here","The Climb","Open Road","Blue Hour","Frost","The Island","Horizons","The Passage"]
-        if name=="get_live_streams":
+        if name=="get_series":
+            titles=["Polar Signal","The Coast Road","Race Weekend","Main Stage","Riviera","Icebound","The Line","Breakwater","Outside","In Transit","Earthrise","After Dark","Find Me","Orbit","Nowhere","Awake"]
+        if name in ("get_series_info","get_vod_info"):
+            series=name=="get_series_info"
+            i=int(parse_qs(url.query).get("series_id" if series else "vod_id",["1"])[0])
+            plot="A research team follows an unexplained transmission across the Arctic Circle." if series else "A driver returns to the circuit for one last chance at the championship."
+            data={"info":{"backdrop_path":["http://127.0.0.1:18888/demo/"+str((i-1)%7+1)],"plot":plot,"year":"2026","genre":"Adventure","rating":"8.0","director":"Sam North","cast":"Eva Silva, Marco Alves"}}
+            if series:
+                data["episodes"]={str(season):[dict(id=100*season+j,episode_num=j,title=t,container_extension="mp4",info=dict(plot=desc,duration="00:44:00",rating="8.2",movie_image="http://127.0.0.1:18888/demo/"+str((j+4)%7+1))) for j,(t,desc) in enumerate([("First light","The team sets out from its winter base."),("Whiteout","A sudden storm forces the crew to turn back."),("Open water","A new route opens across the bay."),("Return","The first transmission arrives at dawn.")],1)] for season in [1,2,3]}
+        elif name=="get_live_streams":
             data=[dict(stream_id=11+i,category_id="7",name=title,stream_icon="http://127.0.0.1:18888/badge/"+str(i) if i<5 else "") for i,title in enumerate(["Trackside HD","Sport 2","North","Cinema","Planet","Local Plus"])]
         elif name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
@@ -87,10 +96,20 @@ try:
         time.sleep(1)
     print(logs[-6800:]);time.sleep(1.5);photo("movies")
     populated="Movies count=39000" in logs and "Movies first shelf bound" in logs and "Movies all shelves ready" in logs
-    if populated:see("Recommended for you")
+    if populated:see("Continue Watching","Recommended for you")
+    key("DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Start over","Play movie");time.sleep(1);photo("movie-details")
+    key("BACK");time.sleep(.5);photo("movie-return")
+    for mode,screen_name in [("F5","landscape"),("F6","grid")]:
+        key("BACK");see("Man United vs Chelsea");key(mode);see("Browse all")
+        time.sleep(2);key("DPAD_DOWN","DPAD_RIGHT");photo(screen_name)
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all");time.sleep(2);photo("series")
+    key("DPAD_DOWN","DPAD_CENTER");see("Season 1");photo("series-details")
+    key("DPAD_DOWN","DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN");time.sleep(.5);photo("season")
+    key("DPAD_CENTER");see("Play episode");photo("episode")
+    key("BACK");see("Season 2");photo("episode-return");key("BACK")
     key("BACK");see("Man United vs Chelsea")
     key("DPAD_DOWN","DPAD_DOWN");photo("shortcuts");key("DPAD_CENTER")
     time.sleep(2);photo("guide")

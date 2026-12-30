@@ -320,7 +320,7 @@ public final class MainActivity extends Activity {
         home.progress.post(TvPerformance::ready);
         home.progress.postDelayed(()->{
             if(currentHome==home&&screen==Screen.HOME&&foreground&&client!=null&&house!=null&&house.home.ready())warmMovies();
-        },650);
+        },120);
         home.progress.post(()->{if(home.progress.isShown())HelpCenter.announce(this);});
     }
     LibraryPage library;
@@ -779,6 +779,8 @@ public final class MainActivity extends Activity {
             options.addView(ui.label(tab==9?"Automatic adapts to available resources. Full screen removes the grid limit.":"Live rewind uses up to 512 MB. Changing channels clears the buffer.",14,MUTED,false));
         }else if(tab==6){
             toggleSetting(options,"Reduce motion","reduce_motion",TvPerformance.current()==PerformancePolicy.LIGHT);
+            for(String section:new String[]{"Movies","Series"})
+                choice(options,section+" layout",LibraryPage.layoutKey(this,section),LibraryPage.LAYOUTS,null,0);
             toggleSetting(options,"Show clock","clock",true);
             toggleSetting(options,"Home   ·   Continue Watching","homeResume/"+watchAccount(),true);
             toggleSetting(options,"Home   ·   My favourites","homeStars/"+watchAccount(),true);
