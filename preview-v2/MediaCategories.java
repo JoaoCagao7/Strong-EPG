@@ -31,8 +31,9 @@ final class MediaCategories extends TvDesign {
         super(activity);trendLabel=movies?"Trending movies":"Trending series";this.activity=activity;this.prefs=prefs;selection=callback;this.enterPosters=enterPosters;this.hero=hero;
         selected=SHELF+"Discover";categories.add(new Models.Category(selected,"Discover"));
         categories.add(new Models.Category("",movies?"All movies":"All series"));
-        for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched","Collections"})
+        for(String name:new String[]{"Favourites",movies?"Recently Added":"Recently Updated","Continue Watching","Recently watched"})
             categories.add(new Models.Category(SHELF+name,name));
+        if(!movies)categories.add(new Models.Category(SHELF+"Collections","Collections"));
         firstProvider=categories.size();
         root=new LinearLayout(activity){
             @Override public boolean dispatchKeyEvent(KeyEvent e){

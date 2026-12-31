@@ -11,15 +11,15 @@ def change(p,a,b):
     p.write_text(original.replace(a,b))
 gradle=app/'build.gradle'
 change(gradle,"applicationId 'net.streamnova.tv.syncpreview'","applicationId 'net.streamnova.tv.design'")
-change(gradle,"versionCode 53","versionCode 20012")
-change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.8.1'")
+change(gradle,"versionCode 53","versionCode 20013")
+change(gradle,"versionName '1.9.1-preview.4'","versionName '2.0.0-preview.8.2'")
 change(main/'AndroidManifest.xml','StreamNova Sync Preview','StreamNova 2 Preview')
 for f in here.glob("collection_*.webp"):shutil.copy(f,main/"res/drawable-nodpi"/f.name)
 shutil.copy(here/"faceoff.webp",main/"res/drawable-nodpi/faceoff.webp")
 for f in here.glob('*.java'):shutil.copy(f,src/f.name)
 for asset,target in [('theme.xml','values/streamnova_theme.xml'),('nova_dialog.xml','drawable/nova_dialog.xml'),('tv_icon.xml','drawable/tv_icon.xml'),('ribbon.webp','drawable-nodpi/ribbon.webp'),('banner.webp','drawable-nodpi/streamnova_banner.webp')]:
     shutil.copy(here/asset,main/'res'/target)
-change(src/'ReleaseNotes.java','ALL={','ALL={{"20012","2.0.0-preview.8.1","Your Home and library","Select Personalize on Home to arrange rows. Hold OK on a movie or series to save it to a collection on this TV. Manage Continue Watching without losing your place. Adjust Up next in Settings."},{"20011","2.0.0-preview.8","Settings and search","Manage profiles, captions and playback from Settings. Search across channels, programmes, movies and series. Use a filter to see every match."},{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
+change(src/'ReleaseNotes.java','ALL={','ALL={{"20013","2.0.0-preview.8.2","Sports and Multiview","Open Calendar in Sports to browse guide dates. Hold OK on a live game for Multiview. Add feeds within your account and TV limits. Move to change audio, press OK to expand and Back to return. Save movies to Favourites."},{"20012","2.0.0-preview.8.1","Your Home and library","Select Personalize on Home to arrange rows. Hold OK on a series to save it to a collection on this TV. Manage Continue Watching without losing your place. Adjust Up next in Settings."},{"20011","2.0.0-preview.8","Settings and search","Manage profiles, captions and playback from Settings. Search across channels, programmes, movies and series. Use a filter to see every match."},{"20010","2.0.0-preview.7.1","Live rewind","Pause a supported live channel. Press Left or Right to choose a moment, OK to play or Back to cancel. Go live returns to the broadcast. Changing channels clears rewind."},{"20009","2.0.0-preview.7","Live TV playback","Switch channels without reopening the player. Press OK during Live TV for Recent and Stats. Playback details show startup, buffer and interruptions for this tune."},')
 change(src/'SportsCache.java','in.readInt()!=3','in.readInt()!=4')
 change(src/'SportsCache.java','out.writeInt(3);','out.writeInt(4);')
 # The emulator runs a debug-only build, with no customer login or upstream provider.
@@ -34,6 +34,22 @@ from venue_list import generate
 generate(here/'art',src)
 for path,label in [('F1/formula-one.webp','match_f1'),('UCL/champions-league.webp','match_ucl')]:
     shutil.copy(here/'art'/path,main/'res/drawable-nodpi'/(label+'.webp'))
+# Ask the same authenticated route for available connections only when adding a feed.
+change(src/"XtreamClient.java","    private String get(String address) throws Exception {","""
+    int gridBudget(int local,boolean replacing)throws Exception{
+        HttpURLConnection connection=openApi(endpoint(""),4000,5000);
+        try(InputStream in=connection.getInputStream(); ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+            byte[] part=new byte[4096];
+            for(int n;(n=in.read(part))!=-1;){
+                if(bytes.size()+n>262144)return -1;
+                bytes.write(part,0,n);
+            }
+            JSONObject user=new JSONObject(bytes.toString("UTF-8")).optJSONObject("user_info");
+            if(user==null||user.optInt("auth",0)!=1||!"Active".equalsIgnoreCase(user.optString("status","Active")))return -1;
+            return GridBudget.remaining(user.optInt("max_connections",-1),user.optInt("active_cons",-1),local,replacing);
+        }finally{connection.disconnect();}
+    }
+    private String get(String address) throws Exception {""")
 # The release variant has no synthetic events.
 for variant in ['debug','release']:
     folder=app/'src'/variant/'java/net/streamnova/tv'
@@ -43,6 +59,10 @@ for variant in ['debug','release']:
         if(!SportPage.Index.classify("MotoGP Grand Prix").equals(java.util.EnumSet.of(SportPage.Sport.RACING)))throw new AssertionError("MotoGP overlaps F1");
         if(!SportPage.Index.classify("UFC Fight Night").contains(SportPage.Sport.MMA))throw new AssertionError("MMA");
         if(!SportPage.Index.classify("WNBA Basketball").equals(java.util.EnumSet.of(SportPage.Sport.BASKETBALL)))throw new AssertionError("Basketball overlaps NBA");
+        if(GridBudget.remaining(1,0,1,false)!=0||GridBudget.remaining(2,2,1,false)!=0||
+           GridBudget.remaining(4,4,4,true)!=1||GridBudget.remaining(-1,1,1,false)!=-1||
+           GridBudget.limit(PerformancePolicy.LIGHT)!=2||GridBudget.limit(PerformancePolicy.BALANCED)!=3||
+           GridBudget.limit(PerformancePolicy.PREMIUM)!=4)throw new AssertionError("Grid limits");
         index.events.clear();
         long now=System.currentTimeMillis();
         SportPage.Event game=new SportPage.Event("Man United vs Chelsea",now-1800000,now+5400000);
@@ -66,7 +86,7 @@ for variant in ['debug','release']:
     watched="""if(host.watchAccount().contains("_profile_")||h.store.contains("fixture81"))return;
     h.store.edit().putBoolean("fixture81",true).apply();
     host.getSharedPreferences("tv_settings",0).edit().putStringSet("teams/"+host.watchAccount(),java.util.Collections.singleton("Manchester United")).apply();String[] titles={"Northern Lights","The Last Voyage","Crosswinds"};
-    h.store.edit().putStringSet("collection/Movie/Movie night",new java.util.HashSet<>(java.util.Arrays.asList("Movie/1","Movie/4","Movie/5"))).apply();
+    h.store.edit().putBoolean("fav/Movie/1",true).putBoolean("fav/Movie/4",true).apply();
     int[] progress={55,25,81};
     android.content.SharedPreferences.Editor edit=h.store.edit();
     for(int i=0;i<3;i++){

@@ -6,12 +6,31 @@ tv.PACKAGE="net.streamnova.tv.design.dev"
 screen=Path(os.environ["RUNNER_TEMP"])/"screens"
 import zipfile,re
 media=zipfile.ZipFile(Path(__file__).parent/"hls-test.zip")
+account={"limit":4,"active":0}
 probe={"start":None,"outage":0,"misses":0,"delays":0}
 class Demo(tv.Fixture):
     # Keep the socket open until the emulator has drained the ADB reverse tunnel.
     protocol_version="HTTP/1.1"
     def do_GET(self):
         url=urlsplit(self.path)
+        if url.path=="/guide":
+            import gzip
+            def stamp(seconds):return time.strftime("%Y%m%d%H%M%S +0000",time.gmtime(seconds))
+            rows=[]
+            for offset in range(1,8):
+                start=int(time.time()//86400+offset)*86400+17*3600
+                for i,title in enumerate(["Premier League: Arsenal vs Chelsea","NHL: Boston Bruins vs Toronto Maple Leafs","NFL: Buffalo Bills vs Miami Dolphins"]):
+                    rows.append(f'<programme channel="test{11+i}" start="{stamp(start+7200*i)}" stop="{stamp(start+7200*(i+1))}"><title>{title}</title></programme>')
+            data=gzip.compress(("<tv>"+"".join(rows)+"</tv>").encode())
+            self.send_response(200);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
+        if url.path=="/player_api.php" and not parse_qs(url.query).get("action"):
+            data=json.dumps({"user_info":{"auth":1,"status":"Active","max_connections":str(account["limit"]),"active_cons":str(account["active"])}}).encode()
+            self.send_response(200);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
+        if url.path.startswith("/grid/"):
+            if url.path.endswith("16.mp4"):self.send_error(403);return
+            file={"11.mp4":"grid0.mp4","13.mp4":"grid1.mp4","14.mp4":"grid2.mp4","15.mp4":"grid1.mp4"}.get(url.path.split("/")[-1],"test-pattern.mp4")
+            data=(Path(__file__).parent/file).read_bytes()
+            self.send_response(200);self.send_header("Content-Type","video/mp4");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
         if url.path=="/live-test.m3u8" or url.path.startswith("/ts7/"):
             if probe["start"] is None:probe["start"]=time.monotonic()
             if url.path=="/live-test.m3u8":
@@ -61,7 +80,7 @@ class Demo(tv.Fixture):
             if series:
                 data["episodes"]={str(season):[dict(id=100*season+j,episode_num=j,title=t,container_extension="mp4",info=dict(plot=desc,duration="00:44:00",rating="8.2",movie_image="http://127.0.0.1:18888/demo/"+str((j+4)%7+1))) for j,(t,desc) in enumerate([("First light","The team sets out from its winter base."),("Whiteout","A sudden storm forces the crew to turn back."),("Open water","A new route opens across the bay."),("Return","The first transmission arrives at dawn.")],1)] for season in [1,2,3]}
         elif name=="get_live_streams":
-            data=[dict(stream_id=11+i,category_id="7",name=title,stream_icon="http://127.0.0.1:18888/badge/"+str(i) if i<5 else "") for i,title in enumerate(["Trackside HD","Sport 2","North","Cinema","Planet","Local Plus"])]
+            data=[dict(stream_id=11+i,category_id="7",epg_channel_id="test"+str(11+i),name=title,stream_icon="http://127.0.0.1:18888/badge/"+str(i) if i<5 else "") for i,title in enumerate(["Trackside HD","Sport 2","North","Cinema","Planet","Local Plus"])]
         elif name.endswith("_categories"):data=[{"category_id":"8","category_name":"EN | Adventure"}]
         elif name in ("get_vod_streams","get_series"):
             data=[dict(stream_id=i+1,series_id=i+1,category_id="8",name=t,stream_icon=("http://127.0.0.1:18888/demo/"+str(i+1)) if i<7 else "",added=str(1760000000-i*15000),last_modified=str(1760000000-i*15000),genre="Adventure",rating="8.0",container_extension="mp4") for i,t in enumerate(titles)]
@@ -182,7 +201,12 @@ try:
     key("BACK");see("Type a name or use Voice")
     print("Preview 8 profile edit, settings focus, caption choices, simulated voice, grouped search and empty state passed")
     key("BACK");see("Man United vs Chelsea");key("DPAD_LEFT","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Sports Hub");see("Hockey, live now");see("Baseball");time.sleep(2);photo("sports")
-    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER");see("1 live now     /     Next 24 hours");photo("hockey")
+    key("DPAD_UP","DPAD_RIGHT","DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER")
+    see("Sports calendar");photo("sports-calendar")
+    key("DPAD_DOWN","DPAD_DOWN","DPAD_DOWN","DPAD_CENTER")
+    see("3 events");time.sleep(.5);photo("sports-date")
+    key("DPAD_LEFT","DPAD_LEFT","DPAD_LEFT","DPAD_CENTER","DPAD_DOWN")
+    key("DPAD_RIGHT","DPAD_RIGHT","DPAD_CENTER");see("1 live now     /     Upcoming");photo("hockey")
     key("DPAD_DOWN","DPAD_CENTER");see("Playing preview");photo("sports-video")
     tv.adb("logcat","-c")
     key("DPAD_CENTER")
@@ -190,11 +214,38 @@ try:
         if "first frame ms=" in tv.adb("logcat","-d","-s","StreamNovaTune:I"):break
         time.sleep(.5)
     else:raise AssertionError("Sports full-screen frame not rendered")
-    key("BACK");see("Sports Hub");see("1 live now     /     Next 24 hours")
+    key("BACK");see("Sports Hub");see("1 live now     /     Upcoming")
     tv.adb("shell","input","keyevent","--longpress","KEYCODE_DPAD_CENTER")
     time.sleep(1);photo("broadcasts")
     assert "Broadcast picker focused" in tv.adb("logcat","-d","-s","NovaRender:I")
+    def grid(signal):
+        for _ in range(45):
+            log=tv.adb("logcat","-d","-s","NovaGrid:I")
+            if signal in log:return
+            time.sleep(.25)
+        raise AssertionError(signal+" missing "+log[-1000:])
+    def addFeed(signal,offset=0,shot=None):
+        key("DPAD_DOWN","DPAD_CENTER")
+        if shot:photo(shot)
+        key(*(["DPAD_DOWN"]*offset+["DPAD_CENTER"]))
+        grid(signal);time.sleep(.4)
+    key("DPAD_DOWN","DPAD_CENTER");grid("Selected 12 audible=1 count=1")
+    account["limit"]=1
+    addFeed("Account connection limit reached")
+    account["limit"]=4
+    addFeed("Frame 11 count=2",shot="channel-picker");photo("multiview-two")
+    addFeed("Frame 13 count=3");photo("multiview-three")
+    addFeed("Frame 14 count=4");photo("multiview-four")
+    key("DPAD_LEFT");grid("Selected 13 audible=1 count=4")
+    key("DPAD_CENTER");grid("Selected 13 audible=1 count=4 expanded=true");photo("multiview-expanded")
+    tv.adb("logcat","-c");key("BACK");grid("Selected 13 audible=1 count=4 expanded=false")
+    key("DPAD_DOWN","DPAD_CENTER");photo("replace-feed");key("DPAD_CENTER");grid("Frame 15 count=4")
+    key("DPAD_DOWN","DPAD_CENTER","DPAD_DOWN","DPAD_CENTER")
+    grid("Original channel kept playing");photo("multiview-recovery")
+    key("BACK");grid("Returned to original player");time.sleep(.6);photo("original-channel")
     key("BACK");time.sleep(1);photo("sports-return");see("Sports Hub")
+    print("Multiview passed: account cap, 2/3/4 frames, audio focus, expand, return, replace and rejected feed")
+
     key("DPAD_UP","DPAD_LEFT","DPAD_CENTER");see("All soccer");photo("soccer")
     key("DPAD_UP","DPAD_RIGHT","DPAD_CENTER");see("Manage teams   ·   1 followed   ·   Reminders Off");photo("teams");key("DPAD_DOWN","DPAD_DOWN","DPAD_CENTER");see("Reminders   ·   Off");photo("manage");tv.visible("Reminders   ·   Off",click=True,timeout=10);see("15 minutes before");photo("timing");key("BACK")
     key("BACK");see("Man United vs Chelsea")
@@ -209,9 +260,8 @@ try:
         assert "Movies first row frame" in timings and "Movies count=39000" in timings
         time.sleep(1)
         if mode=="F4":
-            key(*(["DPAD_RIGHT"]*8+["DPAD_CENTER"]))
-            see("Movie collections");photo("collections")
-            key("DPAD_CENTER");see("Collections, Northern Lights");time.sleep(1);photo("movie-night")
+            key(*(["DPAD_RIGHT"]*4+["DPAD_CENTER"]))
+            see("Favourites, Northern Lights");time.sleep(.6);photo("movie-favourites")
         key("BACK");see("Man United vs Chelsea")
     key("F7");time.sleep(4);photo("reminder");assert "Team reminder displayed" in tv.adb("logcat","-d","-s","NovaRender:I");time.sleep(7);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
@@ -336,6 +386,7 @@ try:
     assert populated and movieShown and liveShown
     print("Design preview smoke passed")
 except Exception:
+    print(tv.adb("logcat","-d","-s","NovaGrid:I","StreamNovaTune:I","NovaRender:I")[-2200:])
     print([ln for ln in tv.adb("shell","dumpsys","window","windows").splitlines() if "mCurrentFocus=" in ln or "Window #" in ln][:12])
     print(tv.adb("logcat","-d","-s","StreamNovaTune:I","StreamNovaProbe:I")[-1200:])
     print(tv.adb("logcat","-d","-s","RewindCheck:I")[-1200:])

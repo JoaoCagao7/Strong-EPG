@@ -515,6 +515,31 @@ public final class MainActivity extends Activity {
             }
         }
     }
+    // Parse just the requested local date from the existing guide on the sports worker.
+    // Never expand the always-resident Home index to an entire week.
+    java.util.concurrent.Future<?> sportsDay(long from,long until,java.util.function.Consumer<SportPage.Index> ready){
+        Models.Lineup source=lineup;
+        long generation=sportsGeneration;
+        Set<String> hidden=new HashSet<>();
+        for(Models.Category cat:source.categories)if(categories().hidden(cat.id))hidden.add(cat.id);
+        return sportsWorker.submit(()->{
+            SportPage.Index result=null;
+            try{
+                GuideRepository window=new GuideRepository();
+                window.readWindow(getApplicationContext(),source.channels,from,until);
+                result=new SportPage.Index(source,hidden,window,from,until);
+                for(SportPage.Event event:result.events){
+                    if(Thread.currentThread().isInterrupted())return;
+                    event.resolve();
+                }
+            }catch(Exception unavailable){result=null;}
+            if(Thread.currentThread().isInterrupted())return;
+            SportPage.Index day=result;
+            runOnUiThread(()->{
+                if(!isDestroyed()&&source==lineup&&generation==sportsGeneration)ready.accept(day);
+            });
+        });
+    }
     private void prepareSports(boolean refresh){
         if(lineup==null||isDestroyed())return;
         if(sportsTask!=null){if(refresh)rebuildRequested=true;return;}
@@ -582,6 +607,7 @@ public final class MainActivity extends Activity {
         return java.util.Collections.emptyList();
     }
     Models.Channel channelById(String id){for(Models.Channel c:lineup.channels)if(c.id.equals(id))return c;return null;}
+    XtreamClient gridClient(){return client;}
     String stream(Models.Channel ch,String ext){return client.liveUrl(ch,ext);}
     Models.Programme programmeAt(Models.Channel channel,long time){
         if(channel==null)return null;
@@ -1067,14 +1093,18 @@ public final class MainActivity extends Activity {
 
     private boolean launchingLive;
     private void play(Models.Channel channel){play(channel,false);}
-    private void play(Models.Channel channel,boolean preview) {
+    void startGrid(Models.Channel channel,List<Models.Channel> source){
+        playbackCategory=null;tuneList=source;play(channel,false,true);
+    }
+    private void play(Models.Channel channel,boolean preview){play(channel,preview,false);}
+    private void play(Models.Channel channel,boolean preview,boolean multiview) {
         GuideReminders.activate(this,watchAccount());
         remember(channel.id);
         playerHost=new java.lang.ref.WeakReference<>(this);
         if(client==null||lineup==null)return;
         if(grid!=null)grid.cancelSave();
         launchingLive=true;
-        startActivityForResult(liveIntent(channel).putExtra("guide_preview",preview),PREVIEW_PLAYER);
+        startActivityForResult(liveIntent(channel).putExtra("guide_preview",preview).putExtra("open_grid",multiview),PREVIEW_PLAYER);
     }
     Intent liveIntent(Models.Channel channel){
         Intent intent=new Intent(this,PlayerActivity.class);

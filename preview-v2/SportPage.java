@@ -160,6 +160,9 @@ final class SportPage extends TvDesign {
         }
         Index(){}
         Index(Models.Lineup lineup,Set<String> hidden,GuideRepository guide){
+            this(lineup,hidden,guide,0,System.currentTimeMillis()+86400000L);
+        }
+        Index(Models.Lineup lineup,Set<String> hidden,GuideRepository guide,long from,long until){
             for(Models.Category c:lineup.categories)category.put(c.id,c.name);
             Map<String,Event> merged=new LinkedHashMap<>(),unconfirmed=new LinkedHashMap<>();
             Map<String,String> recent=new HashMap<>();
@@ -178,7 +181,7 @@ final class SportPage extends TvDesign {
                 String sourceCompetition=competition(source);
                 boolean used=false;
                 for(Models.Programme p:list){
-                    if(p.end<=now||p.start>now+86400000L||EXCLUDE.matcher(p.title).find())continue;
+                    if(p.end<=now||p.start>=until||(from>now&&p.start<from)||EXCLUDE.matcher(p.title).find())continue;
 
                     if(p.start<=0||p.end<=p.start||p.end==Long.MAX_VALUE)continue;
                     if(Discovery.adult(p.title))continue;
@@ -217,7 +220,7 @@ final class SportPage extends TvDesign {
                     }
                     e.sports.addAll(tags);if(!e.feeds.contains(ch))e.feeds.add(ch);used=true;
                 }
-                if(!used&&sportsSource&&list.isEmpty()&&!SportsFilter.unverified(source)&&MATCH.matcher(ch.name).find()){
+                if(from==0&&!used&&sportsSource&&list.isEmpty()&&!SportsFilter.unverified(source)&&MATCH.matcher(ch.name).find()){
                     if(base.contains(Sport.NBA)&&!SportsFilter.nba(ch.name,source))continue;
                     for(String fragment:ch.name.split("[|]")){
                         if(!VERSUS.matcher(fragment).find()&&!fragment.contains(" @ "))continue;
@@ -245,7 +248,7 @@ final class SportPage extends TvDesign {
         }
     }
 
-    final MainActivity owner;final List<Event> events;final LinearLayout root;
+    final MainActivity owner;private List<Event> events;final LinearLayout root;
     final Index index;final PreviewHome.Watch watch;
     private final LinearLayout tabs,filters,body,soccerBar;
     private final HorizontalScrollView sportStrip;
@@ -261,6 +264,49 @@ final class SportPage extends TvDesign {
         Sport.F1,Sport.GOLF,Sport.TENNIS,Sport.MMA,Sport.BOXING,Sport.CRICKET,Sport.RACING,Sport.RUGBY,Sport.VOLLEYBALL,Sport.CURLING,Sport.LACROSSE,Sport.OTHER};
     String subleague;
     Sport selected;
+    private final TextView calendar;
+    private long dayStart;
+    private int request;
+    private boolean reading,missing;
+    private java.util.concurrent.Future<?> task;
+    private void cancelDay(){
+        request++;
+        if(task!=null)task.cancel(true);
+        task=null;reading=false;missing=false;
+    }
+    private String dateLabel(long millis){
+        return new java.text.SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(new Date(millis));
+    }
+    private void dates(){
+        Calendar c=Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
+        long[] starts=new long[9];String[] names=new String[8];
+        names[0]="Live and upcoming";
+        int checked=0;
+        for(int i=1;i<=8;i++){
+            starts[i]=c.getTimeInMillis();c.add(Calendar.DATE,1);
+            if(i==8)break;
+            if(starts[i]==dayStart)checked=i;
+            names[i]=(i==1?"Today    ·    ":i==2?"Tomorrow    ·    ":"")+dateLabel(starts[i]);
+        }
+        SettingsPanel.choose(owner,"Sports calendar",names,checked,i->{
+            if(!root.isAttachedToWindow())return;
+            if(i==0){switchTab(0);return;}
+            loadDay(starts[i],starts[i+1]);
+        });
+    }
+    private void loadDay(long from,long until){
+        cancelDay();tab=0;dayStart=from;
+        if(subleague.equals("My Teams")||subleague.equals("Channels"))subleague="All soccer";
+        int token=request;
+        reading=true;events=Collections.emptyList();change();
+        task=owner.sportsDay(from,until,day->{
+            if(request!=token||!root.isAttachedToWindow())return;
+            reading=false;missing=day==null;task=null;
+            events=day==null?Collections.emptyList():day.events;
+            change();
+        });
+    }
     private int tab;
     private Event featured,playing;
     private ExoPlayer player;
@@ -274,7 +320,7 @@ final class SportPage extends TvDesign {
         if(i<0||i>=levels.size())return false;
         View target=levels.get(i),prior=last.get(target);
         if(target==filters)return buttons.get(selected).requestFocus();
-        if(target==tabs)return tabs.getChildAt(tab).requestFocus();
+        if(target==tabs)return (dayStart!=0?calendar:tabs.getChildAt(tab)).requestFocus();
         if(prior!=null&&prior.getParent()==target&&prior.requestFocus())return true;
         if(target==soccerBar){
             for(int j=0;j<soccerBar.getChildCount();j++){
@@ -308,7 +354,7 @@ final class SportPage extends TvDesign {
         strip.setHorizontalFadingEdgeEnabled(true);strip.setFadingEdgeLength(dp(22));strip.setFocusable(false);row.setGravity(Gravity.CENTER_VERTICAL);strip.addView(row,-2,-1);root.addView(strip,-1,dp(height));return strip;
     }
     private void switchTab(int page){
-        tab=page;subleague=tab==1?"My Teams":tab==2?"Channels":"All soccer";
+        cancelDay();dayStart=0;events=index.events;tab=page;subleague=tab==1?"My Teams":tab==2?"Channels":"All soccer";
         selected=Sport.ALL;sportStrip.scrollTo(0,0);change();
     }
     private void change(){
@@ -334,6 +380,7 @@ final class SportPage extends TvDesign {
         all=chip(tabs,"Schedule",()->switchTab(0),32);
         mine=chip(tabs,"My Teams",()->switchTab(1),32);
         channels=chip(tabs,"Channels",()->switchTab(2),32);
+        calendar=chip(tabs,"Calendar",this::dates,32);
         summary=label("",14,MIST,true);summary.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);summary.setSingleLine();
         head.addView(summary,new LinearLayout.LayoutParams(0,-1,1));
 
@@ -371,7 +418,7 @@ final class SportPage extends TvDesign {
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         guide=label("",13,MIST,true);guide.setSingleLine();root.addView(guide,-1,dp(28));
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-            public void onViewDetachedFromWindow(View v){v.removeCallbacks(tick);stopPreview();}
+            public void onViewDetachedFromWindow(View v){v.removeCallbacks(tick);cancelDay();stopPreview();}
             public void onViewAttachedToWindow(View v){
                 render();
                 v.post(()->{
@@ -409,7 +456,9 @@ final class SportPage extends TvDesign {
         boolean soccer=selected==Sport.SOCCER&&tab==0;
         if(soccer)levels.add(soccerBar);
         TeamPrefs pref=new TeamPrefs(owner);
-        Glass.pill(all,tab==0);Glass.pill(mine,tab==1);Glass.pill(channels,tab==2);
+        calendar.setText(dayStart==0?"Calendar":dateLabel(dayStart));
+        Glass.pill(calendar,dayStart!=0);
+        Glass.pill(all,tab==0&&dayStart==0);Glass.pill(mine,tab==1);Glass.pill(channels,tab==2);
         if(tab==1){
             TextView manage=action("Manage teams   ·   "+pref.picks.size()+" followed   ·   Reminders "+pref.lead(),()->pref.edit(owner,this::change));
             body.addView(manage,-1,dp(36));levels.add(manage);
@@ -438,7 +487,8 @@ final class SportPage extends TvDesign {
             else (e.start<tomorrowStarts?later:tomorrow).add(e);
         }
         for(Sport sport:ORDER)indicator(sport,active.contains(sport));
-        summary.setText(live.size()+" live now     /     Next 24 hours");
+        summary.setText(dayStart!=0?(reading?"Reading TV guide…":(live.size()+later.size()+tomorrow.size())+" events"):
+            live.size()+" live now     /     Upcoming");
         if(playing!=null&&!live.contains(playing))stopPreview();
         Event first=!live.isEmpty()?live.get(0):!later.isEmpty()?later.get(0):!tomorrow.isEmpty()?tomorrow.get(0):!unscheduled.isEmpty()?unscheduled.get(0):null;
         hero(playing!=null?playing:first);
@@ -446,8 +496,13 @@ final class SportPage extends TvDesign {
             if(selected==Sport.ALL)feeds.addAll(index.portugueseChannels);
             channelShelf("Sports channels",new ArrayList<>(feeds));
         }else{
-            shelf("Live now",live,true);shelf("Later today",later,false);shelf("Tomorrow",tomorrow,false);shelf("Time unconfirmed",unscheduled,false);
+            shelf("Live now",live,true);shelf("Later today",later,false);shelf(dayStart==0?"Tomorrow":dateLabel(dayStart),tomorrow,false);shelf("Time unconfirmed",unscheduled,false);
             if(soccer&&subleague.equals("Liga Portugal"))channelShelf("Portuguese channels",index.portugueseChannels);
+        }
+        if(dayStart!=0&&first==null){
+            teams.setText(reading?"Reading the TV guide…":missing?"Guide unavailable":"No scheduled events");
+            airtime.setText(reading?"":events.isEmpty()?"Try another date or refresh the TV guide.":"Try All sports or another date.");
+            guide.setText("Calendar    Choose date         Schedule    Return to live events");
         }
         if(restore>=0)root.post(()->{
             if(root.isAttachedToWindow())enterLevel(Math.min(restore,levels.size()-1));
@@ -456,7 +511,8 @@ final class SportPage extends TvDesign {
             root.postDelayed(tick,Math.max(1000,Math.min(next,tomorrowStarts)-now+50));
     }
     private String timing(Event e){
-        return e.start==Long.MAX_VALUE?"Time unconfirmed":(today(e.start)?"Today":"Tomorrow")+"   ·   "+clock(e.start)+" – "+clock(e.end);
+        if(e.onAir(System.currentTimeMillis())&&!today(e.start))return "Live until "+clock(e.end);
+        return e.start==Long.MAX_VALUE?"Time unconfirmed":(today(e.start)?"Today":dateLabel(e.start))+"   ·   "+clock(e.start)+" – "+clock(e.end);
     }
     private String station(Event e){
         int others=e.feeds.size()-1;
@@ -608,15 +664,22 @@ final class SportPage extends TvDesign {
     void choose(Event e){
         boolean live=e.onAir(System.currentTimeMillis());
         boolean selectable=live||e.start==Long.MAX_VALUE;
-        String info=live?"Choose broadcast":e.start==Long.MAX_VALUE?"Schedule unconfirmed • Available channels":(today(e.start)?"Today":"Tomorrow")+"   •   "+clock(e.start);
+        String info=live?"Choose broadcast":e.start==Long.MAX_VALUE?"Schedule unconfirmed • Available channels":(today(e.start)?"Today":dateLabel(e.start))+"   •   "+clock(e.start);
         if(!e.raw.equals(e.name))info+="\n"+e.raw;
-        if(selectable&&e.feeds.size()>20){
+        if(selectable&&!live&&e.feeds.size()>20){
             String[] labels=new String[e.feeds.size()];for(int i=0;i<labels.length;i++)labels[i]=feedName(e.feeds.get(i));
             new AlertDialog.Builder(owner).setTitle(e.raw).setItems(labels,(d,i)->watch.play(e.feeds.get(i))).setNegativeButton("Back",null).show();return;
         }
         DetailSheet sheet=new DetailSheet(owner,e.caption(),e.name,info,"",e.special());
         if(e.special()==0)sheet.match(e);
-        if(selectable)for(Models.Channel ch:e.feeds)sheet.option(feedName(ch),()->watch.play(ch));
+        if(selectable)for(int i=0;i<e.feeds.size();i++){
+            Models.Channel ch=e.feeds.get(i);
+            sheet.option(feedName(ch),()->{stopPreview();watch.play(ch);});
+            if(live&&i==0)sheet.option("Open Multiview",()->{
+                if(e.onAir(System.currentTimeMillis())){stopPreview();owner.startGrid(ch,index.channels);}
+                else change();
+            });
+        }
         sheet.show();
     }
     private String feedName(Models.Channel ch){return ch.display+"   ·   "+index.category.get(ch.categoryId);}

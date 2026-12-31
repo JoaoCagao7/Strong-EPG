@@ -38,6 +38,7 @@ public final class PlayerActivity extends Activity {
     }
     private void transport(int key){
         if(player==null||isFinishing()||ended)return;
+        if(multi!=null){multi.transport(key);return;}
         cancelBack();
         if(scrubbing){
             if(key!=KeyEvent.KEYCODE_MEDIA_PAUSE)endScan(true);
@@ -447,6 +448,13 @@ public final class PlayerActivity extends Activity {
                 updateSession();monitorLive();
             }
             @Override public void onRenderedFirstFrame(){
+                if(!vod()&&getIntent().getBooleanExtra("open_grid",false)){
+                    getIntent().removeExtra("open_grid");
+                    mainHandler.post(()->{
+                        MainActivity host=MainActivity.playerHost.get();
+                        if(host!=null&&foreground&&!isFinishing()&&player!=null)enterMulti(host);
+                    });
+                }
                 if(health!=null){
                     health.frame(elapsed());saveHealth();
                     android.util.Log.i("StreamNovaTune","first frame ms="+(elapsed()-openingAt));
@@ -727,10 +735,24 @@ public final class PlayerActivity extends Activity {
     }
     private void enterMulti(MainActivity host){
         Models.Channel first=host.channelById(getIntent().getStringExtra("channel_id"));
-        if(first==null)return;
-        banner.dismiss();saveHealth();pendingLive=null;player.stop();player.clearMediaItems();stopRecording();
-        mainHandler.removeCallbacks(heartbeat);
-        multi=new MultiView(this,host,first,()->{multi=null;if(player!=null&&!isFinishing()){newTune();playOption();}});
+        if(first==null||multi!=null||player==null||scrubbing||exhausted)return;
+        if(banner!=null)banner.dismiss();
+        mainHandler.removeCallbacks(heartbeat);pendingLive=null;
+        playerView.setPlayer(null);
+        try{
+            multi=new MultiView(this,host,first,player,()->{
+                multi=null;
+                if(player==null||isFinishing())return;
+                playerView.setPlayer(player);
+                if(health!=null)health.resetProgress(elapsed());
+                if(player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED)
+                    requestRecovery(LiveHealth.Reason.SOURCE);
+                else monitorLive();
+                if(BuildConfig.DEBUG)android.util.Log.i("NovaGrid","Returned to original player");
+            });
+        }catch(RuntimeException unavailable){
+            playerView.setPlayer(player);monitorLive();Glass.notice(this,"Multiview unavailable on this TV");
+        }
     }
     private String clock(long millis){
         return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(millis));
@@ -1314,6 +1336,7 @@ public final class PlayerActivity extends Activity {
         mainHandler.removeCallbacks(checkpoint);mainHandler.removeCallbacks(recapTick);played=false;
         super.onStop();
         hidePanel();scrubbing=false;
+        if(multi!=null)multi.close();
         saveHealth();pendingLive=null;stopRecording();
         mainHandler.removeCallbacks(slowBufferNotice);
         if(player!=null){
@@ -1321,6 +1344,6 @@ public final class PlayerActivity extends Activity {
             player=null;
         }
         mainHandler.removeCallbacks(heartbeat);
-        if(multi!=null)multi.close();if(banner!=null)banner.dismiss();
+        if(banner!=null)banner.dismiss();
     }
 }

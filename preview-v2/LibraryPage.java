@@ -107,8 +107,8 @@ final class LibraryPage extends TvDesign {
         else if(collection.startsWith("Recently A")||collection.equals("Recently Updated"))matches=newTitles;
         else if(collection.equals("Popular"))matches=popular;
         else if(collection.equals("Trending"))matches=trending;
-        else if(collection.equals("Collections")){
-            String type=section.equals("Movies")?"Movie":"Series";
+        else if(collection.equals("Collections")&&section.equals("Series")){
+            String type="Series";
             Map<String,Entry> index=byId.get(type);
             List<Entry> items=new ArrayList<>();
             if(index!=null)for(String id:new LibraryTools(owner,history).members(type,namedShelf)){
@@ -487,8 +487,8 @@ final class LibraryPage extends TvDesign {
             boolean movies=mode.equals("Movies");
             rail=new MediaCategories(owner,movies,prefs.get(movies?"Movie":"Series"),id->{
                 String shelf=MediaCategories.shelfName(id);
-                if(shelf.equals("Collections")){
-                    new LibraryTools(owner,history).browse(movies?"Movie":"Series",name->{
+                if(!movies&&shelf.equals("Collections")){
+                    new LibraryTools(owner,history).browse("Series",name->{
                         if(closed)return;
                         namedShelf=name;selectedGroup="";
                         collection=name.isEmpty()?"Discover":"Collections";
@@ -1244,7 +1244,7 @@ final class LibraryPage extends TvDesign {
             long pos=history.position(media);
             List<String> actions=new ArrayList<>();actions.add("Open");actions.add(favouriteText(e));
             if(pos>0)actions.add("Resume from "+WatchHistory.time(pos));
-            if(e.safe())actions.add("Save to collection");
+            if(e.safe()&&e.type.equals("Series"))actions.add("Save to collection");
             if(history.onShelf(e.key(),media)){
                 actions.add("Remove from Continue Watching");
                 actions.add("Clear Continue Watching…");

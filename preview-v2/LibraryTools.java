@@ -48,7 +48,9 @@ final class LibraryTools extends TvDesign {
         });
     }
     void homeTitle(String key,String name,boolean resume){
-        List<String> actions=new ArrayList<>(Arrays.asList("View details","Save to collection"));
+        boolean movie=key.startsWith("Movie/");
+        String save=movie?(history.favourite(key)?"Remove from favourites":"Add to favourites"):"Save to collection";
+        List<String> actions=new ArrayList<>(Arrays.asList("View details",save));
         if(resume){
             actions.add("Remove from Continue Watching");
             actions.add("Clear Continue Watching…");
@@ -56,7 +58,11 @@ final class LibraryTools extends TvDesign {
         TitleMenu.show(host,name,actions,false,(d,i)->{
             if(!active())return;
             if(i==0)host.openMedia(key,false);
-            else if(i==1)membership(key,()->{});
+            else if(i==1&&movie){
+                if(host.mirrored())return;
+                history.toggle(key);
+                Glass.notice(host,history.favourite(key)?"Added to movie favourites":"Removed from movie favourites");
+            }else if(i==1)membership(key,()->{});
             else if(i==3)confirmClear(host::refreshHome);
             else{
                 if(resume)history.dismiss(Collections.singletonList(key));else history.forget(key);
@@ -76,7 +82,8 @@ final class LibraryTools extends TvDesign {
         return new HashSet<>(history.store.getStringSet(prefix(type)+name,Collections.emptySet()));
     }
     void membership(String key,Runnable refresh){
-        String type=key.substring(0,key.indexOf('/'));
+        if(!key.startsWith("Series/"))return;
+        String type="Series";
         List<String> names=names(type);
         List<String> rows=new ArrayList<>();
         rows.add("＋   New collection");
@@ -100,7 +107,7 @@ final class LibraryTools extends TvDesign {
         List<String> rows=new ArrayList<>(names);
         rows.add("＋   New collection");
         if(!names.isEmpty())rows.add("Manage collections");
-        SettingsPanel.choose(host,type.equals("Movie")?"Movie collections":"Series collections",rows.toArray(new String[0]),-1,i->{
+        SettingsPanel.choose(host,"Series collections",rows.toArray(new String[0]),-1,i->{
             if(!active())return;
             if(i<names.size())choose.accept(names.get(i));
             else if(i==names.size())rename(type,"",Collections.emptySet(),choose);
