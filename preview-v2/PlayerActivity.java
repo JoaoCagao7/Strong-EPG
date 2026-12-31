@@ -655,6 +655,7 @@ public final class PlayerActivity extends Activity {
         nextPrompt.setOnCancelListener(d->{stopCountdown();finish();});
         nextPrompt.show();nextPrompt.getWindow().setLayout(ui.dp(486),-2);
         play.setFocusableInTouchMode(true);play.requestFocus();Glass.entrance(pane);
+        if(BuildConfig.DEBUG)android.util.Log.i("NovaRender","Up next dialog visible");
         runCountdown=automatic;
         if(automatic)mainHandler.postDelayed(countdown,200);
     }

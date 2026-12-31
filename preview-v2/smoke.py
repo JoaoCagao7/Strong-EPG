@@ -118,6 +118,16 @@ try:
     see("Clear Continue Watching?");photo("confirm-clear")
     key("DPAD_CENTER");see("Continue Watching, Northern Lights")
     key("DPAD_LEFT","DPAD_LEFT","DPAD_LEFT")
+    # Accessibility dumps wait for idle, which the one-second timer can prevent.
+    key("F7")
+    for _ in range(95):
+        signals=tv.adb("logcat","-d","-s","NovaRender:I")
+        if "Up next dialog visible" in signals:break
+        time.sleep(.3)
+    print(signals[-800:])
+    assert "Profile and progress checks passed" in signals and "Up next dialog visible" in signals
+    photo("up-next");key("DPAD_RIGHT","DPAD_CENTER");see("Ready when you are")
+    key("BACK");see("Man United vs Chelsea")
     key("DPAD_LEFT");photo("navigation")
     key("DPAD_RIGHT","DPAD_DOWN","DPAD_DOWN","DPAD_RIGHT","DPAD_CENTER")
     see("Browse all")
@@ -203,10 +213,6 @@ try:
             see("Movie collections");photo("collections")
             key("DPAD_CENTER");see("Collections, Northern Lights");time.sleep(1);photo("movie-night")
         key("BACK");see("Man United vs Chelsea")
-    key("F10");see("UP NEXT")
-    assert "Profile and progress checks passed" in tv.adb("logcat","-d","-s","NovaRender:I")
-    photo("up-next");key("DPAD_RIGHT","DPAD_CENTER");see("Ready when you are")
-    key("BACK");see("Man United vs Chelsea")
     key("F7");time.sleep(4);photo("reminder");assert "Team reminder displayed" in tv.adb("logcat","-d","-s","NovaRender:I");time.sleep(7);key("DPAD_CENTER");photo("movie-player");movieShown="Movie dock visible" in tv.adb("logcat","-d","-s","NovaRender:I")
     key("BACK","BACK");see("Man United vs Chelsea")
     tv.adb("logcat","-c");key("F8")

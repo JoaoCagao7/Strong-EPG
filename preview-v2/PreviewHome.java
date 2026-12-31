@@ -125,8 +125,13 @@ final class PreviewHome extends TvDesign {
             title.setTextSize(Math.min(38,Math.max(21,Math.round(context.getResources().getConfiguration().screenWidthDp*.91f/Math.max(1,e.name.length())))));
             title.setText(e.name);
             java.text.DateFormat clock=android.text.format.DateFormat.getTimeFormat(host);
-            String day=android.text.format.DateUtils.isToday(e.start)?"Today":"Tomorrow";
-            sub.setText(day+"    "+clock.format(new Date(e.start))+" – "+clock.format(new Date(e.end))+
+            String day=android.text.format.DateUtils.isToday(e.start)?"Today":
+                android.text.format.DateUtils.getRelativeTimeSpanString(e.start,System.currentTimeMillis(),
+                    android.text.format.DateUtils.DAY_IN_MILLIS).toString();
+            String schedule=live&&!android.text.format.DateUtils.isToday(e.start)
+                ?"Live until "+clock.format(new Date(e.end))
+                :day+"    "+clock.format(new Date(e.start))+" – "+clock.format(new Date(e.end));
+            sub.setText(schedule+
                 (e.feeds.size()>1?"     •     "+e.feeds.size()+" broadcasts":""));
             cta.setText(live?"▶   Watch live":"Explore Sports");
             cta.setOnClickListener(v->host.openFixture(e));

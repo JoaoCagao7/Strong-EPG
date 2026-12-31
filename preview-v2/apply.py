@@ -168,7 +168,8 @@ for variant in ['debug','release']:
             host.getSharedPreferences("tv_settings",0).edit().putInt(LibraryPage.layoutKey(host,"Movies"),mode).apply();
             host.browseLibrary(true);return true;
         }
-        if(key==android.view.KeyEvent.KEYCODE_F10){
+        if(key==android.view.KeyEvent.KEYCODE_F7&&!host.getSharedPreferences("test",0).getBoolean("testedNext",false)){
+            host.getSharedPreferences("test",0).edit().putBoolean("testedNext",true).apply();
             WatchHistory h=new WatchHistory(host,"test-81"),other=new WatchHistory(host,"test-81-other");
             h.store.edit().clear().apply();other.store.edit().clear().apply();
             for(int i=1;i<=16;i++){
