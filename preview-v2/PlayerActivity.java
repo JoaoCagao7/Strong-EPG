@@ -212,7 +212,7 @@ public final class PlayerActivity extends Activity {
         return counters.renderedOutputBufferCount;
     }
     private final Runnable heartbeat=new Runnable(){public void run(){
-        if(health==null||!foreground||player==null||isFinishing()||multi!=null||exhausted)return;
+        if(health==null||!foreground||player==null||isFinishing()||exhausted)return;
         long now=elapsed();
         if(BuildConfig.DEBUG&&local){
             RewindWindow.Range w=window();
@@ -239,12 +239,12 @@ public final class PlayerActivity extends Activity {
     private void monitorLive(){
         if(health==null||player==null)return;
         mainHandler.removeCallbacks(heartbeat);
-        if(foreground&&!exhausted&&multi==null)mainHandler.postDelayed(heartbeat,1000);
+        if(foreground&&!exhausted)mainHandler.postDelayed(heartbeat,1000);
     }
     // Never prepare a new source from inside Media3's error callback. It still has
     // an IDLE transition to deliver. A tune or stop invalidates pending work.
     private void requestRecovery(LiveHealth.Reason reason){
-        if(player==null||health==null||exhausted||multi!=null||pendingLive!=null)return;
+        if(player==null||health==null||exhausted||pendingLive!=null)return;
         pendingLive=reason;
         int token=session;
         mainHandler.post(()->{
@@ -253,7 +253,11 @@ public final class PlayerActivity extends Activity {
         });
     }
     private void recoverLive(LiveHealth.Reason reason){
-        if(isFinishing()||player==null||health==null||multi!=null||exhausted)return;
+        if(isFinishing()||player==null||health==null||exhausted||stopping)return;
+        // Only failure of the original channel ends the grid. Release secondary
+        // connections before starting a replacement stream on the same account.
+        pendingLive=reason;
+        if(multi!=null)multi.close();
         pendingLive=null;
         long now=elapsed();
         health.interrupted(now);
@@ -679,6 +683,7 @@ public final class PlayerActivity extends Activity {
     private long openingAt;
     private LiveBuffer recording;
     private MultiView multi;
+    private boolean stopping;
     private int session;
     private boolean local;
     private void stopRecording(){
@@ -735,19 +740,18 @@ public final class PlayerActivity extends Activity {
     }
     private void enterMulti(MainActivity host){
         Models.Channel first=host.channelById(getIntent().getStringExtra("channel_id"));
-        if(first==null||multi!=null||player==null||scrubbing||exhausted)return;
+        if(first==null||multi!=null||player==null||scrubbing||exhausted||pendingLive!=null)return;
         if(banner!=null)banner.dismiss();
-        mainHandler.removeCallbacks(heartbeat);pendingLive=null;
         playerView.setPlayer(null);
         try{
             multi=new MultiView(this,host,first,player,()->{
                 multi=null;
-                if(player==null||isFinishing())return;
+                if(player==null||isFinishing()||stopping)return;
                 playerView.setPlayer(player);
                 if(health!=null)health.resetProgress(elapsed());
                 if(player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED)
                     requestRecovery(LiveHealth.Reason.SOURCE);
-                else monitorLive();
+                monitorLive();
                 if(BuildConfig.DEBUG)android.util.Log.i("NovaGrid","Returned to original player");
             });
         }catch(RuntimeException unavailable){
@@ -1324,6 +1328,7 @@ public final class PlayerActivity extends Activity {
     @Override protected void onRestart(){super.onRestart();if(player==null)recreate();}
 
     @Override protected void onStop(){
+        stopping=true;
         if(mediaSession!=null){mediaSession.setActive(false);mediaSession.release();mediaSession=null;}
         mainHandler.removeCallbacks(finishVod);
         if(nextPrompt!=null){
@@ -1340,10 +1345,11 @@ public final class PlayerActivity extends Activity {
         saveHealth();pendingLive=null;stopRecording();
         mainHandler.removeCallbacks(slowBufferNotice);
         if(player!=null){
+            playerView.setPlayer(null);
             player.release();
             player=null;
         }
-        mainHandler.removeCallbacks(heartbeat);
         if(banner!=null)banner.dismiss();
+        mainHandler.removeCallbacksAndMessages(null);
     }
 }

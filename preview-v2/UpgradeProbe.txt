@@ -1,0 +1,116 @@
+package net.streamnova.rcqa;
+
+import android.app.Instrumentation;
+import android.content.*;
+import android.os.Bundle;
+import java.lang.reflect.*;
+import java.util.*;
+import org.json.JSONObject;
+
+/** Installed only on a fresh CI emulator, under its disposable test signer. */
+public final class UpgradeProbe extends Instrumentation {
+    Context app;
+    Bundle args;
+    static final String SECOND="12345678-1234-1234-1234-123456789012";
+    static final String SERVER="http://127.0.0.1:18888";
+    static final String CATEGORY="{\"hidden\":[\"88\"],\"names\":{\"7\":\"Game day\"}}";
+    @Override public void onCreate(Bundle data){args=data;start();}
+    private void expect(boolean ok,String key){if(!ok)throw new AssertionError(key);}
+    private SharedPreferences prefs(String name){return app.getSharedPreferences(name,0);}
+    private Class<?> type(String name)throws Exception{return app.getClassLoader().loadClass("net.streamnova.tv."+name);}
+    private Object make(String name,Class<?>[] params,Object... values)throws Exception{
+        Constructor<?> ctor=type(name).getDeclaredConstructor(params);
+        ctor.setAccessible(true);return ctor.newInstance(values);
+    }
+    private Object call(Object target,String name,Class<?>[] params,Object... values)throws Exception{
+        Class<?> c=target instanceof Class?(Class<?>)target:target.getClass();
+        Method m=c.getDeclaredMethod(name,params);m.setAccessible(true);
+        return m.invoke(target instanceof Class?null:target,values);
+    }
+    private Object read(Object o,String key)throws Exception{
+        Field f=o.getClass().getDeclaredField(key);f.setAccessible(true);return f.get(o);
+    }
+    private void runChecks()throws Exception{
+        app=getTargetContext();
+        int from=Integer.parseInt(args.getString("from"));
+        boolean seed=args.getString("action").equals("seed");
+        boolean candidate=args.getString("action").equals("upgrade");
+        int code=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionCode;
+        expect(code==(candidate?51:from),"Installed version");
+        String login="fixture"+from,pass="local-only";
+        Object vault=make("CredentialVault",new Class[]{Context.class},app);
+        String account=(String)call(type("LineupCache"),"identity",new Class[]{String.class,String.class,String.class},SERVER,login,pass);
+        SharedPreferences house=prefs("house_"+account),tv=prefs("tv_settings");
+        String second=account+"_profile_"+SECOND;
+        if(seed){
+            call(vault,"save",new Class[]{String.class,String.class},login,pass);
+            expect(prefs("vault").edit().putInt("qa",from).commit(),"Flush login");
+            expect(tv.edit().putString("server",SERVER).putStringSet("favourites/"+account,Collections.singleton("11"))
+                .putBoolean("autoplay",false).putInt("rewind_minutes",10).putBoolean("live_subtitles_off",true)
+                .putInt("seek_seconds",30).putString("recent_"+account,"11").putLong("tuned/"+account+"/11",9000L).commit(),"TV seed");
+            expect(prefs("category_customizations").edit().putString("account_"+account,CATEGORY).commit(),"Categories seed");
+            expect(prefs("watch_"+account).edit().putBoolean("fav/Movie/7",true).putLong("recent/Movie/7",9000L)
+                .putLong("position/Movie/7",172000L).putLong("length/Movie/7",1000000L).putLong("changed/Movie/7",9000L)
+                .putBoolean("done/Episode/100",true).putString("last/Series/2","Episode/101")
+                .putLong("recent/Series/2",11000L).putLong("changed/Episode/101",11000L)
+                .putLong("position/Episode/101",32000L).commit(),"History seed");
+            if(from>=49){
+                expect(house.edit().putString("role","primary").putBoolean("set191",true).putBoolean("read191",true)
+                    .putBoolean("named191",true).putLong("rev",7L).putString("selected",SECOND)
+                    .putString("profiles",new JSONObject().put("main","Alex").put(SECOND,"Jordan").toString())
+                    .putString("avatars",new JSONObject().put("main",2).put(SECOND,4).toString()).commit(),"Profiles seed");
+                expect(prefs("watch_"+second).edit().putBoolean("fav/Series/2",true).putLong("recent/Movie/7",9001L)
+                    .putLong("changed/Movie/7",9001L).putLong("position/Movie/7",99000L).commit(),"Second profile seed");
+            }
+        }
+        Object loaded=call(vault,"load",new Class[0]);
+        expect(loaded!=null&&login.equals(read(loaded,"user"))&&pass.equals(read(loaded,"password")),"Saved sign-in");
+        expect(SERVER.equals(tv.getString("server",""))&&!tv.getBoolean("autoplay",true)&&tv.getBoolean("live_subtitles_off",false)
+            &&tv.getInt("rewind_minutes",0)==10&&tv.getInt("seek_seconds",0)==30,"Settings");
+        expect(tv.getStringSet("favourites/"+account,Collections.emptySet()).contains("11")
+            &&tv.getString("recent_"+account,"").equals("11"),"Channel history");
+        expect(CATEGORY.equals(prefs("category_customizations").getString("account_"+account,"")),"Categories");
+        SharedPreferences watch=prefs("watch_"+account);
+        expect(watch.getBoolean("fav/Movie/7",false)&&watch.getLong("position/Movie/7",0)==172000L
+            &&watch.getBoolean("done/Episode/100",false)&&watch.getLong("position/Episode/101",0)==32000L,"Progress");
+        if(!candidate)return;
+        Class<?>[] ctor={Context.class,String.class};
+        Object home=make("TvHouse",ctor,app,account);
+        expect((Boolean)call(home,"ready",new Class[0])==(from>=49),"Only missing setup");
+        if(from>=49){
+            expect("primary".equals(call(home,"role",new Class[0]))&&SECOND.equals(call(home,"selected",new Class[0])),"Active profile");
+            expect(((JSONObject)call(home,"profiles",new Class[0])).getString(SECOND).equals("Jordan"),"Profiles");
+            expect(((JSONObject)call(home,"avatars",new Class[0])).getInt(SECOND)==4,"Avatar");
+            expect(second.equals(call(home,"scope",new Class[]{String.class},SECOND)),"Scope");
+            Object state=call(home,"snapshot",new Class[0]);
+            expect((Long)read(state,"rev")==7L,"Layout revision");
+            JSONObject saved=(JSONObject)read(state,"history");
+            expect(saved.getJSONObject(SECOND).getLong("position/Movie/7")==99000L,"Profile separation");
+            Object mirror=make("TvHouse",ctor,app,"fixture-mirror");
+            expect(tv.edit().putBoolean("autoplay",true).commit(),"Mirror local default");
+            call(mirror,"apply",new Class[]{state.getClass(),boolean.class},state,true);
+            expect(!tv.getBoolean("autoplay",true),"Primary option copied");
+            String scope=(String)call(mirror,"scope",new Class[]{String.class},"main");
+            SharedPreferences copy=prefs("watch_"+scope);
+            expect(copy.getBoolean("fav/Movie/7",false)&&copy.getLong("position/Movie/7",0)==172000L
+                &&tv.getStringSet("favourites/"+scope,Collections.emptySet()).contains("11"),"Secondary copy");
+            expect(prefs("category_customizations").getString("account_"+scope,"").equals(CATEGORY),"Secondary categories");
+            copy.edit().putLong("position/Movie/7",1000L).putLong("changed/Movie/7",12000L).commit();
+            JSONObject remote=(JSONObject)read(call(mirror,"snapshot",new Class[0]),"history");
+            JSONObject merged=(JSONObject)call(type("Household"),"merge",new Class[]{JSONObject.class,JSONObject.class},
+                saved.getJSONObject("main"),remote.getJSONObject("main"));
+            expect(merged.getLong("position/Movie/7")==1000L&&merged.getBoolean("done/Episode/100"),"Later restart wins");
+            call(mirror,"restore",new Class[0]);
+            expect(tv.getBoolean("autoplay",false)&&watch.getLong("position/Movie/7",0)==172000L
+                &&"off".equals(call(mirror,"role",new Class[0])),"Disconnect backup");
+        }
+    }
+    @Override public void onStart(){
+        Bundle result=new Bundle();
+        try{runChecks();result.putString("fixture","passed");finish(-1,result);}
+        catch(Throwable error){
+            android.util.Log.e("UpgradeQA","Disposable fixture failed",error);
+            result.putString("fixture","failed "+error.getClass().getSimpleName());finish(0,result);
+        }
+    }
+}

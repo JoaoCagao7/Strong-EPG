@@ -35,12 +35,19 @@ public final class MainActivity extends Activity {
     private final GuideRepository guide=new GuideRepository();
     private CredentialVault vault;
     private SharedPreferences preferences;
-    private XtreamClient client;
+    private volatile XtreamClient client;
     private Models.Lineup lineup;
     private TextView status;
     private boolean busy=false;
 
-    private int connectAttempt=0;
+    private volatile int connectAttempt=0;
+    private final android.os.Handler loginTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    private void finishAttempt(){
+        connectAttempt++;
+        loginTimer.removeCallbacksAndMessages(null);
+    }
+    private boolean closing(){return isFinishing()||isDestroyed();}
+    private boolean active(XtreamClient source){return source==client&&!closing();}
     private CategorySettings categorySettings;
     private String categorySettingsIdentity="";
     private CategorySettings categories() {
@@ -103,6 +110,7 @@ public final class MainActivity extends Activity {
                     if(cached!=null){
 
                         runOnUiThread(()->{
+                            if(closing())return;
                             client=new XtreamClient(this,server,saved.user,saved.password);
                             lineup=cached;cacheIdentity=identity;
                             initialPage(true);
@@ -197,6 +205,8 @@ public final class MainActivity extends Activity {
     private void showError(String message) { if(status!=null)status.setText(message); }
 
     private void connect(String server,String username,String password,boolean saved) {
+        if(closing())return;
+        loginTimer.removeCallbacksAndMessages(null);
         final int attempt=++connectAttempt;
         LinearLayout waiting=vertical();waiting.setBackground(Glass.night());
         waiting.setGravity(Gravity.CENTER);
@@ -212,15 +222,15 @@ public final class MainActivity extends Activity {
         hint.setGravity(Gravity.CENTER);
         waiting.addView(hint,margins(-1,45,12));
         Button cancel=button("Cancel and return to login",()->{
-            if(attempt!=connectAttempt)return;
-            connectAttempt++;
+            if(attempt!=connectAttempt||closing())return;
+            finishAttempt();
             showLogin("",server,username,password);
         });
         waiting.addView(cancel,margins(360,60,0));
         setContentView(waiting);
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
-            if(attempt==connectAttempt) {
-                connectAttempt++;
+        loginTimer.postDelayed(()->{
+            if(attempt==connectAttempt&&!closing()) {
+                finishAttempt();
                 showLogin("The connection timed out. Check your network and sign in again.",
                         server,username,password);
             }
@@ -229,17 +239,18 @@ public final class MainActivity extends Activity {
             try {
                 XtreamClient newClient=new XtreamClient(this,server,username,password);
                 Models.Lineup newLineup=newClient.load(stage->
-                        runOnUiThread(()->{if(attempt==connectAttempt){
+                        runOnUiThread(()->{if(attempt==connectAttempt&&!closing()){
                             if(stage.startsWith("Step 2/3"))stageBar.setProgress(2);
                             if(stage.startsWith("Step 3/3"))stageBar.setProgress(3);
                             progress.setText(stage.replaceFirst("^Step [123]/3: *",""));
                         }}));
                 String identity=LineupCache.identity(server,username,password);
+                if(attempt!=connectAttempt)return;
                 try{LineupCache.save(getApplicationContext(),identity,newLineup);}
                 catch(Exception ignored){}
                 runOnUiThread(()->{
-                    if(attempt!=connectAttempt)return;
-                    connectAttempt++;
+                    if(attempt!=connectAttempt||closing())return;
+                    finishAttempt();
                     try {
                         if(!saved)vault.save(username,password);
                         preferences.edit().putString("server",server).apply();
@@ -253,8 +264,8 @@ public final class MainActivity extends Activity {
             } catch(Exception e) {
                 String error=Maintenance.message(e,"Unable to connect to your TV provider");
                 runOnUiThread(()->{
-                    if(attempt!=connectAttempt)return;
-                    connectAttempt++;
+                    if(attempt!=connectAttempt||closing())return;
+                    finishAttempt();
                     showLogin(error,server,username,password);
                 });
             }
@@ -868,7 +879,7 @@ public final class MainActivity extends Activity {
                     .setMessage("You’ll need your username and password to sign in again.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,i)->{
                 if(busy||guideLoading){Glass.notice(this,"Refresh in progress. Try again shortly.");return;}
-                VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;preferencesPanel=null;showLogin("");}).show();
+                VenueImages.clear(this);ChannelArt.clear(this);clearCatalogues();GuideReminders.stop();house.close();house=null;invalidateSports();guide.clearMemory();vault.clear();LineupCache.clear(this);playbackCategory=null;client=null;busy=false;guideLoading=false;nextGuideAttempt=0;lineup=null;sportsPage=null;tuneList=Collections.emptyList();cacheIdentity="";status=null;preferencesPanel=null;showLogin("");}).show();
                 dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).requestFocus();
             }),margins(-1,43,4));
         }
@@ -1127,16 +1138,20 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshChannels() {
-        if(busy || client==null)return;
+        final XtreamClient source=client;
+        final String identity=cacheIdentity;
+        if(busy||source==null||closing())return;
         busy=true;
         nextRefreshAttempt=System.currentTimeMillis()+30*60*1000L;
         setStatus("Refreshing channel list and temporary NFL/PPV streams…");
         io.execute(()->{
             try {
-                Models.Lineup updated=client.load();
-                try{LineupCache.save(getApplicationContext(),cacheIdentity,updated);}
+                Models.Lineup updated=source.load();
+                if(client!=source)return;
+                try{LineupCache.save(getApplicationContext(),identity,updated);}
                 catch(Exception ignored){}
                 runOnUiThread(()->{
+                    if(!active(source))return;
                     invalidateSports();lineup=updated;prepareSports(false);busy=false;
                     nextRefreshAttempt=System.currentTimeMillis()+LineupCache.REFRESH_MS;
                     repaintScreen();
@@ -1145,23 +1160,26 @@ public final class MainActivity extends Activity {
                 });
             } catch(Exception e) {
                 String error=Maintenance.message(e,"Unable to refresh channels");
-                runOnUiThread(()->{busy=false;setStatus("Refresh failed: "+error);});
+                runOnUiThread(()->{if(!active(source))return;busy=false;setStatus("Refresh failed: "+error);});
             }
         });
     }
 
     private void loadGuide(boolean force) {
-        if(client==null || lineup==null||guideLoading)return;
+        final XtreamClient source=client;
+        if(source==null||lineup==null||guideLoading||closing())return;
         prepareSports(false);guideLoading=true;
         final List<Models.Channel> snapshot=lineup.channels;
         nextGuideAttempt=System.currentTimeMillis()+30*60*1000L;
         setStatus("EPG loading 0%");
         io.execute(()->{
             try {
+                if(client!=source)return;
                 guide.refresh(getApplicationContext(),snapshot,force,percentage->
-                    runOnUiThread(()->setStatus(percentage>=100?
-                        "EPG ready":"EPG loading "+percentage+"%")));
+                    runOnUiThread(()->{if(active(source))setStatus(percentage>=100?
+                        "EPG ready":"EPG loading "+percentage+"%");}));
                 runOnUiThread(()->{
+                    if(!active(source))return;
                     guideLoading=false;
                     if(lineup!=null){
                         prepareSports(true);warmGuide();
@@ -1177,7 +1195,7 @@ public final class MainActivity extends Activity {
                     }
                 });
             } catch(Exception e) {
-                runOnUiThread(()->{guideLoading=false;setStatus("EPG unavailable • Select Refresh guide to retry");});
+                runOnUiThread(()->{if(!active(source))return;guideLoading=false;setStatus("EPG unavailable • Select Refresh guide to retry");});
             }
         });
     }
@@ -1230,6 +1248,10 @@ public final class MainActivity extends Activity {
         if(house!=null)house.pause();super.onPause();
     }
     @Override protected void onDestroy() {
+        finishAttempt();
+        currentHome=null;
+        invalidateSports();
+        guide.cancelWarm();
         refreshTimer.removeCallbacks(refreshTick);
         if(library!=null)library.close();mediaWorker.shutdownNow();sportsWorker.shutdownNow();io.shutdownNow();if(house!=null)house.close();super.onDestroy();
     }

@@ -60,6 +60,7 @@ for attempt in {1..5}; do
   sleep 2
 done
 
+bash preview-v2/upgrade9.sh
 adb install StreamNovaTV/app/build/outputs/apk/debug/app-debug.apk
 adb reverse tcp:18888 tcp:18888
 adb shell settings put secure show_ime_with_hard_keyboard 0

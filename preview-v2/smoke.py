@@ -387,6 +387,16 @@ try:
     print(signals[-800:])
     assert "Profile confirmed" in signals
     assert populated and movieShown and liveShown
+    # Trim decoded assets, then verify the persisted sign-in and picker on a cold process.
+    trim=tv.adb("shell","am","send-trim-memory",tv.PACKAGE,"RUNNING_LOW")
+    assert "Error" not in trim,trim
+    see("Personalize")
+    tv.adb("shell","am","force-stop",tv.PACKAGE)
+    tv.adb("shell","am","start","-W","-n",tv.PACKAGE+"/net.streamnova.tv.MainActivity")
+    see("Who’s watching?")
+    key("DPAD_CENTER")
+    see("Personalize")
+    print("Low memory and cold reopen passed")
     print("Design preview smoke passed")
 except Exception:
     print(tv.adb("logcat","-d","-s","NovaGrid:I","StreamNovaTune:I","NovaRender:I")[-2200:])
