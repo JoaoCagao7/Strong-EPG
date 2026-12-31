@@ -132,7 +132,7 @@ final class MultiView extends TvDesign {
                 if(!expanded&&event.getAction()==KeyEvent.ACTION_DOWN)move(this,key);
                 return true;
             });
-            surface=new PlayerView(owner);surface.setUseController(false);surface.setFocusable(false);
+            surface=new PlayerView(owner);surface.setBackgroundColor(INK);surface.setUseController(false);surface.setFocusable(false);
             box.addView(surface,-1,-1);
             strip=new LinearLayout(owner);strip.setGravity(Gravity.CENTER_VERTICAL);
             strip.setPadding(dp(11),0,dp(11),0);strip.setBackgroundColor(0xd409090f);
@@ -260,7 +260,17 @@ final class MultiView extends TvDesign {
         int gap=expanded?0:dp(4);
         for(int i=0;i<tiles.size();i++){
             Tile t=tiles.get(i);
-            t.box.setVisibility(!expanded||selected==t?View.VISIBLE:View.GONE);
+            // A video SurfaceView can outlive its parent visibility on a TV compositor.
+            // Detach hidden outputs, keeping their players and live sessions intact.
+            boolean visible=!expanded||selected==t;
+            if(!visible&&t.surface.getParent()!=null){
+                t.surface.setPlayer(null);
+                t.box.removeView(t.surface);
+            }else if(visible&&t.surface.getParent()==null){
+                t.box.addView(t.surface,0,new FrameLayout.LayoutParams(-1,-1));
+                t.surface.setPlayer(t.player);
+            }
+            t.box.setVisibility(visible?View.VISIBLE:View.GONE);
             t.strip.setVisibility(expanded?View.GONE:View.VISIBLE);
             int x=0,y=0,width=w,height=h;
             if(!expanded&&tiles.size()>1){

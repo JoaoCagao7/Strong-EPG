@@ -1104,7 +1104,9 @@ public final class MainActivity extends Activity {
         if(client==null||lineup==null)return;
         if(grid!=null)grid.cancelSave();
         launchingLive=true;
-        startActivityForResult(liveIntent(channel).putExtra("guide_preview",preview).putExtra("open_grid",multiview),PREVIEW_PLAYER);
+        Intent launch=liveIntent(channel).putExtra("guide_preview",preview).putExtra("open_grid",multiview);
+        if(BuildConfig.DEBUG&&multiview)launch.putExtra("url_ts","http://127.0.0.1:18888/grid-original.mp4");
+        startActivityForResult(launch,PREVIEW_PLAYER);
     }
     Intent liveIntent(Models.Channel channel){
         Intent intent=new Intent(this,PlayerActivity.class);

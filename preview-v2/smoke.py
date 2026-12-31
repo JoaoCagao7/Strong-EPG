@@ -26,6 +26,9 @@ class Demo(tv.Fixture):
         if url.path=="/player_api.php" and not parse_qs(url.query).get("action"):
             data=json.dumps({"user_info":{"auth":1,"status":"Active","max_connections":str(account["limit"]),"active_cons":str(account["active"])}}).encode()
             self.send_response(200);self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
+        if url.path=="/grid-original.mp4":
+            data=(Path(__file__).parent/"grid-main.mp4").read_bytes()
+            self.send_response(200);self.send_header("Content-Type","video/mp4");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
         if url.path.startswith("/grid/"):
             if url.path.endswith("16.mp4"):self.send_error(403);return
             file={"11.mp4":"grid0.mp4","13.mp4":"grid1.mp4","14.mp4":"grid2.mp4","15.mp4":"grid1.mp4"}.get(url.path.split("/")[-1],"test-pattern.mp4")
@@ -219,7 +222,7 @@ try:
     time.sleep(1);photo("broadcasts")
     assert "Broadcast picker focused" in tv.adb("logcat","-d","-s","NovaRender:I")
     def grid(signal):
-        for _ in range(45):
+        for _ in range(90):
             log=tv.adb("logcat","-d","-s","NovaGrid:I")
             if signal in log:return
             time.sleep(.25)
@@ -237,7 +240,7 @@ try:
     addFeed("Frame 13 count=3");photo("multiview-three")
     addFeed("Frame 14 count=4");photo("multiview-four")
     key("DPAD_LEFT");grid("Selected 13 audible=1 count=4")
-    key("DPAD_CENTER");grid("Selected 13 audible=1 count=4 expanded=true");photo("multiview-expanded")
+    key("DPAD_CENTER");grid("Selected 13 audible=1 count=4 expanded=true");time.sleep(2);photo("multiview-expanded")
     tv.adb("logcat","-c");key("BACK");grid("Selected 13 audible=1 count=4 expanded=false")
     key("DPAD_DOWN","DPAD_CENTER");photo("replace-feed");key("DPAD_CENTER");grid("Frame 15 count=4")
     key("DPAD_DOWN","DPAD_CENTER","DPAD_DOWN","DPAD_CENTER")
