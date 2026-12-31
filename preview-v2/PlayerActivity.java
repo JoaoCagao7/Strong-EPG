@@ -654,7 +654,7 @@ public final class PlayerActivity extends Activity {
         nextPrompt.setContentView(pane);nextPrompt.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         nextPrompt.setOnCancelListener(d->{stopCountdown();finish();});
         nextPrompt.show();nextPrompt.getWindow().setLayout(ui.dp(486),-2);
-        play.requestFocus();Glass.entrance(pane);
+        play.setFocusableInTouchMode(true);play.requestFocus();Glass.entrance(pane);
         runCountdown=automatic;
         if(automatic)mainHandler.postDelayed(countdown,200);
     }

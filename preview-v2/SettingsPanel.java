@@ -85,6 +85,7 @@ final class SettingsPanel extends TvDesign {
             int value=n;
             TextView b=ui.action(names[n],()->{dialog.dismiss();pick.accept(value);});
             b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(ui.dp(16),0,ui.dp(12),0);
+            if(n==0)initial=b;
             if(n==checked){b.setText("✓    "+names[n]);initial=b;}
             Glass.pill(b,n==checked);
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,ui.dp(43));p.topMargin=ui.dp(5);pane.addView(b,p);
@@ -92,6 +93,7 @@ final class SettingsPanel extends TvDesign {
         ScrollView frame=new ScrollView(a);frame.addView(pane);
         dialog.setContentView(frame);dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();dialog.getWindow().setLayout(ui.dp(415),-2);
-        if(initial!=null)initial.requestFocus();Glass.entrance(pane);
+        if(initial!=null){initial.setFocusableInTouchMode(true);initial.requestFocus();}
+        Glass.entrance(pane);
     }
 }
